@@ -5,6 +5,7 @@ import { LeaderboardRow, SegmentedPicker, EmptyState, PickemBtn } from './compon
 import { listLeaderboard, listMyGrups } from './api.js';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { usePickemCompetition } from './useCompetition.jsx';
+import { usePickemT } from './i18n.js';
 
 // ============================================================================
 // v0.68.0 — Leaderboard screen (Pick'em P3).
@@ -24,11 +25,8 @@ import { usePickemCompetition } from './useCompetition.jsx';
 // ============================================================================
 
 // v0.79.1 — COMPETITION now reads from usePickemCompetition() at render time.
-const SCOPES = [
-  { k: 'competition', l: 'Global' },
-  { k: 'league',      l: 'Grup' },
-  { k: 'matchday',    l: 'Matchday' },
-];
+// Scope keys are stable; labels resolve per the global lang in the component.
+const SCOPE_KEYS = ['competition', 'league', 'matchday'];
 const PAGE_LIMIT = 50;
 
 export default function Leaderboard() {
@@ -42,13 +40,19 @@ export default function Leaderboard() {
 function LeaderboardInner() {
   const { user } = useAuth();
   const { competition } = usePickemCompetition();
+  const tx = usePickemT();
   const COMPETITION = competition.key;
+  const SCOPES = [
+    { k: 'competition', l: tx('Gibol League', 'Liga Gibol') },
+    { k: 'league',      l: tx('Groups', 'Grup') },
+    { k: 'matchday',    l: tx('Matchday', 'Matchday') },
+  ];
   const [params, setParams] = useSearchParams();
   const initialScope = params.get('scope') || 'competition';
   const initialGrupId = params.get('grup') || null;
   const initialMatchday = params.get('matchday') ? Number(params.get('matchday')) : null;
 
-  const [scope, setScope] = useState(SCOPES.find((s) => s.k === initialScope)?.k || 'competition');
+  const [scope, setScope] = useState(SCOPE_KEYS.includes(initialScope) ? initialScope : 'competition');
   const [grupId, setGrupId] = useState(initialGrupId);
   const [matchday, setMatchday] = useState(initialMatchday);
   const [matchdayChoices, setMatchdayChoices] = useState([1]);
@@ -141,11 +145,11 @@ function LeaderboardInner() {
 
         {!loading && scope === 'league' && myGrups.length === 0 && (
           <EmptyState
-            title="Belum ada grup"
-            body="Bikin grup atau gabung pakai kode undangan dulu — leaderboard grup baru hidup ketika kamu punya teman main."
+            title={tx('No groups yet', 'Belum ada grup')}
+            body={tx('Create a group or join with an invite code first — group leaderboards come alive once you have friends playing.', 'Bikin grup atau gabung pakai kode undangan dulu — leaderboard grup baru hidup ketika kamu punya teman main.')}
             action={
               <PickemBtn variant="primary" onClick={() => (window.location.href = '/pickem/grup/new')}>
-                Bikin grup
+                {tx('Create group', 'Bikin grup')}
               </PickemBtn>
             }
           />
@@ -153,8 +157,8 @@ function LeaderboardInner() {
 
         {!loading && rows.length === 0 && scope !== 'league' && (
           <EmptyState
-            title="Belum ada hasil"
-            body="Leaderboard hidup setelah pertandingan pertama selesai dan ada yang prediksi."
+            title={tx('No results yet', 'Belum ada hasil')}
+            body={tx('The leaderboard comes alive after the first match finishes and people have predicted.', 'Leaderboard hidup setelah pertandingan pertama selesai dan ada yang prediksi.')}
           />
         )}
 
@@ -206,21 +210,22 @@ function LeaderboardInner() {
 
 function Header({ scope, competition }) {
   // v0.79.10 — eyebrow + global-scope subtitle were hardcoded to WC2026.
-  // Now read from the active competition (NBA Playoffs / WC2026 / …).
+  // Now read from the active competition (WC2026 / …).
+  const tx = usePickemT();
   const compLabel = (competition?.labelLong || competition?.label || 'PICK\'EM').toUpperCase();
-  const compShort = competition?.label || 'kompetisi ini';
+  const compShort = competition?.label || tx('this competition', 'kompetisi ini');
   const label =
-    scope === 'competition' ? 'Papan global'
-    : scope === 'league'    ? 'Papan grup'
-    : 'Papan matchday';
+    scope === 'competition' ? tx('Gibol League', 'Liga Gibol')
+    : scope === 'league'    ? tx('Group board', 'Papan grup')
+    : tx('Matchday board', 'Papan matchday');
   const sub =
-    scope === 'competition' ? `Semua pemain ${compShort}.`
-    : scope === 'league'    ? 'Cuma anggota grup yang dipilih.'
-    : 'Skor di matchday yang dipilih.';
+    scope === 'competition' ? tx(`Everyone playing ${compShort}.`, `Semua pemain ${compShort}.`)
+    : scope === 'league'    ? tx('Just the members of the selected group.', 'Cuma anggota grup yang dipilih.')
+    : tx('Scores for the selected matchday.', 'Skor di matchday yang dipilih.');
   return (
     <header style={{ marginBottom: 18 }}>
       <div className="p-eyebrow" style={{ marginBottom: 6 }}>
-        PAPAN PERINGKAT · {compLabel}
+        {tx('LEADERBOARD', 'PAPAN PERINGKAT')} · {compLabel}
       </div>
       <h1 className="p-display-sm" style={{ marginBottom: 4, color: 'var(--ink-1)' }}>
         {label}
@@ -233,14 +238,16 @@ function Header({ scope, competition }) {
 }
 
 function LoadingState() {
+  const tx = usePickemT();
   return (
     <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--ink-3)', fontSize: 13 }}>
-      Memuat papan…
+      {tx('Loading the board…', 'Memuat papan…')}
     </div>
   );
 }
 
 function GrupSelect({ grups, value, onChange }) {
+  const tx = usePickemT();
   return (
     <label
       style={{
@@ -252,7 +259,7 @@ function GrupSelect({ grups, value, onChange }) {
         fontFamily: 'var(--font-ui-pickem)',
       }}
     >
-      <span>Grup</span>
+      <span>{tx('Group', 'Grup')}</span>
       <select
         value={value || ''}
         onChange={(e) => onChange(e.target.value)}
@@ -280,6 +287,7 @@ function MatchdaySelect({ value, onChange, choices = [] }) {
   // Pick'em P3 doesn't yet know how many matchdays exist for the
   // competition — once a /api/pickem?_action=list-matchdays exists it
   // populates `choices`. For now the user types a number or steps it.
+  const tx = usePickemT();
   return (
     <label
       style={{
@@ -291,7 +299,7 @@ function MatchdaySelect({ value, onChange, choices = [] }) {
         fontFamily: 'var(--font-ui-pickem)',
       }}
     >
-      <span>Matchday</span>
+      <span>{tx('Matchday', 'Matchday')}</span>
       <input
         type="number"
         min={1}
@@ -314,8 +322,9 @@ function MatchdaySelect({ value, onChange, choices = [] }) {
 }
 
 function YouRow({ rows, userId }) {
-  // Render the ±10 window in a separate panel labelled "Posisi kamu" so the
+  // Render the ±10 window in a separate panel labelled "Your position" so the
   // user knows it's the window-around-them view, not the top page.
+  const tx = usePickemT();
   return (
     <section
       style={{
@@ -333,7 +342,7 @@ function YouRow({ rows, userId }) {
         className="p-eyebrow"
         style={{ padding: '10px 16px 6px', color: 'var(--ink-3)' }}
       >
-        POSISI KAMU
+        {tx('YOUR POSITION', 'POSISI KAMU')}
       </div>
       {rows.map((row) => (
         <LeaderboardRow

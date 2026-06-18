@@ -1,5 +1,6 @@
 import React from 'react';
 import { TargetIcon, TrophyIcon, UsersIcon, UserIcon } from './icons.jsx';
+import { usePickemT } from './i18n.js';
 
 // ============================================================================
 // v0.65.0 — Pick'em <BottomNav /> (mobile) + <SideNav /> (desktop).
@@ -9,24 +10,25 @@ import { TargetIcon, TrophyIcon, UsersIcon, UserIcon } from './icons.jsx';
 // 4-up bottom bar, desktop onto a side rail — per the handover's
 // "Desktop reflows, never re-skins" rule.
 //
-// BottomNav: 4 items (Prediksi, Papan, Grup, Profil).
-// SideNav:   6 items (adds Bracket, Survivor).
+// v0.81.0 — labels carry { en, id } and resolve via the global lang toggle
+// (English-first). BottomNav: 4 items (Predict, Board, Groups, Profile).
+// SideNav: 6 items (adds Bracket, Survivor).
 // ============================================================================
 
 const BOTTOM_ITEMS = [
-  { key: 'predict', label: 'Prediksi', Icon: TargetIcon, href: '/pickem' },
-  { key: 'board',   label: 'Papan',    Icon: TrophyIcon, href: '/pickem/board' },
-  { key: 'grup',    label: 'Grup',     Icon: UsersIcon,  href: '/pickem/grup' },
-  { key: 'profile', label: 'Profil',   Icon: UserIcon,   href: '/pickem/profile' },
+  { key: 'predict', en: 'Predict', id: 'Prediksi', Icon: TargetIcon, href: '/pickem' },
+  { key: 'board',   en: 'Board',   id: 'Papan',    Icon: TrophyIcon, href: '/pickem/board' },
+  { key: 'grup',    en: 'Groups',  id: 'Grup',     Icon: UsersIcon,  href: '/pickem/grup' },
+  { key: 'profile', en: 'Profile', id: 'Profil',   Icon: UserIcon,   href: '/pickem/profile' },
 ];
 
 const SIDE_ITEMS = [
-  { key: 'predict',  label: 'Prediksi',       href: '/pickem',         badge: 0 },
-  { key: 'board',    label: 'Papan Peringkat', href: '/pickem/board' },
-  { key: 'grup',     label: 'Grup Saya',       href: '/pickem/grup' },
-  { key: 'bracket',  label: 'Bracket',         href: '/pickem/bracket' },
-  { key: 'survivor', label: 'Survivor',        href: '/pickem/survivor' },
-  { key: 'profile',  label: 'Profil',          href: '/pickem/profile' },
+  { key: 'predict',  en: 'Predict',     id: 'Prediksi',        href: '/pickem',         badge: 0 },
+  { key: 'board',    en: 'Leaderboard', id: 'Papan Peringkat', href: '/pickem/board' },
+  { key: 'grup',     en: 'My Groups',   id: 'Grup Saya',       href: '/pickem/grup' },
+  { key: 'bracket',  en: 'Bracket',     id: 'Bracket',         href: '/pickem/bracket' },
+  { key: 'survivor', en: 'Survivor',    id: 'Survivor',        href: '/pickem/survivor' },
+  { key: 'profile',  en: 'Profile',     id: 'Profil',          href: '/pickem/profile' },
 ];
 
 /**
@@ -37,9 +39,10 @@ const SIDE_ITEMS = [
  * item; visual derives from the attribute.
  */
 export function BottomNav({ active = 'predict', onChange }) {
+  const tx = usePickemT();
   return (
     <nav
-      aria-label="Navigasi Pick'em"
+      aria-label={tx("Pick'em navigation", "Navigasi Pick'em")}
       style={{
         height: 70,
         background: 'var(--bg-raised)',
@@ -50,7 +53,7 @@ export function BottomNav({ active = 'predict', onChange }) {
         paddingBottom: 18,
       }}
     >
-      {BOTTOM_ITEMS.map(({ key, label, Icon, href }) => {
+      {BOTTOM_ITEMS.map(({ key, en, id, Icon, href }) => {
         const sel = active === key;
         return (
           <a
@@ -82,7 +85,7 @@ export function BottomNav({ active = 'predict', onChange }) {
             }}
           >
             <Icon size={20} />
-            {label}
+            {tx(en, id)}
           </a>
         );
       })}
@@ -97,9 +100,10 @@ export function BottomNav({ active = 'predict', onChange }) {
  * item picks up `--pickem-orange`. Optional numeric badge per item.
  */
 export function SideNav({ active = 'predict', onChange, badges = {} }) {
+  const tx = usePickemT();
   return (
     <aside
-      aria-label="Navigasi Pick'em"
+      aria-label={tx("Pick'em navigation", "Navigasi Pick'em")}
       style={{
         background: 'var(--bg-raised)',
         borderRight: '1px solid var(--line-1)',
@@ -132,7 +136,7 @@ export function SideNav({ active = 'predict', onChange, badges = {} }) {
         </div>
       </div>
 
-      {SIDE_ITEMS.map(({ key, label, href }) => {
+      {SIDE_ITEMS.map(({ key, en, id, href }) => {
         const sel = active === key;
         const badge = badges[key];
         return (
@@ -165,7 +169,7 @@ export function SideNav({ active = 'predict', onChange, badges = {} }) {
               fontWeight: sel ? 700 : 500,
             }}
           >
-            <span>{label}</span>
+            <span>{tx(en, id)}</span>
             {badge ? (
               <span
                 style={{
@@ -175,7 +179,7 @@ export function SideNav({ active = 'predict', onChange, badges = {} }) {
                   padding: '2px 6px',
                   borderRadius: 999,
                   background: 'var(--pickem-orange)',
-                  color: '#0A1628',
+                  color: 'var(--ink-on-accent)',
                 }}
               >
                 {badge}

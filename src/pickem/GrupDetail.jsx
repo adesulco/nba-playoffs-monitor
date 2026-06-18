@@ -5,6 +5,7 @@ import { LeaderboardRow, PickemBtn, EmptyState } from './components/social.jsx';
 import InviteSheet from './components/InviteSheet.jsx';
 import { listLeaderboard, listMyGrups } from './api.js';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
+import { usePickemT } from './i18n.js';
 
 // ============================================================================
 // v0.68.0 — Grup detail (Pick'em P3).
@@ -28,6 +29,7 @@ function GrupDetailInner() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const tx = usePickemT();
   const [params, setParams] = useSearchParams();
 
   const [grup, setGrup] = useState(null);
@@ -88,7 +90,7 @@ function GrupDetailInner() {
     return (
       <PickemRoot active="grup">
         <div style={{ padding: '40px 16px', textAlign: 'center', color: 'var(--ink-3)', fontSize: 13 }}>
-          Memuat grup…
+          {tx('Loading group…', 'Memuat grup…')}
         </div>
       </PickemRoot>
     );
@@ -100,11 +102,11 @@ function GrupDetailInner() {
         <div style={{ padding: '20px 16px', maxWidth: 560, margin: '0 auto' }}>
           <EmptyState
             tone="error"
-            title="Grup nggak ditemukan"
-            body="Mungkin sudah dihapus, atau kamu belum jadi anggotanya."
+            title={tx('Group not found', 'Grup nggak ditemukan')}
+            body={tx('It may have been deleted, or you’re not a member yet.', 'Mungkin sudah dihapus, atau kamu belum jadi anggotanya.')}
             action={
               <PickemBtn variant="primary" onClick={() => navigate('/pickem/grup')}>
-                Kembali ke daftar grup
+                {tx('Back to groups', 'Kembali ke daftar grup')}
               </PickemBtn>
             }
           />
@@ -128,11 +130,11 @@ function GrupDetailInner() {
         {oneMember ? (
           <EmptyState
             icon="✦"
-            title="Grup masih sendirian"
-            body="Ajak teman pakai kode atau link WhatsApp — leaderboard hidup setelah ada 2+ anggota."
+            title={tx('Just you so far', 'Grup masih sendirian')}
+            body={tx('Invite friends with the code or a WhatsApp link — the leaderboard comes alive at 2+ members.', 'Ajak teman pakai kode atau link WhatsApp — leaderboard hidup setelah ada 2+ anggota.')}
             action={
               <PickemBtn variant="primary" onClick={() => setInviteOpen(true)}>
-                Bagikan grup
+                {tx('Share group', 'Bagikan grup')}
               </PickemBtn>
             }
           />
@@ -147,7 +149,7 @@ function GrupDetailInner() {
           >
             {rows.length === 0 ? (
               <div style={{ padding: 20, textAlign: 'center', color: 'var(--ink-3)', fontSize: 13 }}>
-                Belum ada hasil yang dihitung. Tunggu pertandingan pertama selesai.
+                {tx('No results scored yet. Wait for the first match to finish.', 'Belum ada hasil yang dihitung. Tunggu pertandingan pertama selesai.')}
               </div>
             ) : (
               rows.map((row) => (
@@ -190,10 +192,11 @@ function GrupDetailInner() {
 }
 
 function Header({ grup, memberCount, onShare }) {
+  const tx = usePickemT();
   return (
     <header style={{ marginBottom: 18 }}>
       <div className="p-eyebrow" style={{ marginBottom: 6 }}>
-        GRUP {grup.visibility === 'public' ? '· PUBLIK' : '· PRIBADI'}
+        {tx('GROUP', 'GRUP')} {grup.visibility === 'public' ? tx('· PUBLIC', '· PUBLIK') : tx('· PRIVATE', '· PRIBADI')}
       </div>
       <h1
         className="p-display-sm"
@@ -209,15 +212,15 @@ function Header({ grup, memberCount, onShare }) {
           marginBottom: 12,
         }}
       >
-        {memberCount} anggota
-        {grup.my_rank ? ` · kamu di #${grup.my_rank}` : ''}
+        {memberCount} {tx('members', 'anggota')}
+        {grup.my_rank ? ` · ${tx('you’re #', 'kamu di #')}${grup.my_rank}` : ''}
       </p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <PickemBtn variant="primary" onClick={onShare}>
-          Bagikan grup
+          {tx('Share group', 'Bagikan grup')}
         </PickemBtn>
         <PickemBtn variant="ghost" onClick={() => window.location.assign('/pickem')}>
-          Buka prediksi
+          {tx('Open predictions', 'Buka prediksi')}
         </PickemBtn>
       </div>
     </header>

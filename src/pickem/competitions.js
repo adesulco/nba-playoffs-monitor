@@ -19,28 +19,23 @@
  * addition here + a teams-table seed migration for that sport.
  */
 
+// v0.81.0 — NBA Playoffs Pick'em pulled per Ade's directive ("take out NBA
+// playoffs pick'em for now, World Cup only"). The NBA playoffs window has also
+// closed (closeAt 2026-06-25 is past the active focus), and running two
+// competitions split the funnel + forced an extra switcher tap. Pick'em is now
+// single-competition (WC2026), so the switcher pill auto-hides and every screen
+// defaults straight into the World Cup. The NBA entry is preserved here, fully
+// commented, so re-adding a second competition later is a one-block restore
+// (add it back to COMPETITIONS + COMPETITION_ORDER).
+//
+// const NBA_PLAYOFFS_2026 = {
+//   key: 'NBA-Playoffs-2026', label: 'NBA Playoffs', labelLong: 'NBA Playoffs 2026',
+//   sport: 'nba', sportAccent: '#e8502e', season: '2025-26', shape: 'playoff-series',
+//   hasPredict: true, hasBracket: false, hasSurvivor: false, hasGrups: true,
+//   openAt: '2026-04-18T00:00:00Z', closeAt: '2026-06-25T00:00:00Z',
+// };
+
 export const COMPETITIONS = {
-  'NBA-Playoffs-2026': {
-    key: 'NBA-Playoffs-2026',
-    label: 'NBA Playoffs',
-    labelLong: 'NBA Playoffs 2026',
-    sport: 'nba',
-    sportAccent: '#e8502e',
-    season: '2025-26',
-    shape: 'playoff-series',
-    // Match-prediction is always on. Bracket / Survivor / Grup are
-    // tournament-shape features and don't apply to the NBA playoff bracket
-    // in v1 — we render "Coming June 11" placeholders for them when the
-    // user has NBA selected.
-    hasPredict: true,
-    hasBracket: false,   // NBA's bracket UI is the existing /nba-playoff-2026 page
-    hasSurvivor: false,  // best-of-7 series doesn't fit the survivor-by-matchday loop
-    hasGrups: true,      // grups (private leagues) work without bracket/survivor
-    // Live window — used by defaultCompetitionKey() to pick the right
-    // initial competition without asking the user to choose.
-    openAt:  '2026-04-18T00:00:00Z',
-    closeAt: '2026-06-25T00:00:00Z',
-  },
   'WC2026': {
     key: 'WC2026',
     label: 'Piala Dunia',
@@ -58,7 +53,7 @@ export const COMPETITIONS = {
   },
 };
 
-export const COMPETITION_ORDER = ['NBA-Playoffs-2026', 'WC2026'];
+export const COMPETITION_ORDER = ['WC2026'];
 
 const STORAGE_KEY = 'gibol:pickem:competition';
 

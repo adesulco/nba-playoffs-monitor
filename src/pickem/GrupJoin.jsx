@@ -5,6 +5,7 @@ import { PickemBtn, EmptyState } from './components/social.jsx';
 import { joinGrup, listMyGrups } from './api.js';
 import { supabase } from '../lib/supabase.js';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
+import { usePickemT } from './i18n.js';
 
 // ============================================================================
 // v0.68.0 — Grup join (Pick'em P3).
@@ -36,6 +37,7 @@ function GrupJoinInner() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const tx = usePickemT();
   const code = (params.get('code') || '').trim().toUpperCase();
 
   const [status, setStatus] = useState('idle'); // 'idle' | 'resolving' | 'joining' | 'done' | 'error' | 'already'
@@ -50,7 +52,7 @@ function GrupJoinInner() {
     if (authLoading) return;
     if (!validCode) {
       setStatus('error');
-      setError('Kode undangan nggak valid.');
+      setError(tx('That invite code isn’t valid.', 'Kode undangan nggak valid.'));
       return;
     }
     if (!user) {
@@ -89,12 +91,12 @@ function GrupJoinInner() {
       }
       if (!league || !leagueId) {
         setStatus('error');
-        setError('Grup dengan kode ini nggak ketemu. Cek kode-nya sama si pembagi.');
+        setError(tx('No group found for this code. Double-check it with whoever shared it.', 'Grup dengan kode ini nggak ketemu. Cek kode-nya sama si pembagi.'));
         return;
       }
       if (league.invite_code !== code) {
         setStatus('error');
-        setError('Kode nggak cocok dengan grup ini.');
+        setError(tx('Code doesn’t match this group.', 'Kode nggak cocok dengan grup ini.'));
         return;
       }
       setGrup(league);
@@ -110,7 +112,7 @@ function GrupJoinInner() {
       const res = await joinGrup({ leagueId, inviteCode: code });
       if (!res.ok) {
         setStatus('error');
-        setError(res.error || 'Gagal masuk grup');
+        setError(res.error || tx('Failed to join group', 'Gagal masuk grup'));
         return;
       }
       setStatus('done');
@@ -123,24 +125,24 @@ function GrupJoinInner() {
     <PickemRoot active="grup">
       <div style={{ padding: '32px 16px', maxWidth: 480, margin: '0 auto' }}>
         {status === 'resolving' && (
-          <Center title="Lagi cek kode…" body={`Kode: ${code}`} />
+          <Center title={tx('Checking the code…', 'Lagi cek kode…')} body={`${tx('Code', 'Kode')}: ${code}`} />
         )}
         {status === 'joining' && (
-          <Center title={`Masuk ${grup?.name || 'grup'}…`} body="Sebentar lagi." />
+          <Center title={`${tx('Joining', 'Masuk')} ${grup?.name || tx('group', 'grup')}…`} body={tx('Almost there.', 'Sebentar lagi.')} />
         )}
         {status === 'done' && (
-          <Center title="Berhasil masuk" body={`Selamat datang di ${grup?.name || 'grup'}.`} tone="up" />
+          <Center title={tx('You’re in', 'Berhasil masuk')} body={`${tx('Welcome to', 'Selamat datang di')} ${grup?.name || tx('the group', 'grup')}.`} tone="up" />
         )}
         {status === 'already' && (
           <EmptyState
-            title="Kamu sudah anggota grup ini"
-            body={`Langsung buka grup ${grup?.name || ''}.`}
+            title={tx('You’re already in this group', 'Kamu sudah anggota grup ini')}
+            body={`${tx('Open the group', 'Langsung buka grup')} ${grup?.name || ''}.`}
             action={
               <PickemBtn
                 variant="primary"
                 onClick={() => navigate(`/pickem/grup/${grup?.id || leagueIdParam}`, { replace: true })}
               >
-                Buka grup
+                {tx('Open group', 'Buka grup')}
               </PickemBtn>
             }
           />
@@ -148,11 +150,11 @@ function GrupJoinInner() {
         {status === 'error' && (
           <EmptyState
             tone="error"
-            title="Gagal masuk grup"
-            body={error || 'Ada yang salah. Coba lagi.'}
+            title={tx('Couldn’t join the group', 'Gagal masuk grup')}
+            body={error || tx('Something went wrong. Try again.', 'Ada yang salah. Coba lagi.')}
             action={
               <PickemBtn variant="primary" onClick={() => navigate('/pickem/grup')}>
-                Kembali
+                {tx('Back', 'Kembali')}
               </PickemBtn>
             }
           />
