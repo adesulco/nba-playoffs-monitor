@@ -2,6 +2,12 @@
 
 Ship notes from v0.86.0 onward. Older notes (v0.1.0 – v0.85.0) live as comments in `src/lib/version.js`; that file is frozen as history and only `APP_VERSION` changes there now.
 
+## v0.91.1 — 2026-11-29 — Sistem 4a visual polish (from live preview)
+
+- Gated `SearchOnboardingTooltip` behind `FourAChromeGate` in `src/App.jsx` so the legacy `⌘K` tooltip no longer floats over the Playoff Tentpole ribbon on `/` where `V2TopBar` is hidden.
+- Tightened `TopologyTree4a.jsx` `Pohon Bagan` columns (`192px → 162px`, `gap: 14px`) so 3-column Double-Elimination trees fit cleanly on tablet/mid-width viewports without right-edge clipping.
+- Replaced literal `"lock "` prefix in `LockBadge` (`primitives4a.jsx`) with the inline `<IconLock size={10} />` glyph.
+
 ## v0.91.0 — 2026-11-29 — Playoff Command Center, Connected Bracket Tree, Peer X-Ray, Rollover & `/ops`
 
 - **P1 · Unified Grup Klasemen & Smart Invite Routing:** `api/_lib/pickem/league-detail.js` and `src/pickem/GrupHome.jsx` now combine `Total = Poin Bagan + Poin Laga` with `[Total] · [Bagan] · [Laga]` filter pills and a pre-lock `"belum isi bagan"` WhatsApp colek banner. `InviteLanding.jsx` (`/g/:code`) routes invitees straight into `/bagan/:competition?grup=:code` during pre-tournament bracket windows.

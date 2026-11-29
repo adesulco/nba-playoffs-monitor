@@ -526,11 +526,11 @@ export default function App() {
             60px bottom gutter on body so content never hides behind
             the fixed bar. Sprint 4 mobile craft pass. */}
         <MobileBottomNav />
-        {/* ⌘K first-visit onboarding tooltip — points at the search
-            pill on desktop, at the BottomNav search icon on mobile.
-            Self-dismisses on user interaction, scroll, or 8s timeout;
-            localStorage flag keeps it from returning. */}
-        <SearchOnboardingTooltip />
+        {/* ⌘K first-visit onboarding tooltip — only outside Sistem 4a where
+            V2TopBar's search trigger actually exists (v0.91.1). */}
+        <FourAChromeGate>
+          <SearchOnboardingTooltip />
+        </FourAChromeGate>
         {/* v0.62.0 — in-house CMP. Renders the consent banner on first
             visit (and the settings modal on demand via the footer link
             or `openConsentSettings()` global). Inside BrowserRouter so

@@ -2,7 +2,7 @@
 
 **Living document. Update it at the end of every sprint.** Plan of record: `docs/handover-2026-11-28-playoff-pickem-v3.md` (supersedes regular-season cadence in `docs/pickem-flagship/17-PLATFORM-RESET-2026-10-01.md`). Contract: `02-PLATFORM-CONTRACT.md`.
 
-Last updated: **2026-11-29** · live version **v0.91.0** · branch `main` · **Playoff Pick'em v3 + Redesign (`D1`–`D7` & `P1`–`P7`)** shipped (Playoff Command Center `/`, Connected Bracket Tree, `Intip Bagan Teman`, Unified Klasemen, Sport-Native `PickSheet`, 1-Tap Rollover & `Lemari Trofi`, Mobile `/ops` Console, Dual-Mode QRIS + Stripe Checkout)
+Last updated: **2026-11-29** · live version **v0.91.1** · branch `main` · **Playoff Pick'em v3 + Redesign (`D1`–`D7` & `P1`–`P7`)** shipped (Playoff Command Center `/`, Connected Bracket Tree, `Intip Bagan Teman`, Unified Klasemen, Sport-Native `PickSheet`, 1-Tap Rollover & `Lemari Trofi`, Mobile `/ops` Console, Dual-Mode QRIS + Stripe Checkout)
 
 ## 0 · Status and next (2026-11-29 — v0.91.0 Live)
 

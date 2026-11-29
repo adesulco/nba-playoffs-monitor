@@ -619,13 +619,13 @@ const S = {
   treeScroller: {
     display: 'flex',
     alignItems: 'stretch',
-    gap: 18,
+    gap: 14,
     overflowX: 'auto',
     paddingBottom: 6,
   },
   treeCol: {
-    minWidth: 192,
-    flex: '1 0 192px',
+    minWidth: 162,
+    flex: '1 0 162px',
     display: 'flex',
     flexDirection: 'column',
     gap: 8,
@@ -706,9 +706,9 @@ const S = {
   actualDot: { font: '800 9px/1 var(--g4-font-ui)', color: 'var(--g4-win)', flex: 'none' },
   connectorArm: {
     position: 'absolute',
-    right: -18,
+    right: -14,
     top: '50%',
-    width: 18,
+    width: 14,
     height: 2,
     background: 'var(--g4-border)',
   },

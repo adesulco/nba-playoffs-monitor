@@ -577,10 +577,14 @@ export function LockBadge({ secondsLeft, locked = false, label, style, lang = 'e
         padding: '4px 8px',
         borderRadius: 'var(--g4-radius-pill)',
         whiteSpace: 'nowrap',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
         ...style,
       }}
     >
-      {label || `lock ${formatCountdown(secondsLeft, lang)}`}
+      <IconLock size={10} />
+      {label || formatCountdown(secondsLeft, lang)}
     </span>
   );
 }
