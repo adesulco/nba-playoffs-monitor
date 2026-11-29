@@ -27,3 +27,17 @@ Locked product & engineering blueprint approved on **2026-11-28** (`D1`–`D7`),
 - `src/pickem/competitions.js` + `src/pickem/sportSkins.js` + `src/styles/tokens-4a.css`: Registered 10 Playoff 2027–2028 tentpoles + `mlbb` & `badminton` skins (`competitions.json` synced).
 - `src/lib/AppContext.jsx`, `src/pickem/components/TabBar4a.jsx`, `src/pickem/Login4a.jsx`, `src/pickem/api.js`, `.github/workflows/content-cron.yml`: Bahasa default, 3-tab shell, 1-tap Google OAuth, daily content cron paused.
 - `supabase/migrations/0025_playoff_topologies.sql`: Idempotent DDL for `public.league_seasons` (Grup Trophy Case) and `brackets.entry_phase`.
+
+---
+
+## 3. What Shipped in `v0.91.0` (`P1`–`P7` Redesign & Operational Polish)
+
+| ID | Locked Decision | Shipped Implementation |
+|---|---|---|
+| **P1** | **Unified Klasemen & Smart Invite** | `api/_lib/pickem/league-detail.js` + `GrupHome.jsx` merge `Total = Bagan + Laga` (`Total · Bagan · Laga` filter pills + pre-lock `"belum isi bagan"` WA colek); `InviteLanding.jsx` routes `/g/:code` straight to `/bagan/:comp?grup=:code` pre-lock. |
+| **P2** | **Connected Visual Tree & Peer X-Ray** | `TopologyTree4a.jsx` adds `[Kartu Babak] ↔ [Pohon Bagan]` Connected Visual Bracket Tree; `api/_lib/pickem/peer-bracket.js` + `GrupHome.jsx` add post-lock `Intip Bagan Teman`, Grup Champion Consensus, and `computeMaxAlivePoints` (`Maks Sisa`). |
+| **P3** | **Sport-Native `PickSheet`** | `PickSheet.jsx` dynamically adapts Q2 to MLBB Bo5/Bo7 series scores, Badminton gim/tie scores, Basketball margin bands (`1–5`, `6–10`, `11–15`, `16+`), and winner-aligned Football scorelines. |
+| **P4** | **Playoff Command Center & 4a Controls** | `MainShell.jsx` (`/`) scoped strictly to `PLAYOFF_COMPETITION_ORDER` with Tentpole Calendar ribbon + `ID/EN` and `☾/☀` Edisi Malam toggles in `MainShell` and `Profile4a`. |
+| **P5** | **1-Tap Rollover, Clone & `Lemari Trofi`** | `api/_lib/pickem/rollover-league.js` + `GrupHome.jsx` archive tournament winners into `Lemari Trofi` (`scoring_config.trophies` + `league_seasons`) and roll the same `grup`/`invite_code` forward or clone the roster for overlapping windows. |
+| **P6** | **Mobile `/ops` Console & Auto-Rescorer** | `src/pickem/Ops4a.jsx` (`/ops`) + `api/_lib/pickem/ops-playoff.js` + `topology-state.js` (`ce_league_state`) deliver 2-tap mobile bracket/match scoring, seed overrides, and 1-tap pass grants by `invite_code`. |
+| **P7** | **Dual-Mode Checkout (`QRIS` + `Stripe` + `Beta`)** | `api/billing.js` + `pricing.js` + `UpgradeSheet4a.jsx` wire Midtrans Snap QRIS (`Rp79k`/`Rp249k`), Stripe Checkout (`\$19`/`\$49` USD), and instant manual QRIS code receipts during Jan M8 Beta. |

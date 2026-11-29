@@ -1,13 +1,12 @@
 /**
- * TopologyTree4a.jsx — Interactive 5-Shape Playoff Bracket UI in Sistem 4a.
+ * TopologyTree4a.jsx — Hybrid 5-Shape Playoff Bracket UI in Sistem 4a
+ * (v0.91.0, Decision P2).
  *
- * Shared presentation + interaction tree for:
- *   - Simulasi4a (/simulasi/:competition) — zero-login viral scenario builder
- *   - Bracket4a  (/bagan/:competition)    — official Playoff Bracket + Babak Baru
- *
- * Designed mobile-first for 390px 1-thumb play (stage pills + tappable matchup
- * cards + optional series-score bonus chips) and scales cleanly inside `.g4-body`
- * on 1440px desktop rails.
+ * Dual-view architecture:
+ *   1. `cards` — 1-thumb mobile stage cards for fast picking at 390px
+ *   2. `tree`  — Connected Visual Bracket Tree (multi-column round lanes with
+ *                connector rails, Upper + Lower lanes for double-elim, live
+ *                green/red official result highlights, and desktop auto-default)
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -21,8 +20,11 @@ export default function TopologyTree4a({
   topology,
   skin,
   state,
+  official = null,
   phaseKey = 'full',
   locked = false,
+  readOnly = false,
+  defaultView,
   lang = 'id',
   onPickWinner,
   onPickDetail,
@@ -30,6 +32,14 @@ export default function TopologyTree4a({
 }) {
   const tx = (en, id) => (lang === 'id' ? id : en);
   const accent = skin?.accent || 'var(--g4-scarlet)';
+  const isLocked = locked || readOnly;
+
+  const [viewMode, setViewMode] = useState(() => {
+    if (defaultView) return defaultView;
+    if (readOnly) return 'tree';
+    if (typeof window !== 'undefined' && window.innerWidth >= 900) return 'tree';
+    return 'cards';
+  });
 
   const activeNodes = useMemo(
     () => nodesForPhase(topology, phaseKey),
@@ -68,8 +78,6 @@ export default function TopologyTree4a({
     return { done, total: list.length };
   };
 
-  const stageNodes = activeNodes.filter((n) => n.stage === activeStage);
-
   const describeSlotPlaceholder = (src) => {
     if (!src) return 'TBD';
     if (src.seed) return src.seed;
@@ -87,287 +95,628 @@ export default function TopologyTree4a({
     if (src.loserOf) {
       const up = topology.nodes.find((n) => n.id === src.loserOf);
       const label = up ? (lang === 'id' ? up.roundLabel.id : up.roundLabel.en).split('·')[0].trim() : src.loserOf;
-      return tx(`Drop from ${label}`, `Turun dari ${label}`);
+      return tx(`Drop ${label}`, `Turun ${label}`);
     }
     return 'TBD';
   };
 
+  const slotVisualState = (node, slotCode, isSelected) => {
+    const actualWinner = official?.nodes?.[node.id]?.winner || null;
+    if (actualWinner && isSelected) {
+      if (actualWinner === slotCode) {
+        return {
+          background: 'var(--g4-win)',
+          color: '#fff',
+          borderColor: 'var(--g4-win)',
+          badge: 'hit',
+        };
+      }
+      return {
+        background: 'var(--g4-lose-bg)',
+        color: 'var(--g4-lose)',
+        borderColor: 'var(--g4-lose)',
+        badge: 'miss',
+      };
+    }
+    if (isSelected) {
+      return { background: accent, color: '#fff', borderColor: accent, badge: 'picked' };
+    }
+    if (slotCode) {
+      return { background: 'var(--g4-bg)', color: 'var(--g4-text)', borderColor: 'var(--g4-text)', badge: null };
+    }
+    return {
+      background: 'var(--g4-locked-chip-bg)',
+      color: 'var(--g4-locked-chip-fg)',
+      borderColor: 'transparent',
+      badge: null,
+    };
+  };
+
+  // Group tree columns by stage (excluding 'groups' which renders as a compact strip above tree)
+  const treeColumns = useMemo(() => {
+    const koStages = visibleStages.filter((s) => s.key !== 'groups');
+    if (topology.shape === 'double-elim') {
+      // Split Upper rounds, Lower rounds, and Finals cleanly into visual tree columns
+      return koStages.map((st) => ({
+        key: st.key,
+        label: lang === 'id' ? st.label.id : st.label.en,
+        nodes: activeNodes.filter((n) => n.stage === st.key),
+      }));
+    }
+    return koStages.map((st) => ({
+      key: st.key,
+      label: lang === 'id' ? st.label.id : st.label.en,
+      nodes: activeNodes.filter((n) => n.stage === st.key),
+    }));
+  }, [visibleStages, activeNodes, topology.shape, lang]);
+
+  const stageNodes = activeNodes.filter((n) => n.stage === activeStage);
+
   return (
     <div style={S.wrap}>
-      {/* Stage navigation pills */}
-      <div style={S.stageBar} role="tablist" aria-label={tx('Tournament stages', 'Babak turnamen')}>
-        {visibleStages.map((st) => {
-          const isCur = st.key === activeStage;
-          const { done, total } = stageCounts(st.key);
-          const allIn = total > 0 && done === total && st.key !== 'groups';
-          return (
-            <button
-              key={st.key}
-              type="button"
-              role="tab"
-              aria-selected={isCur}
-              onClick={() => setActiveStage(st.key)}
-              style={{
-                ...S.stagePill,
-                ...(isCur
-                  ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', borderColor: 'var(--g4-ink-block)' }
-                  : {}),
-              }}
-            >
-              <span>{lang === 'id' ? st.label.id : st.label.en}</span>
-              {st.key !== 'groups' && (
-                <span
-                  style={{
-                    ...S.stageCount,
-                    background: allIn ? 'var(--g4-win)' : isCur ? 'rgba(255,255,255,0.18)' : 'var(--g4-border-soft)',
-                    color: allIn ? '#fff' : isCur ? 'var(--g4-paper)' : 'var(--g4-text-muted)',
-                  }}
-                >
-                  {done}/{total}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* Top bar: View Mode switcher (Cards vs Connected Tree) */}
+      <div style={S.modeRow}>
+        <div style={S.modeToggle} role="group" aria-label={tx('Bracket view', 'Tampilan bagan')}>
+          <button
+            type="button"
+            onClick={() => setViewMode('cards')}
+            style={{
+              ...S.modeBtn,
+              ...(viewMode === 'cards'
+                ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' }
+                : {}),
+            }}
+          >
+            {tx('Stage Cards', 'Kartu Babak')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('tree')}
+            style={{
+              ...S.modeBtn,
+              ...(viewMode === 'tree'
+                ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' }
+                : {}),
+            }}
+          >
+            {tx('Bracket Tree', 'Pohon Bagan')}
+          </button>
+        </div>
+        {topology.shape === 'double-elim' && (
+          <span style={S.shapeTag}>{tx('Upper + Lower', 'Upper + Lower')}</span>
+        )}
       </div>
 
-      {/* Group-stage ranker for `group-plus-ko` topologies */}
-      {activeStage === 'groups' && topology.groups && (
-        <div style={S.list}>
-          <p style={S.stageHint}>
-            {tx(
-              'Tap #1 or #2 to set which two nations qualify for the knockout bracket.',
-              'Ketuk #1 atau #2 untuk memilih dua tim yang lolos ke bagan fase gugur.'
-            )}
-          </p>
-          {Object.keys(topology.groups).map((letter) => {
-            const order = state?.groups?.[letter] || topology.groups[letter];
-            return (
-              <div key={letter} style={S.card}>
-                <div style={S.cardHead}>
-                  <span style={{ ...S.eyebrow, color: accent }}>
-                    {tx(`GROUP ${letter}`, `GRUP ${letter}`)}
-                  </span>
-                  <span style={S.ptsBadge}>
-                    {tx('Top 2 advance · +5 / +3 pts', '2 teratas lolos · +5 / +3 poin')}
-                  </span>
+      {/* ══ MODE 1: CONNECTED VISUAL BRACKET TREE ═══════════════════════════ */}
+      {viewMode === 'tree' && (
+        <div style={S.treeOuter}>
+          {phaseKey === 'full' && topology.groups && (
+            <div style={S.treeGroupsStrip}>
+              {Object.keys(topology.groups).map((g) => {
+                const ord = state?.groups?.[g] || topology.groups[g];
+                return (
+                  <div key={g} style={S.treeGroupMini}>
+                    <span style={{ ...S.treeGroupTitle, color: accent }}>
+                      {tx(`GRP ${g}`, `GRUP ${g}`)}
+                    </span>
+                    <span style={S.treeGroupQual}>
+                      1.{ord[0]} · 2.{ord[1]}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div style={S.treeScroller}>
+            {treeColumns.map((col, colIdx) => {
+              const hasNextCol = colIdx < treeColumns.length - 1;
+              return (
+                <div key={col.key} style={S.treeCol}>
+                  <div style={S.treeColHeader}>{col.label}</div>
+                  <div style={S.treeColBody}>
+                    {col.nodes.map((node) => {
+                      const [codeA, codeB] = resolveNodeTeams(topology, state, node.id);
+                      const teamA = codeA ? (topology.teams[codeA] || { code: codeA, name: codeA }) : null;
+                      const teamB = codeB ? (topology.teams[codeB] || { code: codeB, name: codeB }) : null;
+                      const pick = state?.nodes?.[node.id] || null;
+                      const actual = official?.nodes?.[node.id] || null;
+                      const ready = !!(codeA && codeB);
+
+                      return (
+                        <div key={node.id} style={S.treeNodeWrap}>
+                          <div
+                            style={{
+                              ...S.treeNodeCard,
+                              ...(node.isFinal ? { border: `2px solid ${accent}` } : {}),
+                            }}
+                          >
+                            <div style={S.treeNodeHead}>
+                              <span style={S.treeNodeLabel}>
+                                {(lang === 'id' ? node.roundLabel.id : node.roundLabel.en).split('·')[0].trim()}
+                              </span>
+                              {pick?.detail && (
+                                <span style={S.treeDetailBadge}>
+                                  {topology.shape === 'playoff-series' ? `${pick.detail}G` : pick.detail}
+                                </span>
+                              )}
+                            </div>
+                            {[
+                              { code: codeA, team: teamA, src: node.a },
+                              { code: codeB, team: teamB, src: node.b },
+                            ].map((sl, idx) => {
+                              const isSel = !!sl.code && pick?.winner === sl.code;
+                              const vis = slotVisualState(node, sl.code, isSel);
+                              const canTap = !isLocked && ready && !!sl.code && !!onPickWinner;
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  disabled={!canTap}
+                                  onClick={canTap ? () => onPickWinner(node.id, sl.code) : undefined}
+                                  style={{
+                                    ...S.treeSlot,
+                                    background: vis.background,
+                                    color: vis.color,
+                                    borderColor: vis.borderColor,
+                                    cursor: canTap ? 'pointer' : 'default',
+                                  }}
+                                >
+                                  <span style={S.treeSlotCode}>
+                                    {sl.team ? sl.team.code : '—'}
+                                  </span>
+                                  <span style={S.treeSlotName}>
+                                    {sl.team ? sl.team.name : describeSlotPlaceholder(sl.src)}
+                                  </span>
+                                  {vis.badge === 'hit' && <span style={S.hitMark}>✓</span>}
+                                  {vis.badge === 'miss' && <span style={S.missMark}>✕</span>}
+                                  {actual?.winner === sl.code && !isSel && (
+                                    <span style={S.actualDot} title={tx('Official winner', 'Pemenang resmi')}>●</span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {/* Horizontal connector arm to next round */}
+                          {hasNextCol && <div style={S.connectorArm} aria-hidden="true" />}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                {order.map((code, idx) => {
-                  const team = topology.teams[code] || { code, name: code };
-                  const qualifies = idx < 2;
-                  return (
-                    <div
-                      key={code}
-                      style={{
-                        ...S.groupRow,
-                        borderTop: idx === 0 ? 'none' : '1px solid var(--g4-border-soft)',
-                        background: qualifies ? 'var(--g4-win-bg)' : 'transparent',
-                      }}
-                    >
-                      <span
-                        style={{
-                          ...S.rankBadge,
-                          background: qualifies ? 'var(--g4-win)' : 'var(--g4-border-soft)',
-                          color: qualifies ? '#fff' : 'var(--g4-text-muted)',
-                        }}
-                      >
-                        #{idx + 1}
-                      </span>
-                      <span style={S.teamCode}>{team.code}</span>
-                      <span style={S.teamName}>{team.name}</span>
-                      {!locked && (
-                        <span style={{ display: 'inline-flex', gap: 4 }}>
-                          <button
-                            type="button"
-                            onClick={() => onPromoteGroup && onPromoteGroup(letter, code, 1)}
-                            style={{
-                              ...S.miniRankBtn,
-                              ...(idx === 0 ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' } : {}),
-                            }}
-                          >
-                            #1
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onPromoteGroup && onPromoteGroup(letter, code, 2)}
-                            style={{
-                              ...S.miniRankBtn,
-                              ...(idx === 1 ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' } : {}),
-                            }}
-                          >
-                            #2
-                          </button>
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          {!isLocked && (
+            <p style={S.treeFootHint}>
+              {tx(
+                'Tap any team in the tree to advance them, or switch to Stage Cards to pick exact series scores.',
+                'Ketuk tim langsung di pohon bagan, atau pindah ke Kartu Babak untuk mengisi bonus skor seri.'
+              )}
+            </p>
+          )}
         </div>
       )}
 
-      {/* Knockout / Series nodes */}
-      {activeStage !== 'groups' && (
-        <div style={S.list}>
-          {stageNodes.map((node) => {
-            const [codeA, codeB] = resolveNodeTeams(topology, state, node.id);
-            const teamA = codeA ? (topology.teams[codeA] || { code: codeA, name: codeA }) : null;
-            const teamB = codeB ? (topology.teams[codeB] || { code: codeB, name: codeB }) : null;
-            const pick = state?.nodes?.[node.id] || null;
-            const basePts = Math.round((node.points || 0) * mult);
-            const bonusPts = Math.round((node.detailBonus || 0) * mult);
-            const ready = !!(codeA && codeB);
+      {/* ══ MODE 2: 1-THUMB STAGE CARDS ═════════════════════════════════════ */}
+      {viewMode === 'cards' && (
+        <>
+          <div style={S.stageBar} role="tablist" aria-label={tx('Tournament stages', 'Babak turnamen')}>
+            {visibleStages.map((st) => {
+              const isCur = st.key === activeStage;
+              const { done, total } = stageCounts(st.key);
+              const allIn = total > 0 && done === total && st.key !== 'groups';
+              return (
+                <button
+                  key={st.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCur}
+                  onClick={() => setActiveStage(st.key)}
+                  style={{
+                    ...S.stagePill,
+                    ...(isCur
+                      ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', borderColor: 'var(--g4-ink-block)' }
+                      : {}),
+                  }}
+                >
+                  <span>{lang === 'id' ? st.label.id : st.label.en}</span>
+                  {st.key !== 'groups' && (
+                    <span
+                      style={{
+                        ...S.stageCount,
+                        background: allIn ? 'var(--g4-win)' : isCur ? 'rgba(255,255,255,0.18)' : 'var(--g4-border-soft)',
+                        color: allIn ? '#fff' : isCur ? 'var(--g4-paper)' : 'var(--g4-text-muted)',
+                      }}
+                    >
+                      {done}/{total}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-            return (
-              <div
-                key={node.id}
-                style={{
-                  ...S.card,
-                  ...(node.isFinal ? { border: '2px solid var(--g4-text)' } : {}),
-                }}
-              >
-                <div style={S.cardHead}>
-                  <span style={{ ...S.eyebrow, color: accent }}>
-                    {lang === 'id' ? node.roundLabel.id : node.roundLabel.en}
-                  </span>
-                  <span style={S.ptsBadge}>
-                    +{basePts}{bonusPts > 0 ? ` (+${bonusPts})` : ''} pts
-                  </span>
-                </div>
-
-                <div style={S.matchupCol}>
-                  {[
-                    { code: codeA, team: teamA, src: node.a },
-                    { code: codeB, team: teamB, src: node.b },
-                  ].map((slot, sIdx) => {
-                    const isSelected = !!slot.code && pick?.winner === slot.code;
-                    const canTap = !locked && ready && !!slot.code;
-                    return (
-                      <button
-                        key={sIdx}
-                        type="button"
-                        disabled={!canTap}
-                        onClick={canTap ? () => onPickWinner && onPickWinner(node.id, slot.code) : undefined}
-                        style={{
-                          ...S.slotBtn,
-                          ...(isSelected
-                            ? {
-                                background: accent,
-                                color: '#fff',
-                                borderColor: accent,
-                              }
-                            : slot.code
-                              ? {
-                                  background: 'var(--g4-bg)',
-                                  color: 'var(--g4-text)',
-                                  borderColor: 'var(--g4-text)',
-                                }
-                              : {
-                                  background: 'var(--g4-locked-chip-bg)',
-                                  color: 'var(--g4-locked-chip-fg)',
-                                  borderColor: 'transparent',
-                                }),
-                          cursor: canTap ? 'pointer' : 'default',
-                        }}
-                      >
-                        <span style={S.slotLeft}>
-                          {slot.team?.seed && (
-                            <span
-                              style={{
-                                ...S.seedChip,
-                                background: isSelected ? 'rgba(255,255,255,0.22)' : 'var(--g4-surface)',
-                                color: isSelected ? '#fff' : 'var(--g4-text-muted)',
-                              }}
-                            >
-                              {slot.team.seed}
-                            </span>
-                          )}
-                          <span style={S.slotCode}>
-                            {slot.team ? slot.team.code : '—'}
-                          </span>
+          {activeStage === 'groups' && topology.groups && (
+            <div style={S.list}>
+              <p style={S.stageHint}>
+                {tx(
+                  'Tap #1 or #2 to set which two nations qualify for the knockout bracket.',
+                  'Ketuk #1 atau #2 untuk memilih dua tim yang lolos ke bagan fase gugur.'
+                )}
+              </p>
+              {Object.keys(topology.groups).map((letter) => {
+                const order = state?.groups?.[letter] || topology.groups[letter];
+                return (
+                  <div key={letter} style={S.card}>
+                    <div style={S.cardHead}>
+                      <span style={{ ...S.eyebrow, color: accent }}>
+                        {tx(`GROUP ${letter}`, `GRUP ${letter}`)}
+                      </span>
+                      <span style={S.ptsBadge}>
+                        {tx('Top 2 advance · +5 / +3 pts', '2 teratas lolos · +5 / +3 poin')}
+                      </span>
+                    </div>
+                    {order.map((code, idx) => {
+                      const team = topology.teams[code] || { code, name: code };
+                      const qualifies = idx < 2;
+                      return (
+                        <div
+                          key={code}
+                          style={{
+                            ...S.groupRow,
+                            borderTop: idx === 0 ? 'none' : '1px solid var(--g4-border-soft)',
+                            background: qualifies ? 'var(--g4-win-bg)' : 'transparent',
+                          }}
+                        >
                           <span
                             style={{
-                              ...S.slotName,
-                              color: isSelected ? '#fff' : slot.team ? 'var(--g4-text)' : 'var(--g4-text-muted)',
+                              ...S.rankBadge,
+                              background: qualifies ? 'var(--g4-win)' : 'var(--g4-border-soft)',
+                              color: qualifies ? '#fff' : 'var(--g4-text-muted)',
                             }}
                           >
-                            {slot.team ? slot.team.name : describeSlotPlaceholder(slot.src)}
+                            #{idx + 1}
                           </span>
-                        </span>
-                        <span style={S.slotRight}>
-                          {locked && isSelected && <IconLock size={14} />}
-                          {!locked && isSelected && <IconCheck size={16} />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                          <span style={S.teamCode}>{team.code}</span>
+                          <span style={S.teamName}>{team.name}</span>
+                          {!isLocked && (
+                            <span style={{ display: 'inline-flex', gap: 4 }}>
+                              <button
+                                type="button"
+                                onClick={() => onPromoteGroup && onPromoteGroup(letter, code, 1)}
+                                style={{
+                                  ...S.miniRankBtn,
+                                  ...(idx === 0 ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' } : {}),
+                                }}
+                              >
+                                #1
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onPromoteGroup && onPromoteGroup(letter, code, 2)}
+                                style={{
+                                  ...S.miniRankBtn,
+                                  ...(idx === 1 ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' } : {}),
+                                }}
+                              >
+                                #2
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-                {/* Optional series length / game score bonus row */}
-                {pick?.winner && Array.isArray(node.detailOptions) && node.detailOptions.length > 0 && (
-                  <div style={S.detailRow}>
-                    <span style={S.detailLabel}>
-                      {topology.detailLabel
-                        ? (lang === 'id' ? topology.detailLabel.id : topology.detailLabel.en)
-                        : tx('Bonus', 'Bonus')}
-                      {bonusPts > 0 ? ` (+${bonusPts})` : ''}
-                    </span>
-                    <div style={S.detailPills}>
-                      {node.detailOptions.map((opt) => {
-                        const isDetail = pick.detail === opt;
+          {activeStage !== 'groups' && (
+            <div style={S.list}>
+              {stageNodes.map((node) => {
+                const [codeA, codeB] = resolveNodeTeams(topology, state, node.id);
+                const teamA = codeA ? (topology.teams[codeA] || { code: codeA, name: codeA }) : null;
+                const teamB = codeB ? (topology.teams[codeB] || { code: codeB, name: codeB }) : null;
+                const pick = state?.nodes?.[node.id] || null;
+                const actual = official?.nodes?.[node.id] || null;
+                const basePts = Math.round((node.points || 0) * mult);
+                const bonusPts = Math.round((node.detailBonus || 0) * mult);
+                const ready = !!(codeA && codeB);
+
+                return (
+                  <div
+                    key={node.id}
+                    style={{
+                      ...S.card,
+                      ...(node.isFinal ? { border: '2px solid var(--g4-text)' } : {}),
+                    }}
+                  >
+                    <div style={S.cardHead}>
+                      <span style={{ ...S.eyebrow, color: accent }}>
+                        {lang === 'id' ? node.roundLabel.id : node.roundLabel.en}
+                      </span>
+                      <span style={S.ptsBadge}>
+                        {actual?.winner
+                          ? `${tx('Result:', 'Hasil:')} ${actual.winner}${actual.detail ? ` (${actual.detail})` : ''}`
+                          : `+${basePts}${bonusPts > 0 ? ` (+${bonusPts})` : ''} pts`}
+                      </span>
+                    </div>
+
+                    <div style={S.matchupCol}>
+                      {[
+                        { code: codeA, team: teamA, src: node.a },
+                        { code: codeB, team: teamB, src: node.b },
+                      ].map((slot, sIdx) => {
+                        const isSelected = !!slot.code && pick?.winner === slot.code;
+                        const vis = slotVisualState(node, slot.code, isSelected);
+                        const canTap = !isLocked && ready && !!slot.code;
                         return (
                           <button
-                            key={opt}
+                            key={sIdx}
                             type="button"
-                            disabled={locked}
-                            onClick={locked ? undefined : () => onPickDetail && onPickDetail(node.id, opt)}
+                            disabled={!canTap}
+                            onClick={canTap ? () => onPickWinner && onPickWinner(node.id, slot.code) : undefined}
                             style={{
-                              ...S.detailChip,
-                              ...(isDetail
-                                ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', borderColor: 'var(--g4-ink-block)' }
-                                : {}),
-                              cursor: locked ? 'default' : 'pointer',
+                              ...S.slotBtn,
+                              background: vis.background,
+                              color: vis.color,
+                              borderColor: vis.borderColor,
+                              cursor: canTap ? 'pointer' : 'default',
                             }}
                           >
-                            {topology.shape === 'playoff-series' ? `${opt}G` : opt}
+                            <span style={S.slotLeft}>
+                              {slot.team?.seed && (
+                                <span
+                                  style={{
+                                    ...S.seedChip,
+                                    background: isSelected ? 'rgba(255,255,255,0.22)' : 'var(--g4-surface)',
+                                    color: isSelected ? '#fff' : 'var(--g4-text-muted)',
+                                  }}
+                                >
+                                  {slot.team.seed}
+                                </span>
+                              )}
+                              <span style={S.slotCode}>
+                                {slot.team ? slot.team.code : '—'}
+                              </span>
+                              <span
+                                style={{
+                                  ...S.slotName,
+                                  color: vis.badge === 'miss' ? 'var(--g4-lose)' : isSelected ? '#fff' : slot.team ? 'var(--g4-text)' : 'var(--g4-text-muted)',
+                                }}
+                              >
+                                {slot.team ? slot.team.name : describeSlotPlaceholder(slot.src)}
+                              </span>
+                            </span>
+                            <span style={S.slotRight}>
+                              {isLocked && isSelected && !actual?.winner && <IconLock size={14} />}
+                              {vis.badge === 'hit' && <IconCheck size={16} />}
+                              {vis.badge === 'picked' && !isLocked && <IconCheck size={16} />}
+                              {vis.badge === 'miss' && <span style={{ fontWeight: 800, fontSize: 12 }}>✕</span>}
+                            </span>
                           </button>
                         );
                       })}
                     </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
 
-      {/* Next-stage quick advance button */}
-      {visibleStages.length > 1 && (() => {
-        const curIdx = visibleStages.findIndex((s) => s.key === activeStage);
-        const nextStage = curIdx >= 0 && curIdx < visibleStages.length - 1 ? visibleStages[curIdx + 1] : null;
-        if (!nextStage) return null;
-        return (
-          <button
-            type="button"
-            onClick={() => setActiveStage(nextStage.key)}
-            style={S.nextStageBtn}
-          >
-            {tx(
-              `Next round: ${nextStage.label.en} →`,
-              `Lanjut ke ${nextStage.label.id} →`
-            )}
-          </button>
-        );
-      })()}
+                    {pick?.winner && Array.isArray(node.detailOptions) && node.detailOptions.length > 0 && (
+                      <div style={S.detailRow}>
+                        <span style={S.detailLabel}>
+                          {topology.detailLabel
+                            ? (lang === 'id' ? topology.detailLabel.id : topology.detailLabel.en)
+                            : tx('Bonus', 'Bonus')}
+                          {bonusPts > 0 ? ` (+${bonusPts})` : ''}
+                        </span>
+                        <div style={S.detailPills}>
+                          {node.detailOptions.map((opt) => {
+                            const isDetail = pick.detail === opt;
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                disabled={isLocked}
+                                onClick={isLocked ? undefined : () => onPickDetail && onPickDetail(node.id, opt)}
+                                style={{
+                                  ...S.detailChip,
+                                  ...(isDetail
+                                    ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', borderColor: 'var(--g4-ink-block)' }
+                                    : {}),
+                                  cursor: isLocked ? 'default' : 'pointer',
+                                }}
+                              >
+                                {topology.shape === 'playoff-series' ? `${opt}G` : opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {visibleStages.length > 1 && (() => {
+            const curIdx = visibleStages.findIndex((s) => s.key === activeStage);
+            const nextStage = curIdx >= 0 && curIdx < visibleStages.length - 1 ? visibleStages[curIdx + 1] : null;
+            if (!nextStage) return null;
+            return (
+              <button
+                type="button"
+                onClick={() => setActiveStage(nextStage.key)}
+                style={S.nextStageBtn}
+              >
+                {tx(
+                  `Next round: ${nextStage.label.en} →`,
+                  `Lanjut ke ${nextStage.label.id} →`
+                )}
+              </button>
+            );
+          })()}
+        </>
+      )}
     </div>
   );
 }
 
 const S = {
   wrap: { display: 'flex', flexDirection: 'column', gap: 10 },
+  modeRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  modeToggle: {
+    display: 'inline-flex',
+    border: '1.5px solid var(--g4-text)',
+    borderRadius: 'var(--g4-radius-pill)',
+    padding: 2,
+    background: 'var(--g4-surface)',
+  },
+  modeBtn: {
+    appearance: 'none',
+    border: 'none',
+    background: 'transparent',
+    color: 'var(--g4-text)',
+    font: '700 11px/1 var(--g4-font-ui)',
+    padding: '6px 12px',
+    borderRadius: 'var(--g4-radius-pill)',
+    cursor: 'pointer',
+  },
+  shapeTag: {
+    font: '700 10px/1 var(--g4-font-ui)',
+    color: 'var(--g4-text-muted)',
+    letterSpacing: '0.4px',
+    textTransform: 'uppercase',
+  },
+  treeOuter: {
+    background: 'var(--g4-surface)',
+    border: '1.5px solid var(--g4-border)',
+    borderRadius: 'var(--g4-radius-card)',
+    padding: '12px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 10,
+  },
+  treeGroupsStrip: {
+    display: 'flex',
+    gap: 6,
+    overflowX: 'auto',
+    paddingBottom: 6,
+    borderBottom: '1px dashed var(--g4-border)',
+  },
+  treeGroupMini: {
+    background: 'var(--g4-bg)',
+    border: '1px solid var(--g4-border)',
+    borderRadius: 10,
+    padding: '6px 10px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 2,
+    whiteSpace: 'nowrap',
+  },
+  treeGroupTitle: { font: '800 9px/1 var(--g4-font-display)', letterSpacing: '0.4px' },
+  treeGroupQual: { font: '700 11px/1.2 var(--g4-font-ui)', color: 'var(--g4-text)' },
+  treeScroller: {
+    display: 'flex',
+    alignItems: 'stretch',
+    gap: 18,
+    overflowX: 'auto',
+    paddingBottom: 6,
+  },
+  treeCol: {
+    minWidth: 192,
+    flex: '1 0 192px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8,
+  },
+  treeColHeader: {
+    font: '800 11px/1.1 var(--g4-font-display)',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+    color: 'var(--g4-text-muted)',
+    borderBottom: '1.5px solid var(--g4-text)',
+    paddingBottom: 5,
+  },
+  treeColBody: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'space-around',
+    gap: 10,
+  },
+  treeNodeWrap: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  treeNodeCard: {
+    width: '100%',
+    background: 'var(--g4-bg)',
+    border: '1px solid var(--g4-border)',
+    borderRadius: 12,
+    padding: '7px 8px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+  },
+  treeNodeHead: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 4,
+  },
+  treeNodeLabel: {
+    font: '700 9px/1 var(--g4-font-ui)',
+    color: 'var(--g4-text-muted)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  treeDetailBadge: {
+    font: '800 9px/1 var(--g4-font-display)',
+    background: 'var(--g4-ink-block)',
+    color: 'var(--g4-paper)',
+    padding: '2px 5px',
+    borderRadius: 999,
+  },
+  treeSlot: {
+    appearance: 'none',
+    width: '100%',
+    border: '1px solid var(--g4-border)',
+    borderRadius: 8,
+    padding: '6px 8px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    textAlign: 'left',
+    boxSizing: 'border-box',
+  },
+  treeSlotCode: { font: '800 11px/1 var(--g4-font-display)', minWidth: 28, flex: 'none' },
+  treeSlotName: {
+    font: '600 11px/1.15 var(--g4-font-ui)',
+    flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  hitMark: { font: '800 11px/1 var(--g4-font-ui)', flex: 'none' },
+  missMark: { font: '800 11px/1 var(--g4-font-ui)', flex: 'none' },
+  actualDot: { font: '800 9px/1 var(--g4-font-ui)', color: 'var(--g4-win)', flex: 'none' },
+  connectorArm: {
+    position: 'absolute',
+    right: -18,
+    top: '50%',
+    width: 18,
+    height: 2,
+    background: 'var(--g4-border)',
+  },
+  treeFootHint: {
+    font: '500 11px/1.4 var(--g4-font-ui)',
+    color: 'var(--g4-text-muted)',
+    margin: 0,
+  },
   stageBar: {
     display: 'flex',
     gap: 6,

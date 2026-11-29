@@ -1,30 +1,28 @@
 /**
- * /api/billing — Midtrans Snap (S4, doc 17 §3). Own Node function (9/12).
+ * /api/billing — Dual-Mode Checkout: Midtrans Snap QRIS (IDR) + Stripe Checkout
+ * (USD Diaspora) + Graceful Manual QRIS Fallback (v0.91.0, Decision P7a).
  *
- *   POST ?_action=create-order   { product, competition? }   auth required
- *     → { ok, order_id, token, redirect_url }   (Snap transaction)
- *   POST ?_action=webhook        Midtrans HTTP notification (no auth header;
- *     the body carries signature_key = sha512(order_id + status_code +
- *     gross_amount + SERVER_KEY))
- *     → upserts public.entitlements with provider 'midtrans' and
- *       provider_ref = order_id; the unique index on (provider, provider_ref)
- *       makes every retry idempotent
- *   GET  ?_action=status&order_id=…   auth required → the entitlement if any
- *
- * Until MIDTRANS_SERVER_KEY is set (KYB), every action answers 503
- * `billing_not_configured` and the upgrade sheet keeps using VITE_ORDER_URL.
- * Prices come from src/pickem/pricing.js; the order_id encodes product and
- * competition so the webhook needs no lookup table.
+ * Stays a single Node function (zero extra Vercel function slots, zero npm deps):
+ *   GET  ?_action=config        → { ok, midtrans, stripe, manual: true }
+ *   POST ?_action=create-order  → { product, competition?, league_code?, channel?: 'qris'|'stripe' }
+ *     - When MIDTRANS_SERVER_KEY is set & channel='qris'   → Midtrans Snap redirect_url
+ *     - When STRIPE_SECRET_KEY is set   & channel='stripe' → Stripe Checkout Session url
+ *     - Otherwise (e.g. Jan M8 Beta)                       → { ok: true, manual: true, order_id }
+ *   POST ?_action=webhook       → Midtrans SHA-512 OR Stripe HMAC-SHA256 notification
+ *   GET  ?_action=status        → Check entitlement by order_id
  */
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getSupabaseAdmin, getUserFromAuthHeader } from './_lib/supabaseAdmin.js';
 import { PRICING } from '../src/pickem/pricing.js';
 
-const SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
+const MIDTRANS_KEY = process.env.MIDTRANS_SERVER_KEY || '';
 const IS_PRODUCTION = process.env.MIDTRANS_ENV === 'production';
 const SNAP_URL = IS_PRODUCTION
   ? 'https://app.midtrans.com/snap/v1/transactions'
   : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
+
+const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || '';
+const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
 const SITE = 'https://www.gibol.co';
 
 const PRODUCTS = {
@@ -35,71 +33,201 @@ const PRODUCTS = {
 
 export default async function handler(req, res) {
   const action = String(req.query?._action || '').trim().toLowerCase();
-  if (!SERVER_KEY) {
-    return res.status(503).json({ error: 'billing_not_configured', order_url: PRICING.orderUrl || null });
-  }
   switch (action) {
-    case 'create-order': return createOrder(req, res);
-    case 'webhook':      return webhook(req, res);
-    case 'status':       return status(req, res);
+    case 'config':
+      return res.status(200).json({
+        ok: true,
+        midtrans: !!MIDTRANS_KEY,
+        stripe: !!STRIPE_KEY,
+        manual: true,
+        order_url: PRICING.orderUrl || null,
+      });
+    case 'create-order':
+      return createOrder(req, res);
+    case 'webhook':
+      return webhook(req, res);
+    case 'status':
+      return status(req, res);
     default:
-      return res.status(400).json({ error: 'unknown_action', allowed: ['create-order', 'webhook', 'status'] });
+      return res.status(400).json({
+        error: 'unknown_action',
+        allowed: ['config', 'create-order', 'webhook', 'status'],
+      });
   }
 }
 
-// order_id: gb-<product>-<competition|all>-<base36 time>-<4 random hex>
 function makeOrderId(product, competition) {
   const comp = (competition || 'all').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
   return `gb-${product}-${comp}-${Date.now().toString(36)}-${randomBytes(2).toString('hex')}`;
 }
+
 function parseOrderId(orderId) {
   const m = /^gb-(season_pass|lifetime|gibol_plus)-([A-Za-z0-9]+)-[0-9a-z]+-[0-9a-f]{4}$/.exec(String(orderId || ''));
   if (!m) return null;
   return { product: m[1], competition: m[2] === 'all' ? null : m[2] };
 }
 
+async function activateEntitlement(admin, { userId, product, competition, provider, providerRef }) {
+  const expires = product === 'gibol_plus' ? new Date(Date.now() + 31 * 86400000).toISOString() : null;
+  const { data, error } = await admin
+    .from('entitlements')
+    .upsert({
+      user_id: userId,
+      product,
+      competition: competition || null,
+      provider,
+      provider_ref: providerRef,
+      expires_at: expires,
+    }, { onConflict: 'provider,provider_ref' })
+    .select('id, user_id, product, competition')
+    .single();
+  if (error) return { ok: false, error: error.message };
+
+  if (product !== 'gibol_plus') {
+    let q = admin
+      .from('leagues')
+      .update({ tier: product === 'lifetime' ? 'lifetime' : 'season' })
+      .eq('owner_id', userId);
+    if (data.competition) q = q.eq('competition', data.competition);
+    await q;
+  }
+  return { ok: true, entitlement: data };
+}
+
 async function createOrder(req, res) {
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Method not allowed' }); }
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
   const user = await getUserFromAuthHeader(req.headers.authorization || req.headers.Authorization);
   if (!user) return res.status(401).json({ error: 'Not authenticated' });
+
   const body = parseBody(req);
   const spec = body && PRODUCTS[body.product];
-  if (!spec) return res.status(400).json({ error: `product must be one of: ${Object.keys(PRODUCTS).join(', ')}` });
+  if (!spec) {
+    return res.status(400).json({ error: `product must be one of: ${Object.keys(PRODUCTS).join(', ')}` });
+  }
   const competition = spec.product === 'lifetime' ? null : (String(body.competition || '').trim() || null);
-  if (spec.product === 'season_pass' && !competition) return res.status(400).json({ error: 'competition required for a season pass' });
-
-  // Competition keys contain '-' which the order_id grammar strips; keep the
-  // original in the webhook-safe `custom_field1` for the entitlement row.
+  if (spec.product === 'season_pass' && !competition) {
+    return res.status(400).json({ error: 'competition required for a season pass' });
+  }
+  const channel = body.channel === 'stripe' ? 'stripe' : 'qris';
+  const leagueCode = String(body.league_code || '').trim();
   const order_id = makeOrderId(spec.product, competition);
-  const payload = {
-    transaction_details: { order_id, gross_amount: spec.amount },
-    item_details: [{ id: spec.product, price: spec.amount, quantity: 1, name: `Gibol ${spec.label.en}` }],
-    customer_details: { email: user.email || undefined },
-    custom_field1: competition || '',
-    custom_field2: user.id,
-    callbacks: { finish: `${SITE}/profil?order=${order_id}` },
-  };
-  const r = await fetch(SNAP_URL, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json',
-      authorization: `Basic ${Buffer.from(`${SERVER_KEY}:`).toString('base64')}`,
-    },
-    body: JSON.stringify(payload),
+  const returnPath = leagueCode ? `/grup/${encodeURIComponent(leagueCode)}?upgraded=1` : `/profil?order=${order_id}`;
+
+  // ── Path A: Stripe USD Checkout (International / Diaspora) ─────────────────
+  if (channel === 'stripe' && STRIPE_KEY) {
+    const form = new URLSearchParams();
+    form.set('mode', 'payment');
+    form.set('client_reference_id', order_id);
+    form.set('success_url', `${SITE}${returnPath}`);
+    form.set('cancel_url', `${SITE}${leagueCode ? `/grup/${encodeURIComponent(leagueCode)}` : '/'}`);
+    if (user.email) form.set('customer_email', user.email);
+    form.set('line_items[0][quantity]', '1');
+    form.set('line_items[0][price_data][currency]', 'usd');
+    form.set('line_items[0][price_data][unit_amount]', String((spec.usdAmount || 19) * 100));
+    form.set('line_items[0][price_data][product_data][name]', `Gibol ${spec.label.en}`);
+    form.set('metadata[order_id]', order_id);
+    form.set('metadata[user_id]', user.id);
+    form.set('metadata[product]', spec.product);
+    form.set('metadata[competition]', competition || '');
+
+    const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${STRIPE_KEY}`,
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      body: form.toString(),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data?.url) {
+      return res.status(502).json({ error: 'stripe', detail: data?.error?.message || r.status });
+    }
+    return res.status(200).json({ ok: true, provider: 'stripe', order_id, redirect_url: data.url });
+  }
+
+  // ── Path B: Midtrans Snap QRIS (IDR Domestic) ──────────────────────────────
+  if (channel === 'qris' && MIDTRANS_KEY) {
+    const payload = {
+      transaction_details: { order_id, gross_amount: spec.amount },
+      item_details: [{ id: spec.product, price: spec.amount, quantity: 1, name: `Gibol ${spec.label.en}` }],
+      customer_details: { email: user.email || undefined },
+      custom_field1: competition || '',
+      custom_field2: user.id,
+      callbacks: { finish: `${SITE}${returnPath}` },
+    };
+    const r = await fetch(SNAP_URL, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        authorization: `Basic ${Buffer.from(`${MIDTRANS_KEY}:`).toString('base64')}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      return res.status(502).json({ error: 'midtrans', detail: data?.error_messages || data?.status_message || r.status });
+    }
+    return res.status(200).json({ ok: true, provider: 'midtrans', order_id, token: data.token, redirect_url: data.redirect_url });
+  }
+
+  // ── Path C: Graceful Manual QRIS Stopgap (Jan M8 Beta before gateway KYB) ──
+  return res.status(200).json({
+    ok: true,
+    provider: 'manual',
+    manual: true,
+    order_id,
+    amount_idr: spec.amount,
+    amount_usd: spec.usdAmount,
+    order_url: PRICING.orderUrl || null,
   });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) return res.status(502).json({ error: 'midtrans', detail: data?.error_messages || data?.status_message || r.status });
-  return res.status(200).json({ ok: true, order_id, token: data.token, redirect_url: data.redirect_url });
 }
 
 async function webhook(req, res) {
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Method not allowed' }); }
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const stripeSig = req.headers['stripe-signature'];
+  if (stripeSig && STRIPE_WEBHOOK_SECRET) {
+    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+    const parts = Object.fromEntries(String(stripeSig).split(',').map((kv) => kv.split('=')));
+    if (!parts.t || !parts.v1) return res.status(400).json({ error: 'invalid stripe-signature' });
+    const expected = createHmac('sha256', STRIPE_WEBHOOK_SECRET)
+      .update(`${parts.t}.${rawBody}`)
+      .digest('hex');
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(String(parts.v1), 'utf8');
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      return res.status(401).json({ error: 'bad stripe signature' });
+    }
+    const evt = parseBody(req);
+    if (evt?.type !== 'checkout.session.completed') {
+      return res.status(200).json({ ok: true, ignored: evt?.type });
+    }
+    const md = evt?.data?.object?.metadata || {};
+    if (!md.user_id || !md.product) return res.status(400).json({ error: 'missing stripe metadata' });
+    const out = await activateEntitlement(getSupabaseAdmin(), {
+      userId: md.user_id,
+      product: md.product,
+      competition: md.competition || null,
+      provider: 'stripe',
+      providerRef: md.order_id || evt.data.object.id,
+    });
+    if (!out.ok) return res.status(500).json({ error: out.error });
+    return res.status(200).json({ ok: true, entitlement: out.entitlement });
+  }
+
+  if (!MIDTRANS_KEY) return res.status(503).json({ error: 'billing_not_configured' });
   const n = parseBody(req);
   if (!n?.order_id || !n?.status_code || n?.gross_amount == null || !n?.signature_key) {
     return res.status(400).json({ error: 'malformed notification' });
   }
-  const expected = createHash('sha512').update(`${n.order_id}${n.status_code}${n.gross_amount}${SERVER_KEY}`).digest('hex');
+  const expected = createHash('sha512').update(`${n.order_id}${n.status_code}${n.gross_amount}${MIDTRANS_KEY}`).digest('hex');
   if (expected !== String(n.signature_key)) return res.status(401).json({ error: 'bad signature' });
 
   const parsed = parseOrderId(n.order_id);
@@ -109,29 +237,15 @@ async function webhook(req, res) {
   if (!settled) return res.status(200).json({ ok: true, ignored: n.transaction_status });
   if (!userId) return res.status(400).json({ error: 'notification carries no user (custom_field2)' });
 
-  const expires = parsed.product === 'gibol_plus' ? new Date(Date.now() + 31 * 86400000).toISOString() : null;
-  const admin = getSupabaseAdmin();
-  const { data, error } = await admin
-    .from('entitlements')
-    .upsert({
-      user_id: userId,
-      product: parsed.product,
-      competition: n.custom_field1 || parsed.competition,
-      provider: 'midtrans',
-      provider_ref: n.order_id,     // (provider, provider_ref) is unique → idempotent on retries
-      expires_at: expires,
-    }, { onConflict: 'provider,provider_ref' })
-    .select('id, user_id, product, competition')
-    .single();
-  if (error) return res.status(500).json({ error: error.message });
-
-  // A paid Season Pass lifts the cap for every grup this user owns on the competition.
-  if (parsed.product !== 'gibol_plus') {
-    let q = admin.from('leagues').update({ tier: parsed.product === 'lifetime' ? 'lifetime' : 'season' }).eq('owner_id', userId);
-    if (data.competition) q = q.eq('competition', data.competition);
-    await q;
-  }
-  return res.status(200).json({ ok: true, entitlement: data });
+  const out = await activateEntitlement(getSupabaseAdmin(), {
+    userId,
+    product: parsed.product,
+    competition: n.custom_field1 || parsed.competition,
+    provider: 'midtrans',
+    providerRef: n.order_id,
+  });
+  if (!out.ok) return res.status(500).json({ error: out.error });
+  return res.status(200).json({ ok: true, entitlement: out.entitlement });
 }
 
 async function status(req, res) {
@@ -140,8 +254,12 @@ async function status(req, res) {
   const orderId = String(req.query?.order_id || '').trim();
   if (!orderId) return res.status(400).json({ error: 'order_id required' });
   const admin = getSupabaseAdmin();
-  const { data } = await admin.from('entitlements').select('id, product, competition, expires_at, created_at')
-    .eq('user_id', user.id).eq('provider', 'midtrans').eq('provider_ref', orderId).maybeSingle();
+  const { data } = await admin
+    .from('entitlements')
+    .select('id, product, competition, expires_at, created_at')
+    .eq('user_id', user.id)
+    .eq('provider_ref', orderId)
+    .maybeSingle();
   res.setHeader('Cache-Control', 'private, no-store');
   return res.status(200).json({ ok: true, entitlement: data || null });
 }

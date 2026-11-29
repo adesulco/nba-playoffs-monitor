@@ -410,8 +410,21 @@ export const TOPOLOGIES = Object.freeze({
 
 const GROUP_IDX = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, G: 6, H: 7, I: 8, J: 9, K: 10, L: 11 };
 
-export function getTopology(competitionKey) {
-  return TOPOLOGIES[competitionKey] || null;
+export function getTopology(competitionKey, teamOverrides = null) {
+  const base = TOPOLOGIES[competitionKey] || null;
+  if (!base || !teamOverrides || typeof teamOverrides !== 'object') return base;
+  const mergedTeams = { ...base.teams };
+  for (const [code, meta] of Object.entries(teamOverrides)) {
+    if (!meta || typeof meta !== 'object') continue;
+    const cleanCode = String(meta.code || code).trim().toUpperCase().slice(0, 6);
+    if (!cleanCode) continue;
+    mergedTeams[cleanCode] = Object.freeze({
+      code: cleanCode,
+      name: String(meta.name || mergedTeams[cleanCode]?.name || cleanCode).trim().slice(0, 40),
+      seed: String(meta.seed ?? mergedTeams[cleanCode]?.seed ?? '').trim().slice(0, 12),
+    });
+  }
+  return { ...base, teams: mergedTeams };
 }
 
 export function createEmptyTopologyState(topology) {
@@ -673,6 +686,98 @@ export function scoreTopologyPicks(topology, state, results, phaseKey = 'full') 
     exactDetails,
     multiplier: mult,
     perNode,
+  };
+}
+
+/**
+ * Compute both earned points so far AND Maximum Alive Points remaining (`Maks Sisa`)
+ * given partial or complete `results` (`{ nodes: { [id]: { winner, detail } }, groups }`).
+ *
+ * Double-elimination aware: losing an `upper` stage node in `double-elim` drops
+ * the team to the Lower Bracket rather than eliminating them! Losing in `lower`,
+ * `finals`, or any single-elim / two-leg-ko / playoff-series node eliminates them.
+ */
+export function computeMaxAlivePoints(topology, state, results = null, phaseKey = 'full') {
+  if (!topology || !state) {
+    return { earnedPoints: 0, maxAlivePoints: 0, alivePicks: 0, bustedPicks: 0, eliminatedTeams: [] };
+  }
+  const phase = topology.phases?.find((p) => p.key === phaseKey) || { multiplier: 1 };
+  const mult = phase.multiplier ?? 1;
+  const activeNodes = nodesForPhase(topology, phaseKey);
+  const actualState = {
+    groups: { ...(topology.groups || {}), ...(results?.groups || {}) },
+    nodes: { ...(results?.nodes || {}) },
+  };
+
+  const eliminated = new Set();
+  if (topology.groups && results?.groups) {
+    for (const [g, actualOrder] of Object.entries(results.groups)) {
+      if (Array.isArray(actualOrder) && actualOrder.length >= 2) {
+        actualOrder.slice(2).forEach((c) => eliminated.add(c));
+      }
+    }
+  }
+
+  for (const node of topology.nodes) {
+    const res = results?.nodes?.[node.id];
+    if (!res?.winner) continue;
+    const isUpperDrop = topology.shape === 'double-elim' && node.stage === 'upper';
+    if (isUpperDrop) continue;
+    const [a, b] = resolveNodeTeams(topology, actualState, node.id);
+    if (a && b) {
+      const loser = res.winner === a ? b : res.winner === b ? a : null;
+      if (loser) eliminated.add(loser);
+    }
+  }
+
+  let rawEarned = 0;
+  let rawMaxAlive = 0;
+  let alivePicks = 0;
+  let bustedPicks = 0;
+
+  if (phaseKey === 'full' && topology.groups) {
+    for (const [g, defaults] of Object.entries(topology.groups)) {
+      const userOrder = state.groups?.[g] || defaults;
+      const actualOrder = results?.groups?.[g];
+      if (Array.isArray(actualOrder) && actualOrder.length >= 2) {
+        if (userOrder[0] === actualOrder[0]) { rawEarned += 5; rawMaxAlive += 5; }
+        if (userOrder[1] === actualOrder[1]) { rawEarned += 3; rawMaxAlive += 3; }
+      } else {
+        rawMaxAlive += 8;
+      }
+    }
+  }
+
+  for (const node of activeNodes) {
+    const pick = state.nodes?.[node.id];
+    if (!pick?.winner) continue;
+    const res = results?.nodes?.[node.id];
+    if (res?.winner) {
+      if (pick.winner === res.winner) {
+        let pts = node.points || 0;
+        if (pick.detail && res.detail && String(pick.detail) === String(res.detail)) {
+          pts += node.detailBonus || 0;
+        }
+        rawEarned += pts;
+        rawMaxAlive += pts;
+        alivePicks++;
+      } else {
+        bustedPicks++;
+      }
+    } else if (eliminated.has(pick.winner)) {
+      bustedPicks++;
+    } else {
+      rawMaxAlive += (node.points || 0) + (pick.detail ? (node.detailBonus || 0) : 0);
+      alivePicks++;
+    }
+  }
+
+  return {
+    earnedPoints: Math.round(rawEarned * mult),
+    maxAlivePoints: Math.round(rawMaxAlive * mult),
+    alivePicks,
+    bustedPicks,
+    eliminatedTeams: [...eliminated],
   };
 }
 

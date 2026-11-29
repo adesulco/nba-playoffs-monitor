@@ -113,6 +113,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/ops",
+      "destination": "/index.html"
+    },
+    {
       "source": "/league/:path*",
       "destination": "/index.html"
     },

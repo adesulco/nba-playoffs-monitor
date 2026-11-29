@@ -2,11 +2,11 @@
 
 **Living document. Update it at the end of every sprint.** Plan of record: `docs/handover-2026-11-28-playoff-pickem-v3.md` (supersedes regular-season cadence in `docs/pickem-flagship/17-PLATFORM-RESET-2026-10-01.md`). Contract: `02-PLATFORM-CONTRACT.md`.
 
-Last updated: **2026-11-28** · live version **v0.90.0** · branch `main` · **Playoff Pick'em v3** shipped (`D1`–`D7`: 5-shape bracket engine, `/simulasi` viral sandbox, `/bagan` + `Babak Baru`, Bahasa default, 3-tab shell, 1-tap Google OAuth, daily content-cron paused)
+Last updated: **2026-11-29** · live version **v0.91.0** · branch `main` · **Playoff Pick'em v3 + Redesign (`D1`–`D7` & `P1`–`P7`)** shipped (Playoff Command Center `/`, Connected Bracket Tree, `Intip Bagan Teman`, Unified Klasemen, Sport-Native `PickSheet`, 1-Tap Rollover & `Lemari Trofi`, Mobile `/ops` Console, Dual-Mode QRIS + Stripe Checkout)
 
-## 0 · Status and next (2026-11-28 — Playoff Pick'em v3)
+## 0 · Status and next (2026-11-29 — v0.91.0 Live)
 
-**Where it stands.** Gibol (`www.gibol.co`) is now architected around **Playoff & Knockout Tentpole Windows** for Indonesian sports and international tournaments that sell in Indonesia (`M8-KO-2027` Jan 14–23 viral beta → `ID-Masters-2027` Feb 9–14 → `UCL-KO-2026-27` "Edisi Sahur" Feb 16 – Jun 5 flagship paid launch → `Sudirman Cup`, `NBA Playoffs`, `Liga 1 / EPL 5-Week Run-In`, `Indonesia Open`, `IBL Playoffs`, `AFC Asian Cup Timnas Garuda`). Legacy `EPL-2026-27` and `NBA-2026-27` backfill feeds continue scoring silently so existing prod fixtures and `Health watch` stay green, while all user-facing creation, simulator (`/simulasi`), and bracket (`/bagan`) flows spotlight the Playoff Tentpole calendar. Node function count remains **8/12** on Vercel Hobby (`get-bracket` added inside `api/pickem.js`; `g4-bracket` added inside `api/_lib/og/share4a.js`).
+**Where it stands.** Gibol (`www.gibol.co`) runs the complete Playoff Pick'em v3 loop + `v0.91.0` redesign in prod: `/` is the Playoff Command Center with Tentpole Switcher ribbon and `ID/EN` + `☾/☀` toggles; `/simulasi/:comp` runs zero-login Dream Bracket simulation + `74 KB` dark Satori Champion Cards; `/bagan/:comp` runs the 5-shape Playoff Bracket (Stage Cards + Connected Visual Bracket Tree + `Babak Baru` 0.75×); `/pick/:id` renders sport-native series/gim/margin chips; `/grup/:code` runs Unified `Total = Bagan + Laga` Klasemen, post-lock `Intip Bagan Teman`, `Maks Sisa` points, `Lemari Trofi`, and 1-tap Commissioner Rollover/Clone; `/ops` gives 2-tap mobile bracket/match scoring and 1-tap pass grants by `invite_code`; and `UpgradeSheet4a` runs Dual-Mode QRIS + Stripe USD + Manual Beta receipt. Vercel Hobby Node function count remains **8/12**.
 
 **Dashboard actions for Ade before Jan 14, 2027 M8 Knockout Public Beta:**
 

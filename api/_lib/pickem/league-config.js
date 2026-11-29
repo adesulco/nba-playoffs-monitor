@@ -25,6 +25,7 @@ const SCORING_KEYS = {
   jagoan_multiplier: nonNegNum,
   jagoan_penalty: fraction,
   stack_cap: nonNegNum,
+  trophies: (v) => Array.isArray(v) && v.length <= 50,
 };
 
 const KO_KEYS = new Set(['r32', 'r16', 'qf', 'sf', 'final']);

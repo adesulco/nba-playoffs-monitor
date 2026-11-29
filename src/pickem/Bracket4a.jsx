@@ -65,7 +65,11 @@ function Bracket4aInner() {
   }, [paramComp]);
 
   const competition = COMPETITIONS[compKey];
-  const topology = getTopology(compKey);
+  const [official, setOfficial] = useState(null);
+  const topology = useMemo(
+    () => getTopology(compKey, official?.teamOverrides),
+    [compKey, official?.teamOverrides]
+  );
   const skin = useMemo(
     () => skinForCompetition(compKey, competition),
     [compKey, competition]
@@ -111,11 +115,15 @@ function Bracket4aInner() {
           entry_phase: phaseKey,
         });
         if (cancelled) return;
-        if (res?.ok && res.bracket) {
-          setBracketMeta(res.bracket);
-          setState(decodeSlotsToTopology(topology, res.slots || []));
-          setLoading(false);
-          return;
+        if (res?.ok) {
+          if (res.official) setOfficial(res.official);
+          if (res.bracket) {
+            const nextTopo = getTopology(compKey, res.official?.teamOverrides);
+            setBracketMeta(res.bracket);
+            setState(decodeSlotsToTopology(nextTopo, res.slots || []));
+            setLoading(false);
+            return;
+          }
         }
       }
       if (cancelled) return;
@@ -345,6 +353,7 @@ function Bracket4aInner() {
             topology={topology}
             skin={skin}
             state={state}
+            official={official}
             phaseKey={phaseKey}
             locked={isLocked}
             lang={lang}

@@ -28,6 +28,7 @@ import SEO from '../components/SEO.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import { evInviteOpen } from '../lib/pickemEvents.js';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
+import { saveGuestInvite } from './guestStore.js';
 
 // Avatar palette — deterministic per member so a grup looks the same to
 // everyone who opens the link.
@@ -108,6 +109,7 @@ function InviteLandingInner() {
   // rides along so the pick surface can send them back here, and so the
   // grup join can be claimed alongside the pick on first login.
   function handleJoin() {
+    saveGuestInvite(code);
     if (nextFixture) {
       navigate(
         `/pick/${nextFixture.id}?league=${encodeURIComponent(league.competition)}` +
@@ -115,9 +117,16 @@ function InviteLandingInner() {
       );
       return;
     }
-    // Nothing open to pick (between matchdays): the grup home, which keeps
-    // the invite in the URL and offers "Klaim pick & gabung" / "Gabung
-    // grup" (audit: the old /pickem fallback dropped the code).
+    // Decision P1: When a Playoff Bracket grup is in its pre-lock bracket window
+    // (before daily match fixtures open), route straight into /bagan so Tap 1
+    // starts filling the bracket with zero login wall!
+    const lockOk = !competition?.closeAt || Date.now() < new Date(competition.closeAt).getTime();
+    if (competition?.hasBracket && competition?.topologyKey && lockOk) {
+      navigate(
+        `/bagan/${encodeURIComponent(league.competition)}?grup=${encodeURIComponent(code)}`
+      );
+      return;
+    }
     navigate(`/grup/${encodeURIComponent(code)}`);
   }
 

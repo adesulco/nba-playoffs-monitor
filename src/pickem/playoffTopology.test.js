@@ -10,6 +10,7 @@ import {
   randomizeTopologyState,
   summarizeTopologyState,
   scoreTopologyPicks,
+  computeMaxAlivePoints,
   encodeTopologyToSlots,
   decodeSlotsToTopology,
   encodeSimQuery,
@@ -130,5 +131,30 @@ describe('playoffTopology — 5-shape DAG engine', () => {
     // Babak Baru 'cf' only scores w_cf (38) + e_cf (38) + nba_finals (72) = 148 * 0.75 = 111
     const babakBaruScore = scoreTopologyPicks(topo, state, results, 'cf');
     expect(babakBaruScore.total).toBe(Math.round((38 + 38 + 72) * 0.75));
+  });
+
+  it('computeMaxAlivePoints keeps Upper Bracket losers alive in double-elim and busts eliminated teams', () => {
+    const m8 = getTopology('M8-KO-2027');
+    let state = randomizeTopologyState(m8, () => 0.1); // picks slot A all the way (BTR champion)
+    expect(state.nodes.grand_final.winner).toBe('BTR');
+
+    // Suppose BTR loses ub_qf1 to TSP! In double-elim, BTR drops to Lower Bracket (NOT eliminated yet!),
+    // so BTR's Grand Final pick is STILL ALIVE until BTR loses in Lower Bracket!
+    const afterUbLoss = computeMaxAlivePoints(m8, state, {
+      nodes: { ub_qf1: { winner: 'TSP', detail: '3-1' }, ub_qf2: { winner: 'TLP', detail: '3-0' } },
+    });
+    expect(afterUbLoss.eliminatedTeams).not.toContain('BTR');
+    expect(afterUbLoss.maxAlivePoints).toBeGreaterThan(50);
+
+    // Now BTR loses lb_r1_1 (Lower Bracket elimination!) -> BTR is eliminated, Grand Final pick busts!
+    const afterLbLoss = computeMaxAlivePoints(m8, state, {
+      nodes: {
+        ub_qf1: { winner: 'TSP', detail: '3-1' },
+        ub_qf2: { winner: 'TLP', detail: '3-0' },
+        lb_r1_1: { winner: 'ONI', detail: '3-2' },
+      },
+    });
+    expect(afterLbLoss.eliminatedTeams).toContain('BTR');
+    expect(afterLbLoss.maxAlivePoints).toBeLessThan(afterUbLoss.maxAlivePoints);
   });
 });

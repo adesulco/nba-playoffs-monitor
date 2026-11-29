@@ -163,6 +163,8 @@ const GrupJoin       = lazy(() => import('./pickem/GrupJoin.jsx'));
 // v0.90.0 — Playoff Pick'em v3: 5-shape official Bracket (/bagan) & zero-login Simulator (/simulasi).
 const Bracket4a      = lazy(() => import('./pickem/Bracket4a.jsx'));
 const Simulasi4a     = lazy(() => import('./pickem/Simulasi4a.jsx'));
+// v0.91.0 — Mobile Playoff Ops Console (/ops).
+const Ops4a          = lazy(() => import('./pickem/Ops4a.jsx'));
 // v0.69.0 P4 — stage-paged WC 2026 bracket builder.
 // v0.70.0 P5 — Survivor + Profile.
 // v0.71.0 P6 — Kartu Bola recap share surface.
@@ -264,7 +266,7 @@ function ConsentGate({ children }) {
 // `/^\/grup$/` is separate from `/^\/grup\//`: the bare Grup tab (GrupList)
 // is a 4a screen too, and without it the legacy masthead + footer wrapped
 // the new shell on that one tab (audit 2026-10-01).
-const FOUR_A_CHROME_ROUTES = [/^\/main$/, /^\/skor$/, /^\/grup$/, /^\/grup\//, /^\/pick\//, /^\/g\//, /^\/gugur\//, /^\/bagan(\/|$)/, /^\/simulasi(\/|$)/, /^\/masuk$/, /^\/login$/, /^\/profil$/, /^\/papan$/, /^\/aturan$/, /^\/kabar$/];
+const FOUR_A_CHROME_ROUTES = [/^\/main$/, /^\/skor$/, /^\/grup$/, /^\/grup\//, /^\/pick\//, /^\/g\//, /^\/gugur\//, /^\/bagan(\/|$)/, /^\/simulasi(\/|$)/, /^\/ops$/, /^\/masuk$/, /^\/login$/, /^\/profil$/, /^\/papan$/, /^\/aturan$/, /^\/kabar$/];
 
 /**
  * Renders children (the legacy masthead) only OUTSIDE the 4a shell.
@@ -450,6 +452,7 @@ export default function App() {
             <Route path="/bagan/:competition" element={<Bracket4a />} />
             <Route path="/simulasi" element={<Simulasi4a />} />
             <Route path="/simulasi/:competition" element={<Simulasi4a />} />
+            <Route path="/ops" element={<Ops4a />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             {/* v0.12.5 — first-login favorites picker. Anon users get
                 redirected to /login?next=/onboarding/teams from inside

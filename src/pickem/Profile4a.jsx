@@ -10,9 +10,10 @@ import { listProfile, updateProfile, signOut } from './api.js';
 import { COMPETITIONS, defaultCompetitionKey } from './competitions.js';
 import TabBar4a from './components/TabBar4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
-import { IconChevronLeft, IconCheck } from './components/icons4a.jsx';
+import { IconChevronLeft, IconCheck, IconMoon, IconSun } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
+import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
 import SEO from '../components/SEO.jsx';
 
 export default function Profile4a() {
@@ -25,11 +26,13 @@ export default function Profile4a() {
 
 function ProfileInner() {
   const navigate = useNavigate();
-  const { lang } = useApp();
+  const { lang, toggleLang } = useApp();
   const { user, loading: authLoading } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
   const competitionKey = defaultCompetitionKey();
   const competition = COMPETITIONS[competitionKey];
+  const [theme4a, setTheme4aState] = useState(() => resolveTheme());
+  const flipTheme = () => setTheme4aState(toggleTheme());
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -142,6 +145,24 @@ function ProfileInner() {
             {tx('Install Gibol on this phone', 'Pasang Gibol di HP ini')}
           </button>
         )}
+
+        <div style={S.sectionLabel}>{tx('Display & Language', 'Tampilan & Bahasa')}</div>
+        <div style={{ ...S.card, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>{tx('Language', 'Bahasa')}</span>
+            <button type="button" onClick={toggleLang} style={S.editPill}>
+              {lang === 'id' ? 'Bahasa Indonesia (ID)' : 'English (EN)'}
+            </button>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>{tx('Theme', 'Tema')}</span>
+            <button type="button" onClick={flipTheme} style={{ ...S.editPill, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              {theme4a === 'dark' ? <IconMoon size={13} /> : <IconSun size={13} />}
+              {theme4a === 'dark' ? tx('Night Edition', 'Edisi Malam') : tx('Paper Light', 'Terang Kertas')}
+            </button>
+          </div>
+        </div>
+
         <button type="button" onClick={logout} style={S.logout}>{tx('Log out', 'Keluar')}</button>
       </div>
 

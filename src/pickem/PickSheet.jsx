@@ -40,10 +40,91 @@ import { useApp } from '../lib/AppContext.jsx';
 import SEO from '../components/SEO.jsx';
 import { evPick, evLockComplete, evFirstPick } from '../lib/pickemEvents.js';
 
-/** Common football scorelines, home-perspective. Design shows 4 + "lainnya…". */
-const QUICK_SCORES = [
-  [2, 1], [1, 0], [2, 0], [1, 1],
-];
+/**
+ * v0.91.0 (Decision P3) — Sport-native & winner-smart Question 2 options.
+ * Maps every sport's natural secondary question cleanly onto `(picked_home, picked_away)`
+ * so 0021_scoring_v1.sql scores exact series/gim scores and basketball margins natively!
+ */
+function buildSportQ2(skinKey, fixture, outcome, showAll, tx) {
+  const league = String(fixture?.league || '');
+  const stage = String(fixture?.stage || '').toLowerCase();
+
+  // 1. Esports (MLBB Bo3 / Bo5 / Bo7 series scores)
+  if (skinKey === 'mlbb') {
+    const isBo7 = stage === 'final' || stage.includes('grand');
+    const winScores = isBo7 ? [[4, 1], [4, 2], [4, 3], [4, 0]] : [[3, 0], [3, 1], [3, 2]];
+    const pairs = outcome === 'A'
+      ? winScores.map(([w, l]) => [l, w])
+      : winScores;
+    return {
+      title: isBo7 ? tx('Series score (Bo7)?', 'Skor seri (Bo7)?') : tx('Series score (Bo5)?', 'Skor seri (Bo5)?'),
+      hint: tx('Exact series score 5 · winner 2 · nyaris 1 · ★ ×2', 'Skor seri tepat 5 · pemenang 2 · nyaris 1 · ★ ×2'),
+      canExpand: false,
+      items: pairs.map(([h, a]) => ({ h, a, label: `${h}–${a}` })),
+    };
+  }
+
+  // 2. Badminton (BWF 2-0 / 2-1 games, or Sudirman 3-0 / 3-1 / 3-2 team ties)
+  if (skinKey === 'badminton') {
+    const isTeamTie = league.includes('SUDIRMAN');
+    const winScores = isTeamTie ? [[3, 0], [3, 1], [3, 2]] : [[2, 0], [2, 1]];
+    const pairs = outcome === 'A'
+      ? winScores.map(([w, l]) => [l, w])
+      : winScores;
+    return {
+      title: isTeamTie ? tx('Team tie score?', 'Skor beregu?') : tx('Game score (Best of 3)?', 'Skor gim (Best of 3)?'),
+      hint: tx('Exact gim score 5 · winner 2 · ★ ×2', 'Skor gim tepat 5 · pemenang 2 · ★ ×2'),
+      canExpand: false,
+      items: pairs.map(([h, a]) => ({ h, a, label: `${h}–${a}` })),
+    };
+  }
+
+  // 3. Basketball (NBA / IBL Winning Margin Bands encoded around base 100)
+  if (skinKey === 'basket') {
+    const bands = [
+      { diff: 3, en: '1–5 pts (clutch)', id: 'Tipis 1–5 poin' },
+      { diff: 8, en: '6–10 pts', id: '6–10 poin' },
+      { diff: 13, en: '11–15 pts', id: '11–15 poin' },
+      { diff: 20, en: '16+ pts (blowout)', id: 'Dominan 16+ poin' },
+    ];
+    return {
+      title: tx('Winning margin?', 'Selisih poin kemenangan?'),
+      hint: tx('Result + margin band 3–5 · winner 2 · ★ ×2', 'Hasil + selisih poin 3–5 · pemenang 2 · ★ ×2'),
+      canExpand: false,
+      items: bands.map((b) => {
+        const [h, a] = outcome === 'A' ? [100, 100 + b.diff] : [100 + b.diff, 100];
+        return { h, a, label: tx(b.en, b.id) };
+      }),
+    };
+  }
+
+  // 4. Football (Winner-filtered scorelines so Q2 never contradicts Q1!)
+  let base;
+  let extra = [];
+  if (outcome === 'H') {
+    base = [[1, 0], [2, 0], [2, 1], [3, 1]];
+    extra = [[3, 0], [3, 2], [4, 1], [4, 0]];
+  } else if (outcome === 'A') {
+    base = [[0, 1], [0, 2], [1, 2], [1, 3]];
+    extra = [[0, 3], [2, 3], [1, 4], [0, 4]];
+  } else if (outcome === 'D') {
+    base = [[0, 0], [1, 1], [2, 2], [3, 3]];
+    extra = [];
+  } else {
+    base = [[2, 1], [1, 0], [1, 1], [1, 2]];
+    extra = [[2, 0], [0, 1], [2, 2], [0, 0], [3, 1], [1, 3]];
+  }
+  const list = showAll ? [...base, ...extra] : base;
+  return {
+    title: tx('Exact score?', 'Skor akhir?'),
+    hint: tx(
+      'Exact score 5 · result + margin 3 · result 2 · nyaris 1 · ★ ×2',
+      'Skor tepat 5 · hasil + selisih 3 · hasil 2 · nyaris 1 · ★ ×2'
+    ),
+    canExpand: extra.length > 0,
+    items: list.map(([h, a]) => ({ h, a, label: `${h}–${a}` })),
+  };
+}
 
 export default function PickSheet() {
   return (
@@ -252,12 +333,23 @@ function PickSheetInner() {
     label: o.value === 'H' ? home : o.value === 'A' ? away : tx('Draw', 'Seri'),
   }));
 
-  const scoresToShow = showAllScores
-    ? [...QUICK_SCORES, [3, 0], [3, 1], [2, 2], [0, 0], [1, 2], [0, 1]]
-    : QUICK_SCORES;
+  const q2 = buildSportQ2(skin.key, fixture, outcome, showAllScores, tx);
+
+  const handleSelectOutcome = (nextOut) => {
+    tapsRef.current += 1;
+    setOutcome(nextOut);
+    setSaved(false);
+    // Keep Q2 score aligned with Q1 winner!
+    if (score) {
+      const [sh, sa] = score;
+      if (nextOut === 'D' && sh !== sa) setScore([1, 1]);
+      else if (nextOut === 'H' && sh <= sa) setScore(sh === sa ? null : [sa, sh]);
+      else if (nextOut === 'A' && sa <= sh) setScore(sh === sa ? null : [sa, sh]);
+    }
+  };
 
   const answered = (outcome ? 1 : 0) + (score ? 1 : 0);
-  const totalQuestions = 2; // winner + exact score. Props are R6-parked.
+  const totalQuestions = 2; // winner + exact score / margin. Props are R6-parked.
 
   return (
     <Shell>
@@ -323,7 +415,7 @@ function PickSheetInner() {
                 type="button"
                 disabled={locked}
                 aria-pressed={outcome === o.value}
-                onClick={() => { tapsRef.current += 1; setOutcome(o.value); setSaved(false); }}
+                onClick={() => handleSelectOutcome(o.value)}
                 style={{
                   ...S.outcomeBtn,
                   ...(locked
@@ -339,22 +431,18 @@ function PickSheetInner() {
           </div>
         </section>
 
-        {/* Q2 — exact score (Tebak Skor). Optional: opt-in, never a gate. */}
+        {/* Q2 — sport-native score / series / margin (Decision P3). Optional, never a gate. */}
         <section style={S.card}>
           <h2 style={S.q}>
-            2 · {tx('Exact score?', 'Skor akhir?')}{' '}
+            2 · {q2.title}{' '}
             <span style={S.optional}>{tx('optional', 'opsional')}</span>
           </h2>
-          {/* Scoring Spec v1 ladder (doc 17 §1) — the one line every pick sheet shows. */}
           <p style={S.hint}>
-            {tx(
-              'Exact score 5 · result + margin 3 · result 2 · nyaris 1 · ★ ×2',
-              'Skor tepat 5 · hasil + selisih 3 · hasil 2 · nyaris 1 · ★ ×2'
-            )}{' '}
+            {q2.hint}{' '}
             <button type="button" onClick={() => navigate('/aturan')} aria-label={tx('How points work', 'Cara hitung poin')} style={S.infoBtn}>ⓘ</button>
           </p>
           <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-            {scoresToShow.map(([h, a]) => {
+            {q2.items.map(({ h, a, label }) => {
               const isSel = score && score[0] === h && score[1] === a;
               return (
                 <PickChip
@@ -362,21 +450,28 @@ function PickSheetInner() {
                   state={locked ? 'locked' : isSel ? 'selected' : 'default'}
                   onClick={locked ? undefined : () => {
                     tapsRef.current += 1;
-                    setScore(isSel ? null : [h, a]);
+                    if (isSel) {
+                      setScore(null);
+                    } else {
+                      setScore([h, a]);
+                      if (!outcome) {
+                        setOutcome(h > a ? 'H' : a > h ? 'A' : 'D');
+                      }
+                    }
                     setSaved(false);
                   }}
                 >
-                  {h}–{a}
+                  {label}
                 </PickChip>
               );
             })}
-            {!showAllScores && !locked && (
+            {!showAllScores && q2.canExpand && !locked && (
               <button type="button" onClick={() => setShowAllScores(true)} style={S.moreChip}>
                 {tx('more…', 'lainnya…')}
               </button>
             )}
           </div>
-          {score && !locked && (
+          {score && !locked && skin.key !== 'basket' && (
             <p style={S.hint}>
               {tx(
                 `${home} ${score[0]}–${score[1]} ${away}`,

@@ -71,6 +71,10 @@ import leaderboardNationalHandler from './_lib/pickem/leaderboard-national.js';
 import enterResultHandler from './_lib/pickem/enter-result.js';
 // v0.90.0 — Playoff Pick'em v3 universal 5-shape bracket reader.
 import getBracketHandler from './_lib/pickem/get-bracket.js';
+// v0.91.0 — Peer bracket X-ray, 1-tap Grup Rollover/Clone, and Mobile Ops Console.
+import peerBracketHandler from './_lib/pickem/peer-bracket.js';
+import rolloverLeagueHandler from './_lib/pickem/rollover-league.js';
+import opsPlayoffHandler from './_lib/pickem/ops-playoff.js';
 
 export default async function handler(req, res) {
   const action = String(req.query?._action || req.query?.action || '').trim().toLowerCase();
@@ -112,6 +116,9 @@ export default async function handler(req, res) {
     case 'leaderboard-national':   return leaderboardNationalHandler(req, res);
     case 'enter-result':           return enterResultHandler(req, res);
     case 'get-bracket':            return getBracketHandler(req, res);
+    case 'peer-bracket':           return peerBracketHandler(req, res);
+    case 'rollover-league':        return rolloverLeagueHandler(req, res);
+    case 'ops-playoff':            return opsPlayoffHandler(req, res);
     default:
       return res.status(400).json({
         error: 'unknown_action',
@@ -119,11 +126,11 @@ export default async function handler(req, res) {
           'create', 'create-league', 'join-league', 'pick', 'score',
           'list-fixtures', 'upsert-prediction', 'list-leaderboard', 'score-fixture',
           'list-grups', 'list-profile',
-          'upsert-bracket', 'score-bracket', 'get-bracket',
+          'upsert-bracket', 'score-bracket', 'get-bracket', 'peer-bracket',
           'upsert-survivor-pick', 'list-survivor',
           'list-predictions',
           'update-league-settings', 'league-detail', 'survivor-board', 'merge-guest',
-          'approve-member', 'grant-entitlement',
+          'approve-member', 'grant-entitlement', 'rollover-league', 'ops-playoff',
           'get-fixture', 'get-prediction', 'update-profile', 'leaderboard-national', 'enter-result',
         ],
       });

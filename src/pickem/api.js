@@ -384,9 +384,141 @@ export async function getPlayoffBracket({ competition, season = '2027', entry_ph
     if (!res.ok || !data?.ok) {
       return { ok: false, error: normalizeError(res, data), bracket: null, slots: [] };
     }
-    return { ok: true, bracket: data.bracket || null, slots: data.slots || [] };
+    return {
+      ok: true,
+      bracket: data.bracket || null,
+      slots: data.slots || [],
+      official: data.official || null,
+    };
   } catch (err) {
-    return { ok: false, error: String(err?.message || err), bracket: null, slots: [] };
+    return { ok: false, error: String(err?.message || err), bracket: null, slots: [], official: null };
+  }
+}
+
+/**
+ * peerBracket({ code, user_id }) → { ok, display_name, bracket, slots, entry_phase, official }
+ * Decision P2 — "Intip Bagan Teman" (post-lock peer bracket X-ray).
+ */
+export async function peerBracket({ code, user_id } = {}) {
+  try {
+    const token = await readBearer();
+    const { res, data } = await cachedGet(
+      buildUrl('peer-bracket', { code, user_id }),
+      token ? { headers: { Authorization: `Bearer ${token}` } } : {},
+    );
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data), locked_until: data?.locked_until || null };
+    }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+/**
+ * rolloverGrup({ league_id, target_competition, mode?: 'rollover'|'clone', new_name? })
+ * Decision P5 — 1-Tap Commissioner Rollover + Lemari Trofi / Sibling Roster Clone.
+ */
+export async function rolloverGrup(payload) {
+  const token = await readBearer();
+  if (!token) return { ok: false, error: 'not_authenticated' };
+  try {
+    const res = await fetch(buildUrl('rollover-league'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.ok) return { ok: false, error: normalizeError(res, data) };
+    trackEvent('pickem_rollover_accept', {
+      mode: payload?.mode || 'rollover',
+      target_competition: payload?.target_competition,
+    });
+    invalidateReads('league-detail', 'list-grups', 'list-leaderboard');
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+/**
+ * Admin `/ops` helpers (Decision P6) — guarded by x-admin-token.
+ */
+export async function opsGetPlayoff({ competition, adminToken }) {
+  if (!adminToken) return { ok: false, error: 'admin_token_required' };
+  try {
+    const res = await fetch(buildUrl('ops-playoff', { competition }), {
+      headers: { 'x-admin-token': adminToken },
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.ok) return { ok: false, error: normalizeError(res, data) };
+    return data;
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export async function opsPostPlayoff({ adminToken, ...payload }) {
+  if (!adminToken) return { ok: false, error: 'admin_token_required' };
+  try {
+    const res = await fetch(buildUrl('ops-playoff'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+      body: JSON.stringify(payload),
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.ok) return { ok: false, error: normalizeError(res, data) };
+    invalidateReads('get-bracket', 'peer-bracket', 'league-detail', 'list-fixtures');
+    return data;
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export async function opsEnterFixtures({ adminToken, fixtures, result }) {
+  if (!adminToken) return { ok: false, error: 'admin_token_required' };
+  try {
+    const res = await fetch(buildUrl('enter-result'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+      body: JSON.stringify({ fixtures, result }),
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.ok) return { ok: false, error: normalizeError(res, data) };
+    invalidateReads('list-fixtures', 'league-detail', 'list-leaderboard');
+    return data;
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+/**
+ * Dual-Mode Billing seam (Decision P7a) — calls /api/billing.
+ */
+export async function getBillingConfig() {
+  try {
+    const { res, data } = await cachedGet('/api/billing?_action=config', { ttl: 60000 });
+    if (!res.ok || !data?.ok) return { ok: false, midtrans: false, stripe: false, manual: true };
+    return data;
+  } catch {
+    return { ok: false, midtrans: false, stripe: false, manual: true };
+  }
+}
+
+export async function createBillingOrder(payload) {
+  const token = await readBearer();
+  if (!token) return { ok: false, error: 'not_authenticated' };
+  try {
+    const res = await fetch('/api/billing?_action=create-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.ok) return { ok: false, error: normalizeError(res, data) };
+    return data;
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
   }
 }
 

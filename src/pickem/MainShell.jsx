@@ -1,41 +1,38 @@
 /**
- * /main — the Main root shell · R2 screen 4 (v0.83.0).
+ * `/` & `/main` — Playoff Command Center · Sistem 4a (v0.91.0, Decision P4).
  *
- * Behind VITE_FLAG_PICKEM_HOME. R3 flips the flag so gibol.co root =
- * Main; until then this lives at /main and the SEO gateway keeps serving
- * /, so the traffic asset is untouched either way.
- *
- * Pixel-faithful to the #t4 beranda: header (logo block + Edisi Malam
- * date + avatar over a 2px ink rule), the "utang pick" hero, a "Malam
- * Ini" section of match cards, the grup summary card, and the bottom tab
- * bar.
- *
- * The hero is the whole point of this screen. It answers one question —
- * "what do I owe right now?" — - counted from real open fixtures against
- * real picks (server when signed in, guestStore otherwise), so it is
- * never a decorative number. Zero debts flips it to a calm confirmation
- * rather than hiding, because "you're all caught up" is also worth
- * knowing.
+ * Scoped strictly to `PLAYOFF_COMPETITION_ORDER` so regular-season 38-week
+ * fixtures never hijack the homepage:
+ *   1. Header with compact `ID/EN` locale toggle + `☾/☀` Edisi Malam toggle + Avatar
+ *   2. Playoff Tentpole Calendar Ribbon (M8 KO · ID Masters · UCL Sahur · NBA PO · …)
+ *   3. Smart Playoff Hero:
+ *      - Open Playoff match fixtures → "UTANG PICK" hero with live countdown
+ *      - Active/Upcoming Bracket Tentpole → Playoff Bracket & Zero-Login Simulator Hero
+ *   4. Tonight's / Upcoming Playoff Matches, Your Grup Klasemen card, & Papan Nasional
  */
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listFixtures, listPredictions, listMyGrups } from './api.js';
-import { listGuestPredictions } from './guestStore.js';
-import { COMPETITIONS, COMPETITION_ORDER, defaultCompetitionKey, defaultPlayoffCompetitionKey } from './competitions.js';
+import { listGuestPredictions, getGuestBracket } from './guestStore.js';
+import {
+  COMPETITIONS,
+  PLAYOFF_COMPETITION_ORDER,
+  defaultPlayoffCompetitionKey,
+} from './competitions.js';
 import { skinForCompetition } from './sportSkins.js';
+import { getTopology } from './playoffTopology.js';
 import { MatchCard } from './components/primitives4a.jsx';
 import Countdown4a from './components/Countdown4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
 import SideRail4a from './components/SideRail4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
 import NicknameNudge4a from './components/NicknameNudge4a.jsx';
-import { IconChevronRight } from './components/icons4a.jsx';
+import { IconChevronRight, IconMoon, IconSun } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
-import { scheduledTheme } from '../lib/theme4a.js';
+import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
 import SEO from '../components/SEO.jsx';
-
 import { avatarColor } from './avatar.js';
 
 export default function MainShell() {
@@ -48,17 +45,19 @@ export default function MainShell() {
 
 function MainShellInner() {
   const navigate = useNavigate();
-  const { lang } = useApp();
+  const { lang, toggleLang } = useApp();
   const { user } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
 
-  // Data-aware competition selection. The registry default follows the
-  // calendar window, but a window can be open with nothing pickable (AFF
-  // between group stage and unseeded semis, while EPL MW1 sits fully
-  // seeded one key over). The shell serves whichever competition actually
-  // has open fixtures, in registry order, starting from the default.
-  const [competitionKey, setCompetitionKey] = useState(() => defaultCompetitionKey());
+  const [theme4a, setTheme4aState] = useState(() => resolveTheme());
+  const handleToggleTheme = () => {
+    const next = toggleTheme();
+    setTheme4aState(next);
+  };
+
+  const [competitionKey, setCompetitionKey] = useState(() => defaultPlayoffCompetitionKey());
   const competition = COMPETITIONS[competitionKey];
+  const topology = getTopology(competitionKey);
   const skin = useMemo(
     () => skinForCompetition(competitionKey, competition),
     [competitionKey, competition]
@@ -77,49 +76,25 @@ function MainShellInner() {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
     (async () => {
       const nowMs = Date.now();
-      const fetchOpen = async (key) => {
-        const res = await listFixtures({ league: key, status: 'scheduled', limit: 500 });
-        return (res?.fixtures || [])
-          .filter((f) => new Date(f.lock_at || f.kickoff_at).getTime() > nowMs)
-          .sort((a, b) => new Date(a.kickoff_at) - new Date(b.kickoff_at));
-      };
-
-      let open = await fetchOpen(competitionKey);
+      const res = await listFixtures({ league: competitionKey, status: 'scheduled', limit: 200 });
       if (cancelled) return;
-
-      // Default window is empty — walk the registry for one that isn't.
-      if (open.length === 0) {
-        for (const key of COMPETITION_ORDER) {
-          const c = COMPETITIONS[key];
-          if (key === competitionKey || !c) continue;
-          const t = Date.now();
-          if (t < new Date(c.openAt).getTime() || t > new Date(c.closeAt).getTime()) continue;
-          const alt = await fetchOpen(key);
-          if (cancelled) return;
-          if (alt.length > 0) {
-            setCompetitionKey(key);
-            open = alt;
-            break;
-          }
-        }
-      }
-
+      const open = (res?.fixtures || [])
+        .filter((f) => new Date(f.lock_at || f.kickoff_at).getTime() > nowMs)
+        .sort((a, b) => new Date(a.kickoff_at) - new Date(b.kickoff_at));
       setOpenFixtures(open);
       setLoading(false);
     })();
     return () => { cancelled = true; };
   }, [competitionKey]);
 
-  // What have I already picked? Server when signed in, device otherwise —
-  // the hero count has to be true for guests too, since a guest is exactly
-  // who lands here first from an invite.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       if (user) {
-        const res = await listPredictions({ competition: competitionKey, limit: 500 });
+        const res = await listPredictions({ competition: competitionKey, limit: 300 });
         if (cancelled) return;
         setPickedIds(new Set((res?.predictions || []).map((p) => p.fixture_id)));
       } else {
@@ -140,59 +115,35 @@ function MainShellInner() {
   }, [user]);
 
   const nextFixture = openFixtures[0] || null;
-
-  // "Utang pick" is a DEBT DUE NOW, so it counts only the earliest open
-  // matchday — not every unpicked fixture left in the season. Counting the
-  // whole tournament produced "16 picks still missing" on day one of AFF,
-  // which is both unachievable-feeling and unchanged for weeks; the design's
-  // "3 pick belum masuk" is a matchday-sized number you can actually clear.
   const currentMatchday = nextFixture?.matchday ?? null;
   const unpicked = openFixtures.filter(
     (f) => f.matchday === currentMatchday && !pickedIds.has(f.id)
   );
-  const lockMs = nextFixture?.lock_at ? new Date(nextFixture.lock_at).getTime() : null;
-  const secondsLeft = lockMs != null ? Math.max(0, Math.floor((lockMs - now) / 1000)) : null;
 
-  // "Malam Ini" — everything locking inside the next 24h. Falls back to the
-  // soonest few so the section is never empty between matchdays.
   const tonight = useMemo(() => {
     const cutoff = now + 24 * 3600 * 1000;
     const soon = openFixtures.filter((f) => new Date(f.kickoff_at).getTime() <= cutoff);
     return (soon.length ? soon : openFixtures).slice(0, 4);
   }, [openFixtures, now]);
 
-  // The next competition worth pointing at when the current one has nothing
-  // pickable: first in order that hasn't closed and isn't the current one.
-  // Registry-only on purpose — no fetch; openAt is the product's own "picks
-  // open" date, which is exactly what the teaser should say.
-  const nextWindow = useMemo(() => {
-    if (openFixtures.length > 0 || loading) return null;
-    const t = now;
-    for (const key of COMPETITION_ORDER) {
-      if (key === competitionKey) continue;
-      const c = COMPETITIONS[key];
-      if (!c?.openAt || new Date(c.closeAt).getTime() < t) continue;
-      const opens = new Date(c.openAt);
-      return {
-        label: c.label || key,
-        opensLabel:
-          opens.getTime() <= t
-            ? lang === 'id' ? 'sekarang' : 'now'
-            : opens.toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', {
-                day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta',
-              }),
-      };
-    }
-    return null;
-  }, [openFixtures.length, loading, now, competitionKey, lang]);
-
   const primaryGrup = grups[0] || null;
-  const playoffKey = useMemo(() => defaultPlayoffCompetitionKey(new Date(now)), [now]);
-  const playoffComp = COMPETITIONS[playoffKey];
-  const isNight = scheduledTheme() === 'dark';
+  const isNight = theme4a === 'dark';
   const dateLabel = new Date().toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', {
     day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta',
   });
+
+  const guestBracket = useMemo(
+    () => (topology ? getGuestBracket(competitionKey, 'full') : null),
+    [topology, competitionKey]
+  );
+
+  const opensDateLabel = useMemo(() => {
+    if (!competition?.openAt) return '';
+    const d = new Date(competition.openAt);
+    return d.toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta',
+    });
+  }, [competition?.openAt, lang]);
 
   function goPick(f) {
     navigate(`/pick/${f.id}?league=${encodeURIComponent(competitionKey)}`);
@@ -205,26 +156,76 @@ function MainShellInner() {
         description="Simulasikan skenario playoff dalam 30 detik, kunci bagan & tebak skor bareng grup WhatsApp kamu. Gratis — murni adu gengsi."
       />
 
-      {/* Header — logo + Edisi Malam · date + avatar, over a 2px ink rule */}
+      {/* Header — logo + Edisi Malam · date + ID/EN + Theme + Avatar */}
       <header style={S.header}>
         <div style={S.headerLeft}>
           <Logo4a size={12} />
           <span style={S.headerTitle}>
-            {isNight ? tx('Edisi Malam', 'Edisi Malam') : tx('Today', 'Hari ini')} · {dateLabel}
+            {isNight ? tx('Night Edition', 'Edisi Malam') : tx('Playoff', 'Playoff')} · {dateLabel}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate(user ? '/profil' : '/masuk?next=/')}
-          aria-label={tx('Your profile', 'Profilmu')}
-          style={S.avatar}
-        >
-          {user ? (user.email || 'A').charAt(0).toUpperCase() : '?'}
-        </button>
+        <div style={S.headerRight}>
+          <button
+            type="button"
+            onClick={toggleLang}
+            aria-label={tx('Switch to Bahasa Indonesia', 'Ganti ke Bahasa Inggris')}
+            style={S.ctrlPill}
+          >
+            {lang === 'id' ? 'ID' : 'EN'}
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            aria-label={tx('Toggle dark mode', 'Ganti mode gelap/terang')}
+            style={S.iconPill}
+          >
+            {isNight ? <IconSun size={14} /> : <IconMoon size={14} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate(user ? '/profil' : '/masuk?next=/')}
+            aria-label={tx('Your profile', 'Profilmu')}
+            style={S.avatar}
+          >
+            {user ? (user.email || 'A').charAt(0).toUpperCase() : '?'}
+          </button>
+        </div>
       </header>
 
       <div className="g4-body" style={S.body}>
-        {/* Utang-pick hero */}
+        {/* Playoff Tentpole Switcher Ribbon */}
+        <div style={S.tentpoleRibbon} role="tablist" aria-label={tx('Playoff calendar', 'Kalender Playoff')}>
+          {PLAYOFF_COMPETITION_ORDER.map((k) => {
+            const c = COMPETITIONS[k];
+            if (!c) return null;
+            const active = k === competitionKey;
+            const cSkin = skinForCompetition(k, c);
+            const startShort = new Date(c.openAt).toLocaleDateString(
+              lang === 'id' ? 'id-ID' : 'en-GB',
+              { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }
+            );
+            return (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setCompetitionKey(k)}
+                style={{
+                  ...S.tentpolePill,
+                  ...(active
+                    ? { background: cSkin.accent, color: '#fff', borderColor: cSkin.accent }
+                    : {}),
+                }}
+              >
+                <span>{cSkin.emoji} {lang === 'id' ? c.labelI18n.id : c.labelI18n.en}</span>
+                <span style={{ opacity: active ? 0.88 : 0.65, fontSize: 10 }}>{startShort}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Primary Playoff Command Hero */}
         {loading ? (
           <div style={{ ...S.hero, padding: 18 }}>
             <p style={S.muted}>{tx('Loading…', 'Memuat…')}</p>
@@ -233,7 +234,7 @@ function MainShellInner() {
           <div style={S.hero}>
             <div style={{ ...S.heroStrip, background: skin.accent }}>
               <span>
-                {tx('PICKS DUE', 'UTANG PICK')} · {(competition?.label || competitionKey).toUpperCase()}
+                {tx('PICKS DUE', 'UTANG PICK')} · {(lang === 'id' ? competition?.labelI18n?.id : competition?.labelI18n?.en || competitionKey).toUpperCase()}
               </span>
               {nextFixture?.lock_at && <Countdown4a lockAt={nextFixture.lock_at} style={S.heroLock} lang={lang} />}
             </div>
@@ -250,50 +251,89 @@ function MainShellInner() {
                   {primaryGrup ? ` — ${primaryGrup.name}` : ''}
                 </p>
               )}
-              <button type="button" onClick={() => goPick(unpicked[0])} style={S.heroCta}>
-                {tx('Pick now →', 'Pick sekarang →')}
-              </button>
+              <div style={S.heroActions}>
+                <button type="button" onClick={() => goPick(unpicked[0])} style={S.heroCta}>
+                  {tx('Pick now →', 'Pick sekarang →')}
+                </button>
+                {topology && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/bagan/${encodeURIComponent(competitionKey)}`)}
+                    style={S.heroSecondary}
+                  >
+                    {tx('Bracket', 'Bagan')}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        ) : openFixtures.length > 0 ? (
-          <div style={S.heroCalm}>
-            <div style={S.heroCalmTitle}>{tx('All picks are in', 'Semua pick udah masuk')}</div>
-            <p style={S.heroCalmMeta}>
-              {tx('Nice. Now go trash-talk the group.', 'Mantap. Sekarang saatnya nyindir grup.')}
-            </p>
-          </div>
-        ) : nextWindow ? (
-          /* Between windows (e.g. AFF group done, semis unseeded, EPL a week
-             out) the shell must not dead-end — it points at the next thing.
-             Launch week IS this state, so this card is what a first-time
-             tester actually sees. */
-          <div style={S.heroCalm}>
-            <div style={S.heroCalmTitle}>
-              {tx(`${nextWindow.label} is coming`, `${nextWindow.label} segera mulai`)}
+        ) : topology ? (
+          <div style={S.hero}>
+            <div style={{ ...S.heroStrip, background: skin.accent }}>
+              <span>
+                {skin.emoji} {tx('PLAYOFF TENTPOLE', 'TURNAMEN PLAYOFF')}
+              </span>
+              {topology.lockAt && <Countdown4a lockAt={topology.lockAt} style={S.heroLock} lang={lang} />}
             </div>
-            <p style={S.heroCalmMeta}>
-              {tx(
-                `Picks open ${nextWindow.opensLabel}. Get your grup ready.`,
-                `Pick dibuka ${nextWindow.opensLabel}. Siapin grup kamu.`
+            <div style={S.heroBody}>
+              <div style={S.heroTitle}>
+                {lang === 'id' ? competition?.labelLongI18n?.id : competition?.labelLongI18n?.en}
+              </div>
+              <p style={S.heroMeta}>
+                {topology.seedNote
+                  ? (lang === 'id' ? topology.seedNote.id : topology.seedNote.en)
+                  : tx(`Window opens ${opensDateLabel}.`, `Jendela mulai ${opensDateLabel}.`)}
+              </p>
+              {guestBracket?.slots?.length > 0 && (
+                <div style={S.savedDraftPill}>
+                  ✓ {tx('You have a saved bracket on this device', 'Baganmu sudah tersimpan di perangkat ini')}
+                </div>
               )}
-            </p>
+              <div style={S.heroActions}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/simulasi/${encodeURIComponent(competitionKey)}`)}
+                  style={{ ...S.heroCta, background: 'var(--g4-scarlet)', color: '#fff' }}
+                >
+                  ⚡ {tx('Simulate Bracket →', 'Coba Simulasi →')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/bagan/${encodeURIComponent(competitionKey)}`)}
+                  style={S.heroSecondary}
+                >
+                  {tx('Lock Bracket', 'Kunci Bagan')}
+                </button>
+              </div>
+            </div>
           </div>
         ) : (
           <div style={S.heroCalm}>
-            <div style={S.heroCalmTitle}>{tx('Nothing to pick yet', 'Belum ada yang bisa dipick')}</div>
+            <div style={S.heroCalmTitle}>
+              {lang === 'id' ? competition?.labelLongI18n?.id : competition?.labelLongI18n?.en}
+            </div>
             <p style={S.heroCalmMeta}>
-              {tx('The next matchday will show up here.', 'Matchday berikutnya muncul di sini.')}
+              {tx(
+                `5-week title run-in window opens ${opensDateLabel}. Create your WhatsApp grup early.`,
+                `Jendela 5 pekan penentuan dibuka ${opensDateLabel}. Siapkan grup WhatsApp kamu dari sekarang.`
+              )}
             </p>
+            <button
+              type="button"
+              onClick={() => navigate(`/grup/baru?competition=${encodeURIComponent(competitionKey)}`)}
+              style={{ ...S.heroCta, marginTop: 12 }}
+            >
+              {tx('Create WhatsApp Grup →', 'Bikin Grup WhatsApp →')}
+            </button>
           </div>
         )}
 
-        {/* Nickname nudge — Main is the root after R3, so this is where a
-            new user gets their name before the klasemen shows a raw id. */}
+        {/* Nickname nudge */}
         {user && (
           <NicknameNudge4a user={user} competitionKey={competitionKey} lang={lang} />
         )}
 
-        {/* Malam Ini */}
+        {/* Tonight's / Upcoming Playoff Matches */}
         {tonight.length > 0 && (
           <>
             <div style={S.sectionRule}>
@@ -303,7 +343,7 @@ function MainShellInner() {
               <span style={S.sectionMeta}>
                 {tx(
                   `${tonight.length} event${tonight.length === 1 ? '' : 's'}`,
-                  `${tonight.length} event`
+                  `${tonight.length} laga`
                 )}
               </span>
             </div>
@@ -311,7 +351,7 @@ function MainShellInner() {
               <MatchCard
                 key={f.id}
                 skin={skin}
-                eyebrow={`● ${(competition?.label || '').toUpperCase()} · MD${f.matchday}`}
+                eyebrow={`● ${(competition?.label || '').toUpperCase()} · R${f.matchday}`}
                 timeLabel={new Date(f.kickoff_at).toLocaleTimeString(
                   lang === 'id' ? 'id-ID' : 'en-GB',
                   { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }
@@ -321,8 +361,6 @@ function MainShellInner() {
                 separator={skin.key === 'basket' ? '@' : 'vs'}
                 options={skin.primaryLabels}
                 selected={null}
-                // Tapping any option opens the sheet with the full question
-                // set rather than saving a half-pick from the feed.
                 onSelect={() => goPick(f)}
                 onToggleStar={() => goPick(f)}
                 style={{ marginBottom: 'var(--g4-gap-card-sm)' }}
@@ -332,7 +370,7 @@ function MainShellInner() {
         )}
 
         {/* Grup summary */}
-        {primaryGrup && (
+        {primaryGrup ? (
           <button
             type="button"
             onClick={() => navigate(`/grup/${primaryGrup.invite_code}`)}
@@ -359,46 +397,25 @@ function MainShellInner() {
             </span>
             <IconChevronRight size={18} />
           </button>
-        )}
-
-        {/* Playoff Pick'em v3 — Zero-login Dream Bracket Simulator + Official Bracket CTA */}
-        {playoffComp && (
-          <div style={S.playoffCard}>
-            <div style={S.playoffTop}>
-              <span style={S.playoffBadge}>
-                {tx('PLAYOFF BRACKET', 'SIMULASI & BAGAN PLAYOFF')}
+        ) : (
+          <button
+            type="button"
+            onClick={() => navigate(`/grup/baru?competition=${encodeURIComponent(competitionKey)}`)}
+            style={S.createGrupCard}
+          >
+            <span style={{ flex: 1, textAlign: 'left' }}>
+              <span style={{ display: 'block', font: '800 15px/1.15 var(--g4-font-display)' }}>
+                {tx('Start a WhatsApp Grup', 'Bikin Grup WhatsApp Baru')}
               </span>
-              <span style={S.playoffSeason}>{playoffComp.season}</span>
-            </div>
-            <div style={S.playoffTitle}>
-              {lang === 'id' ? playoffComp.labelLongI18n.id : playoffComp.labelLongI18n.en}
-            </div>
-            <p style={S.playoffDesc}>
-              {tx(
-                'Build your champion scenario in 30 seconds — no account needed — then challenge your WhatsApp grup.',
-                'Racik skenario juara versi kamu dalam 30 detik tanpa akun, lalu tantang grup WhatsApp kamu.'
-              )}
-            </p>
-            <div style={S.playoffBtns}>
-              <button
-                type="button"
-                onClick={() => navigate(`/simulasi/${encodeURIComponent(playoffKey)}`)}
-                style={S.playoffPrimary}
-              >
-                {tx('Simulate Bracket →', 'Coba Simulasi →')}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate(`/bagan/${encodeURIComponent(playoffKey)}`)}
-                style={S.playoffGhost}
-              >
-                {tx('Official Bracket', 'Kunci Bagan')}
-              </button>
-            </div>
-          </div>
+              <span style={{ display: 'block', font: '500 12px/1.35 var(--g4-font-ui)', color: 'var(--g4-text-muted)', marginTop: 3 }}>
+                {tx('Free up to 10 friends · Pure bragging rights.', 'Gratis s/d 10 teman · Murni adu gengsi.')}
+              </span>
+            </span>
+            <span style={{ font: '800 16px/1 var(--g4-font-display)', color: 'var(--g4-accent)' }}>+</span>
+          </button>
         )}
 
-        {/* S3 — Papan Nasional entry. */}
+        {/* Papan Nasional entry */}
         <button type="button" onClick={() => navigate('/papan')} style={S.papanRow}>
           <span style={{ flex: 1, textAlign: 'left' }}>
             <span style={{ display: 'block', font: '800 14px/1.1 var(--g4-font-display)' }}>{tx('National board', 'Papan Nasional')}</span>
@@ -410,8 +427,8 @@ function MainShellInner() {
         {!user && (
           <p style={S.guestNote}>
             {tx(
-              'Picking works without an account — sign in when you want to join a grup.',
-              'Pick bisa tanpa akun — masuk kalau mau gabung grup.'
+              'Simulating & picking works without an account — sign in when you want to join a grup.',
+              'Simulasi & pick bisa tanpa akun — masuk saat mau gabung ke grup.'
             )}
           </p>
         )}
@@ -438,16 +455,43 @@ const S = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '14px var(--g4-gutter) 10px',
+    gap: 8,
+    padding: '14px 0 10px',
     borderBottom: 'var(--g4-rule-strong) solid var(--g4-text)',
     margin: '0 var(--g4-gutter)',
-    paddingLeft: 0,
-    paddingRight: 0,
   },
-  headerLeft: { display: 'flex', alignItems: 'center', gap: 8 },
+  headerLeft: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 },
   headerTitle: {
-    font: '800 14px/1.2 var(--g4-font-display)',
+    font: '800 13px/1.2 var(--g4-font-display)',
     letterSpacing: '-0.3px',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  headerRight: { display: 'flex', alignItems: 'center', gap: 6, flex: 'none' },
+  ctrlPill: {
+    appearance: 'none',
+    border: '1.5px solid var(--g4-text)',
+    background: 'transparent',
+    color: 'var(--g4-text)',
+    borderRadius: 'var(--g4-radius-pill)',
+    padding: '5px 8px',
+    font: '800 10px/1 var(--g4-font-ui)',
+    cursor: 'pointer',
+  },
+  iconPill: {
+    appearance: 'none',
+    border: '1.5px solid var(--g4-text)',
+    background: 'transparent',
+    color: 'var(--g4-text)',
+    borderRadius: '50%',
+    width: 28,
+    height: 28,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 0,
+    cursor: 'pointer',
   },
   avatar: {
     appearance: 'none',
@@ -466,6 +510,27 @@ const S = {
     flexDirection: 'column',
     gap: 'var(--g4-gap-card)',
   },
+  tentpoleRibbon: {
+    display: 'flex',
+    gap: 6,
+    overflowX: 'auto',
+    paddingBottom: 2,
+    scrollbarWidth: 'none',
+  },
+  tentpolePill: {
+    appearance: 'none',
+    border: '1.5px solid var(--g4-border)',
+    background: 'var(--g4-surface)',
+    color: 'var(--g4-text)',
+    borderRadius: 'var(--g4-radius-pill)',
+    padding: '6px 11px',
+    font: '700 11px/1.1 var(--g4-font-ui)',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    whiteSpace: 'nowrap',
+    cursor: 'pointer',
+  },
   hero: {
     background: 'var(--g4-surface)',
     border: '2px solid var(--g4-text)',
@@ -478,65 +543,59 @@ const S = {
     alignItems: 'center',
     color: '#fff',
     padding: '7px 14px',
-    font: '800 11px/1.2 var(--g4-font-display)',
+    font: '800 10px/1.2 var(--g4-font-display)',
     letterSpacing: '0.5px',
   },
   heroLock: { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' },
-  papanRow: {
-    appearance: 'none', border: 'none', width: '100%', background: 'var(--g4-ink-block)', color: 'var(--g4-paper)',
-    borderRadius: 'var(--g4-radius-card)', padding: '13px 16px', display: 'flex', alignItems: 'center', gap: 10,
-    cursor: 'pointer', boxSizing: 'border-box', marginBottom: 'var(--g4-gap-card-sm)',
-  },
-  playoffCard: {
-    background: 'var(--g4-surface)',
-    border: '1.5px solid var(--g4-text)',
-    borderRadius: 'var(--g4-radius-card)',
-    padding: '14px 16px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-  },
-  playoffTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  playoffBadge: { font: '700 10px/1 var(--g4-font-ui)', letterSpacing: '0.5px', color: 'var(--g4-accent)' },
-  playoffSeason: { font: '700 10px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)' },
-  playoffTitle: { font: '800 17px/1.12 var(--g4-font-display)', letterSpacing: 'var(--g4-track-display)' },
-  playoffDesc: { font: '500 12px/1.45 var(--g4-font-ui)', color: 'var(--g4-text-muted)', margin: 0 },
-  playoffBtns: { display: 'flex', gap: 8, marginTop: 2 },
-  playoffPrimary: {
-    appearance: 'none', border: 'none', flex: 1, background: 'var(--g4-scarlet)', color: '#fff',
-    borderRadius: 'var(--g4-radius-pill)', padding: '11px 14px', font: '700 12px/1 var(--g4-font-ui)', cursor: 'pointer',
-  },
-  playoffGhost: {
-    appearance: 'none', border: '1.5px solid var(--g4-text)', background: 'transparent', color: 'var(--g4-text)',
-    borderRadius: 'var(--g4-radius-pill)', padding: '11px 14px', font: '700 12px/1 var(--g4-font-ui)', cursor: 'pointer',
-  },
-  heroBody: { padding: '14px 14px 12px' },
+  heroBody: { padding: '14px 14px 14px' },
   heroLine: {
     font: '800 28px/1.02 var(--g4-font-display)',
     letterSpacing: 'var(--g4-track-display)',
     whiteSpace: 'pre-line',
   },
+  heroTitle: {
+    font: '800 22px/1.08 var(--g4-font-display)',
+    letterSpacing: 'var(--g4-track-display)',
+  },
   heroMeta: {
-    font: '500 12px/1.4 var(--g4-font-ui)',
+    font: '500 12px/1.45 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
     margin: '6px 0 0',
   },
+  savedDraftPill: {
+    marginTop: 8,
+    background: 'var(--g4-win-bg)',
+    color: 'var(--g4-win)',
+    borderRadius: 9,
+    padding: '6px 10px',
+    font: '700 11px/1.2 var(--g4-font-ui)',
+  },
+  heroActions: { display: 'flex', gap: 8, marginTop: 12 },
   heroCta: {
     appearance: 'none',
     border: 'none',
-    display: 'block',
-    width: '100%',
-    marginTop: 12,
+    flex: 1,
     background: 'var(--g4-ink-block)',
     color: 'var(--g4-paper)',
-    borderRadius: 'var(--g4-radius-cta)',
-    padding: 13,
-    font: '700 14px/1 var(--g4-font-ui)',
+    borderRadius: 'var(--g4-radius-pill)',
+    padding: '12px 14px',
+    font: '700 13px/1 var(--g4-font-ui)',
     cursor: 'pointer',
+  },
+  heroSecondary: {
+    appearance: 'none',
+    border: '1.5px solid var(--g4-text)',
+    background: 'transparent',
+    color: 'var(--g4-text)',
+    borderRadius: 'var(--g4-radius-pill)',
+    padding: '12px 14px',
+    font: '700 13px/1 var(--g4-font-ui)',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
   },
   heroCalm: {
     background: 'var(--g4-surface)',
-    border: '1px solid var(--g4-border)',
+    border: '1.5px solid var(--g4-text)',
     borderRadius: 'var(--g4-radius-hero)',
     padding: '16px 16px 14px',
   },
@@ -571,6 +630,25 @@ const S = {
     gap: 10,
     cursor: 'pointer',
     boxSizing: 'border-box',
+  },
+  createGrupCard: {
+    appearance: 'none',
+    border: '1.5px dashed var(--g4-text)',
+    width: '100%',
+    background: 'var(--g4-surface)',
+    color: 'var(--g4-text)',
+    borderRadius: 'var(--g4-radius-card)',
+    padding: '13px 16px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    cursor: 'pointer',
+    boxSizing: 'border-box',
+  },
+  papanRow: {
+    appearance: 'none', border: 'none', width: '100%', background: 'var(--g4-ink-block)', color: 'var(--g4-paper)',
+    borderRadius: 'var(--g4-radius-card)', padding: '13px 16px', display: 'flex', alignItems: 'center', gap: 10,
+    cursor: 'pointer', boxSizing: 'border-box',
   },
   grupAvatar: {
     width: 24,

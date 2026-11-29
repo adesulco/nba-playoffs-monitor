@@ -9,6 +9,7 @@
  */
 
 import { getSupabaseAdmin, getUserFromAuthHeader } from '../supabaseAdmin.js';
+import { readOfficialTopologyState } from './topology-state.js';
 
 function resolveSeasonKey(season, entryPhase) {
   const base = String(season || '2027').trim().slice(0, 32);
@@ -31,19 +32,22 @@ export default async function handler(req, res) {
   const season = resolveSeasonKey(req.query?.season || '2027', req.query?.entry_phase);
 
   const admin = getSupabaseAdmin();
-  const { data: bracket, error: brErr } = await admin
-    .from('brackets')
-    .select('id, user_id, status, competition, season, points_cache, locked_at, created_at')
-    .eq('user_id', user.id)
-    .eq('competition', competition)
-    .eq('season', season)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const [{ data: bracket, error: brErr }, official] = await Promise.all([
+    admin
+      .from('brackets')
+      .select('id, user_id, status, competition, season, points_cache, locked_at, created_at')
+      .eq('user_id', user.id)
+      .eq('competition', competition)
+      .eq('season', season)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    readOfficialTopologyState(admin, competition),
+  ]);
 
   if (brErr) return res.status(500).json({ error: brErr.message });
   if (!bracket) {
-    return res.status(200).json({ ok: true, bracket: null, slots: [] });
+    return res.status(200).json({ ok: true, bracket: null, slots: [], official });
   }
 
   const { data: picks, error: pkErr } = await admin
@@ -58,5 +62,6 @@ export default async function handler(req, res) {
     ok: true,
     bracket,
     slots: picks || [],
+    official,
   });
 }
