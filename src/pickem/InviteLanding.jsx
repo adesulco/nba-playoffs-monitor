@@ -46,7 +46,7 @@ export default function InviteLanding() {
 }
 
 function InviteLandingInner() {
-  const { code = '' } = useParams();
+  const { code = '', slug = '' } = useParams();
   const navigate = useNavigate();
   const { lang } = useApp();
   const { user } = useAuth();
@@ -60,9 +60,8 @@ function InviteLandingInner() {
     let cancelled = false;
     (async () => {
       // NB: invite codes are case-SENSITIVE mixed case (e.g. "QyAumSpv").
-      // Never upper/lower-case them — that was the bug that made every
-      // invite link 404 (see the fix commit for Grup/GrupJoin too).
-      const res = await leagueDetail({ code: code.trim() });
+      // Never upper/lower-case them — /p/:slug passes `slug` instead.
+      const res = await leagueDetail(slug ? { slug: slug.trim() } : { code: code.trim() });
       if (cancelled) return;
       if (res?.ok) {
         setState({ loading: false, league: res.league, members: res.members || [], error: null });
@@ -72,7 +71,7 @@ function InviteLandingInner() {
       }
     })();
     return () => { cancelled = true; };
-  }, [code, user]);
+  }, [code, slug, user]);
 
   // Find the soonest fixture still open, so "Gabung grup" can land directly
   // on a pick sheet (tap 1 of 3) instead of a hub the visitor has to parse.
@@ -104,16 +103,19 @@ function InviteLandingInner() {
   const inviter = members.find((m) => m.is_owner)?.display_name;
   const isMember = !!user && members.some((m) => m.user_id === user.id && m.status !== 'pending');
 
+  const effectiveCode = league?.invite_code || code;
+  const sponsor = league?.sponsor || null;
+
   // Tap 1 of the ≤3-tap budget: straight into the pick sheet for the next
   // pickable match — no auth gate, no intermediate hub. The invite code
   // rides along so the pick surface can send them back here, and so the
   // grup join can be claimed alongside the pick on first login.
   function handleJoin() {
-    saveGuestInvite(code);
+    saveGuestInvite(effectiveCode);
     if (nextFixture) {
       navigate(
         `/pick/${nextFixture.id}?league=${encodeURIComponent(league.competition)}` +
-        `&invite=${encodeURIComponent(code)}`
+        `&invite=${encodeURIComponent(effectiveCode)}`
       );
       return;
     }
@@ -123,11 +125,11 @@ function InviteLandingInner() {
     const lockOk = !competition?.closeAt || Date.now() < new Date(competition.closeAt).getTime();
     if (competition?.hasBracket && competition?.topologyKey && lockOk) {
       navigate(
-        `/bagan/${encodeURIComponent(league.competition)}?grup=${encodeURIComponent(code)}`
+        `/bagan/${encodeURIComponent(league.competition)}?grup=${encodeURIComponent(effectiveCode)}`
       );
       return;
     }
-    navigate(`/grup/${encodeURIComponent(code)}`);
+    navigate(`/grup/${encodeURIComponent(effectiveCode)}`);
   }
 
   if (loading) {
@@ -180,7 +182,46 @@ function InviteLandingInner() {
       <Logo4a size={26} />
 
       {/* Invite card — white, 2px ink border (canvas #t4) */}
-      <div style={S.card}>
+      <div style={{ ...S.card, ...(sponsor?.accent_color ? { borderTopWidth: 6, borderTopColor: sponsor.accent_color } : null) }}>
+        {sponsor?.brand_name && (
+          <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid var(--g4-border-soft)' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                background: sponsor.accent_color || 'var(--g4-scarlet)',
+                color: '#fff',
+                font: '700 10px/1 var(--g4-font-ui)',
+                letterSpacing: '0.5px',
+                padding: '5px 10px',
+                borderRadius: 999,
+                textTransform: 'uppercase',
+              }}
+            >
+              ✓ {tx('VERIFIED PARTNER', 'GRUP PARTNER RESMI')} · {sponsor.brand_name}
+            </span>
+            {sponsor.tagline && (
+              <div style={{ font: '600 12px/1.35 var(--g4-font-ui)', color: 'var(--g4-text)', marginTop: 8 }}>
+                {sponsor.tagline}
+              </div>
+            )}
+            {sponsor.prize_summary && (
+              <div
+                style={{
+                  marginTop: 8,
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  background: 'var(--g4-bg)',
+                  border: '1px solid var(--g4-border-soft)',
+                  font: '600 11px/1.35 var(--g4-font-ui)',
+                  color: 'var(--g4-text)',
+                }}
+              >
+                🎁 {tx('Merch & Voucher:', 'Apresiasi Merch / Voucher:')} {sponsor.prize_summary}
+              </div>
+            )}
+          </div>
+        )}
+
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           {shown.map((m, i) => (
             <span
@@ -231,7 +272,7 @@ function InviteLandingInner() {
       </div>
 
       {isMember ? (
-        <button type="button" onClick={() => navigate(`/grup/${encodeURIComponent(code)}`)} style={S.cta}>
+        <button type="button" onClick={() => navigate(`/grup/${encodeURIComponent(effectiveCode)}`)} style={S.cta}>
           {tx('You’re in — open the grup →', 'Kamu sudah gabung — buka grup →')}
         </button>
       ) : (

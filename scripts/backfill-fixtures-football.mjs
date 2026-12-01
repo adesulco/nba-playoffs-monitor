@@ -53,6 +53,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { syncTopologyFromFixtures } from '../api/_lib/pickem/espn-bracket-sync.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..');
@@ -644,6 +645,23 @@ async function main() {
       }
     }
     console.log(`[football] bracket scoring: ${bScored}/${brackets.length} brackets scored${bErrors ? `, ${bErrors} error(s)` : ''}`);
+  }
+
+  // 7. Playoff v3 topology sync (UCL-KO-2026-27, AFC-ASIAN-CUP-2027, etc.)
+  try {
+    const syncRes = await syncTopologyFromFixtures({
+      supabaseUrl: SUPABASE_URL,
+      serviceRole: SERVICE_ROLE,
+      competition: comp.league,
+      season: comp.season,
+      fixtures: finals,
+      dryRun: DRY_RUN,
+    });
+    if (syncRes?.changed) {
+      console.log(`[football] topology sync: ${syncRes.updates.length} node(s) updated, ${syncRes.bracketsScored} bracket(s) rescored`);
+    }
+  } catch (err) {
+    console.warn(`[football] topology sync warning: ${String(err?.message || err)}`);
   }
 
   writeSummary();

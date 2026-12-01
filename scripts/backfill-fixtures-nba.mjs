@@ -68,6 +68,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { syncTopologyFromFixtures } from '../api/_lib/pickem/espn-bracket-sync.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..');
@@ -460,6 +461,23 @@ async function main() {
     console.log(`[backfill] scoring done — ${s.scored} prediction(s) scored, ${s.awarded} pts awarded${s.errors ? `, ${s.errors} error(s)` : ''}`);
   } else {
     console.log('[backfill] no final fixtures to score this run');
+  }
+
+  // Playoff v3 topology sync (NBA-Playoffs-2027 Bo7 series -> bracket rescore)
+  try {
+    const syncRes = await syncTopologyFromFixtures({
+      supabaseUrl: SUPABASE_URL,
+      serviceRole: SERVICE_ROLE,
+      competition: LEAGUE_KEY,
+      season: SEASON,
+      fixtures: finalRows,
+      dryRun: DRY_RUN,
+    });
+    if (syncRes?.changed) {
+      console.log(`[backfill] topology sync: ${syncRes.updates.length} series settled, ${syncRes.bracketsScored} bracket(s) rescored`);
+    }
+  } catch (err) {
+    console.warn(`[backfill] topology sync warning: ${String(err?.message || err)}`);
   }
 }
 

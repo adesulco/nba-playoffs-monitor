@@ -89,6 +89,7 @@ function GrupHomeInner() {
   const [rollTarget, setRollTarget] = useState('');
   const [rollBusy, setRollBusy] = useState(false);
   const [rollMsg, setRollMsg] = useState(null);
+  const [komandanBanner, setKomandanBanner] = useState(false);
 
   const [liveFixtures, setLiveFixtures] = useState([]);
   const [myPredictions, setMyPredictions] = useState([]);
@@ -212,7 +213,11 @@ function GrupHomeInner() {
     [league?.competition, competition]
   );
 
-  const inviteUrl = league ? `https://www.gibol.co/g/${league.invite_code}` : '';
+  const inviteUrl = league
+    ? (league.sponsor?.slug
+        ? `https://www.gibol.co/p/${league.sponsor.slug}`
+        : `https://www.gibol.co/g/${league.invite_code}`)
+    : '';
   const active = useMemo(() => {
     const list = members.filter((m) => m.status !== 'pending');
     if (boardTab === 'bracket') {
@@ -304,6 +309,7 @@ function GrupHomeInner() {
       return;
     }
     setRollOpen(false);
+    if (res.komandan_reward_granted) setKomandanBanner(true);
     reloadDetail();
   };
 
@@ -375,6 +381,58 @@ function GrupHomeInner() {
       </header>
 
       <div className="g4-body" style={S.body}>
+        {komandanBanner && (
+          <div style={{ ...S.consensusCard, borderColor: 'var(--g4-win)', background: 'var(--g4-win-bg)' }}>
+            <div style={{ font: '800 12px/1.3 var(--g4-font-display)', color: 'var(--g4-win)' }}>
+              🎁 {tx('Komandan Rewards Unlocked!', 'Komandan Rewards Aktif!')}
+            </div>
+            <div style={{ font: '500 11px/1.4 var(--g4-font-ui)', color: 'var(--g4-text)', marginTop: 3 }}>
+              {tx(
+                'Your active grup earned a complimentary Playoff Pass for this new tournament.',
+                'Grup aktifmu mendapat Playoff Pass gratis untuk turnamen baru ini.'
+              )}
+            </div>
+          </div>
+        )}
+
+        {league.sponsor?.brand_name && (
+          <div
+            style={{
+              ...S.card,
+              padding: '12px 14px',
+              borderTop: `4px solid ${league.sponsor.accent_color || 'var(--g4-scarlet)'}`,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <span
+                style={{
+                  font: '700 10px/1 var(--g4-font-ui)',
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  color: league.sponsor.accent_color || 'var(--g4-scarlet)',
+                }}
+              >
+                ✓ {tx('VERIFIED PARTNER', 'GRUP PARTNER RESMI')} · {league.sponsor.brand_name}
+              </span>
+              {league.sponsor.slug && (
+                <span style={{ font: '600 10px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)' }}>
+                  gibol.co/p/{league.sponsor.slug}
+                </span>
+              )}
+            </div>
+            {league.sponsor.tagline && (
+              <div style={{ font: '700 13px/1.3 var(--g4-font-ui)', marginTop: 6 }}>
+                {league.sponsor.tagline}
+              </div>
+            )}
+            {league.sponsor.prize_summary && (
+              <div style={{ font: '600 11px/1.35 var(--g4-font-ui)', color: 'var(--g4-text-muted)', marginTop: 4 }}>
+                🎁 {league.sponsor.prize_summary}
+              </div>
+            )}
+          </div>
+        )}
+
         {!user && (
           <div style={{ ...S.card, marginTop: 6 }}>
             <div style={{ padding: '12px 14px 0' }}>
@@ -728,7 +786,15 @@ function GrupHomeInner() {
               const top = me || active[0];
               shareCard({
                 type: 'juara',
-                params: { name: top?.display_name || league.name, points: top?.points ?? 0, members: active.length, grup: league.name, code: league.invite_code },
+                params: {
+                  name: top?.display_name || league.name,
+                  points: top?.points ?? 0,
+                  members: active.length,
+                  grup: league.name,
+                  code: league.invite_code,
+                  ...(league.sponsor?.brand_name ? { sponsor: league.sponsor.brand_name } : {}),
+                  ...(league.sponsor?.accent_color ? { accent: league.sponsor.accent_color } : {}),
+                },
                 title: league.name,
                 text: tx(`${league.name} standings on Gibol`, `Klasemen ${league.name} di Gibol`),
                 url: inviteUrl,

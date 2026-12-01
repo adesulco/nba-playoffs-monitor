@@ -8440,7 +8440,15 @@
 //   pre-existing violations on first run — all migrated (Derby, BracketEdit,
 //   LeaderboardLeague, PickemHomeHero, WhatsAppShare share copy).
 // Suite: 114 tests (+9 — WIB window boundaries and the lock countdown).
-export const APP_VERSION = '0.91.1';
+// v0.92.0 — Playoff Pick'em Finalization:
+//   - Applied migrations 0024 (leaderboard views security_invoker + revoke anon)
+//     and 0025 (league_seasons + brackets.entry_phase) live on Supabase.
+//   - 60-min Playoff Lock Web Push reminders (playoff-lock-reminders.js +
+//     year-round push-scanner.yml + zero-SDK-on-mount Profile4a opt-in).
+//   - Verified Partner / Watch-Party Branded Pools (/p/:slug, sponsor banners,
+//     merch/voucher slot, Satori sponsor card badge, /ops publisher, Komandan Rewards).
+//   - Automated ESPN knockout bracket sync (UCL two-leg & NBA Bo7 series).
+export const APP_VERSION = '0.92.0';
 
 // Short ISO date. Vite replaces import.meta.env.VITE_BUILD_DATE at build
 // time if set (see vercel.json / build command); otherwise falls back to

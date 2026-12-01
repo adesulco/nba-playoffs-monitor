@@ -1,4 +1,6 @@
 import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
+import { PLAYOFF_COMPETITION_ORDER } from '../_lib/pickem/registry.js';
+import { findDuePlayoffLockReminders } from '../_lib/pickem/playoff-lock-reminders.js';
 
 /**
  * NBA close-game push scanner — runs every 2 minutes during playoff days
@@ -49,8 +51,68 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'unauthorized' });
   }
 
-  // ─── Fetch live scoreboard ──────────────────────────────────────────
-  let events;
+  // ─── 1. Playoff 60-Minute Lock Reminders (brackets + scheduled matches) ─
+  let sb = null;
+  const lockReport = { due: 0, sent: 0, skippedDupe: 0, results: [] };
+  try {
+    sb = getSupabaseAdmin();
+    const nowMs = Date.now();
+    const windowStartIso = new Date(nowMs + 5 * 60_000).toISOString();
+    const windowEndIso = new Date(nowMs + 65 * 60_000).toISOString();
+
+    const { data: upcomingFx } = await sb
+      .from('fixtures')
+      .select('id, league, stage, matchday, home_team, away_team, kickoff_at, lock_at, status')
+      .in('league', PLAYOFF_COMPETITION_ORDER)
+      .eq('status', 'scheduled')
+      .gte('lock_at', windowStartIso)
+      .lte('lock_at', windowEndIso)
+      .limit(50);
+
+    const reminders = findDuePlayoffLockReminders({
+      nowMs,
+      upcomingFixtures: upcomingFx || [],
+    });
+    lockReport.due = reminders.length;
+
+    for (const rem of reminders) {
+      const { error: logErr } = await sb.from('push_log').insert({
+        channel: rem.channel,
+        game_id: rem.game_id,
+        bucket: rem.bucket,
+        payload: {
+          kind: rem.kind,
+          competition: rem.competition,
+          lock_at: rem.lock_at,
+        },
+      });
+      if (logErr) {
+        if (logErr.code === '23505' || /duplicate key/i.test(logErr.message || '')) {
+          lockReport.skippedDupe++;
+          lockReport.results.push({ id: rem.game_id, status: 'skipped_dupe' });
+          continue;
+        }
+        lockReport.results.push({ id: rem.game_id, status: 'log_error', err: logErr.message });
+        continue;
+      }
+
+      const ok = await sendOneSignal({
+        headings: { id: rem.heading_id, en: rem.heading_en },
+        contents: { id: rem.content_id, en: rem.content_en },
+        url: rem.url,
+        filterTag: { key: 'playoff_lock', relation: '=', value: 'on' },
+        topic: 'playoff-lock',
+        ttl: 3600,
+      });
+      if (ok) lockReport.sent++;
+      lockReport.results.push({ id: rem.game_id, status: ok ? 'sent' : 'send_fail' });
+    }
+  } catch (e) {
+    lockReport.error = String(e?.message || e);
+  }
+
+  // ─── 2. Fetch live NBA scoreboard ───────────────────────────────────
+  let events = [];
   try {
     // No custom user-agent: ESPN answers 403 to 'gibol.co-cron/1' (that is why
     // the scanner was disabled on 2026-08-13); the football cron sends none.
@@ -59,7 +121,14 @@ export default async function handler(req, res) {
     const data = await r.json();
     events = data?.events || [];
   } catch (e) {
-    return res.status(502).json({ error: 'espn', detail: String(e?.message || e) });
+    return res.status(200).json({
+      espn_error: String(e?.message || e),
+      scanned: 0,
+      close: 0,
+      sent: 0,
+      skippedDupe: 0,
+      playoffLocks: lockReport,
+    });
   }
 
   // ─── Filter to in-progress games meeting close-game criteria ────────
@@ -97,15 +166,22 @@ export default async function handler(req, res) {
   // Cheap-exit: nothing matches, bail. Most cron ticks end here outside
   // of a live close-game window.
   if (candidates.length === 0) {
-    return res.status(200).json({ scanned: events.length, close: 0, sent: 0, skippedDupe: 0 });
+    return res.status(200).json({
+      scanned: events.length,
+      close: 0,
+      sent: 0,
+      skippedDupe: 0,
+      playoffLocks: lockReport,
+    });
   }
 
   // ─── Supabase dedupe ────────────────────────────────────────────────
-  let sb;
-  try {
-    sb = getSupabaseAdmin();
-  } catch (e) {
-    return res.status(500).json({ error: 'supabase_init', detail: String(e?.message || e) });
+  if (!sb) {
+    try {
+      sb = getSupabaseAdmin();
+    } catch (e) {
+      return res.status(500).json({ error: 'supabase_init', detail: String(e?.message || e) });
+    }
   }
 
   let sent = 0;
@@ -173,11 +249,12 @@ export default async function handler(req, res) {
     sent,
     skippedDupe,
     results,
+    playoffLocks: lockReport,
   });
 }
 
 // ─── OneSignal REST call ──────────────────────────────────────────────
-async function sendOneSignal({ headings, contents, url, filterTag, ttl }) {
+async function sendOneSignal({ headings, contents, url, filterTag, ttl, topic = 'nba-close' }) {
   const appId = process.env.VITE_ONESIGNAL_APP_ID || process.env.ONESIGNAL_APP_ID;
   const apiKey = process.env.ONESIGNAL_REST_API_KEY;
   if (!appId || !apiKey) return false;
@@ -200,7 +277,7 @@ async function sendOneSignal({ headings, contents, url, filterTag, ttl }) {
         filters: [
           { field: 'tag', key: filterTag.key, relation: filterTag.relation, value: filterTag.value },
         ],
-        web_push_topic: 'nba-close',
+        web_push_topic: topic,
         chrome_web_image: 'https://www.gibol.co/gibol-logo-512.png',
         chrome_web_icon: 'https://www.gibol.co/gibol-logo-512.png',
       }),

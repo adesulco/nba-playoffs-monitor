@@ -166,6 +166,10 @@ export function buildShare4a(type, params) {
   const scale = size === 'og' ? 1.5 : 2.2;
   const pad = size === 'og' ? 64 : 88;
   const headlineSize = size === 'og' ? 104 : 138;
+  const sponsorName = String(params.sponsor || '').trim().slice(0, 42);
+  const accentPill = /^#[0-9a-fA-F]{6}$/.test(String(params.accent || '').trim())
+    ? String(params.accent).trim()
+    : SCARLET;
 
   return h(
     'div',
@@ -179,13 +183,45 @@ export function buildShare4a(type, params) {
         background: INK,
         padding: pad,
         fontFamily: 'Instrument Sans',
+        borderTop: sponsorName ? `12px solid ${accentPill}` : 'none',
       },
     },
-    // Top row — logo + context label
+    // Top row — logo + optional sponsor badge + context label
     h(
       'div',
       { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
-      logoBlock(scale / 2.2),
+      h(
+        'div',
+        { style: { display: 'flex', alignItems: 'center', gap: size === 'og' ? 16 : 22 } },
+        logoBlock(scale / 2.2),
+        sponsorName
+          ? h('div', {
+              style: {
+                display: 'flex',
+                flexDirection: 'column',
+                borderLeft: `2px solid ${MUTED}`,
+                paddingLeft: size === 'og' ? 14 : 18,
+              },
+            },
+            h('div', {
+              style: {
+                display: 'flex',
+                fontSize: size === 'og' ? 14 : 18,
+                fontWeight: 700,
+                letterSpacing: 1.2,
+                color: MUTED,
+              },
+            }, 'PARTNER RESMI'),
+            h('div', {
+              style: {
+                display: 'flex',
+                fontSize: size === 'og' ? 22 : 28,
+                fontWeight: 800,
+                color: PAPER,
+              },
+            }, sponsorName))
+          : null
+      ),
       h('div', {
         style: {
           display: 'flex',

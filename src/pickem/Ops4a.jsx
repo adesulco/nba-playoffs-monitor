@@ -57,6 +57,14 @@ export default function Ops4a() {
   const [grantCode, setGrantCode] = useState('');
   const [grantProduct, setGrantProduct] = useState('season_pass');
 
+  // Partner / Watch-Party Sponsor Pool (/p/:slug) state
+  const [spCode, setSpCode] = useState('');
+  const [spSlug, setSpSlug] = useState('');
+  const [spBrand, setSpBrand] = useState('');
+  const [spTagline, setSpTagline] = useState('');
+  const [spPrize, setSpPrize] = useState('');
+  const [spAccent, setSpAccent] = useState('#D92D1C');
+
   // Seed override editor state
   const [editTeamCode, setEditTeamCode] = useState('');
   const [editTeamName, setEditTeamName] = useState('');
@@ -227,6 +235,27 @@ export default function Ops4a() {
     if (!res?.ok) { setErr(res?.error || 'Grant failed'); return; }
     setGrantCode('');
     flash(tx(`Upgraded grup ${res.grup} (${res.invite_code})!`, `Grup ${res.grup} (${res.invite_code}) resmi aktif!`));
+    loadOps();
+  };
+
+  const handleSetSponsor = async (e) => {
+    e.preventDefault();
+    if (!spCode.trim() || !spSlug.trim() || !spBrand.trim()) return;
+    setBusy(true);
+    setErr(null);
+    const res = await opsPostPlayoff({
+      adminToken,
+      sub_action: 'set-sponsor',
+      invite_code: spCode.trim(),
+      slug: spSlug.trim(),
+      brand_name: spBrand.trim(),
+      tagline: spTagline.trim(),
+      prize_summary: spPrize.trim(),
+      accent_color: spAccent.trim(),
+    });
+    setBusy(false);
+    if (!res?.ok) { setErr(res?.error || 'Failed'); return; }
+    flash(tx(`Partner grup live at /p/${res.sponsor?.slug}`, `Grup Partner aktif di /p/${res.sponsor?.slug}`));
     loadOps();
   };
 
@@ -502,6 +531,25 @@ export default function Ops4a() {
                   </button>
                 </form>
 
+                <form onSubmit={handleSetSponsor} style={S.card}>
+                  <div style={S.eyebrow}>{tx('VERIFIED PARTNER / WATCH-PARTY (/p/:slug)', 'GRUP PARTNER / NOBAR RESMI (/p/:slug)')}</div>
+                  <p style={S.hint}>
+                    {tx(
+                      'Attach a creator or brand partner banner + merch voucher slot and publish at gibol.co/p/:slug.',
+                      'Pasang banner partner/nobar + slot apresiasi merch/voucher dan publikasikan di gibol.co/p/:slug.'
+                    )}
+                  </p>
+                  <input value={spCode} onChange={(e) => setSpCode(e.target.value)} placeholder={tx('Grup invite code', 'Kode grup, mis. FgdGibol')} style={S.input} />
+                  <input value={spSlug} onChange={(e) => setSpSlug(e.target.value)} placeholder={tx('URL slug, e.g. nobar-m8-jkt', 'Slug URL, mis. nobar-m8-jkt')} style={S.input} />
+                  <input value={spBrand} onChange={(e) => setSpBrand(e.target.value)} placeholder={tx('Partner / Brand name', 'Nama Partner / Brand')} style={S.input} />
+                  <input value={spTagline} onChange={(e) => setSpTagline(e.target.value)} placeholder={tx('Short tagline (optional)', 'Tagline singkat (opsional)')} style={S.input} />
+                  <input value={spPrize} onChange={(e) => setSpPrize(e.target.value)} placeholder={tx('Merch / voucher summary (optional)', 'Info merch / voucher (opsional)')} style={S.input} />
+                  <input value={spAccent} onChange={(e) => setSpAccent(e.target.value)} placeholder="#D92D1C" style={S.input} />
+                  <button type="submit" disabled={busy || !spCode.trim() || !spSlug.trim() || !spBrand.trim()} style={S.primaryBtn}>
+                    {tx('Publish Partner Grup →', 'Publikasikan Grup Partner →')}
+                  </button>
+                </form>
+
                 {(data?.recent_grups || []).length > 0 && (
                   <div style={S.card}>
                     <div style={S.eyebrow}>{tx('RECENT GRUPS (TAP TO FILL CODE)', 'GRUP TERBARU (KETUK KODE)')}</div>
@@ -509,7 +557,7 @@ export default function Ops4a() {
                       <button
                         key={g.id}
                         type="button"
-                        onClick={() => setGrantCode(g.invite_code)}
+                        onClick={() => { setGrantCode(g.invite_code); setSpCode(g.invite_code); }}
                         style={S.grupQuickRow}
                       >
                         <span style={{ fontWeight: 700 }}>{g.name}</span>

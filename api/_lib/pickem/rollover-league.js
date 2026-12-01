@@ -184,16 +184,41 @@ export default async function handler(req, res) {
     } catch { /* 0025 optional mirror */ }
   }
 
-  // Check if commissioner has an entitlement for the new competition
-  let nextTier = league.tier === 'lifetime' ? 'lifetime' : 'free';
-  if (nextTier !== 'lifetime') {
+  // Check if commissioner has an entitlement for the new competition (or qualifies for Komandan Rewards)
+  let nextTier = league.tier === 'lifetime'
+    ? 'lifetime'
+    : league.tier === 'sponsor'
+      ? 'sponsor'
+      : 'free';
+  let komandanRewardGranted = false;
+
+  if (nextTier === 'free') {
     const { data: ent } = await admin
       .from('entitlements')
       .select('id, product')
       .eq('user_id', user.id)
       .or(`product.eq.lifetime,and(product.eq.season_pass,competition.eq.${targetComp})`)
       .limit(1);
-    if (ent && ent.length > 0) nextTier = ent[0].product === 'lifetime' ? 'lifetime' : 'season';
+    if (ent && ent.length > 0) {
+      nextTier = ent[0].product === 'lifetime' ? 'lifetime' : 'season';
+    }
+  }
+
+  // Komandan Rewards (Blueprint §5): completing a playoff with >=8 active
+  // members and rolling over earns a complimentary Playoff Pass for the next window!
+  if (nextTier === 'free' && top1 && top1.total > 0 && activeMembers.length >= 8) {
+    const { error: krErr } = await admin.from('entitlements').upsert({
+      user_id: user.id,
+      product: 'season_pass',
+      competition: targetComp,
+      provider: 'comp',
+      provider_ref: `komandan-${league.id}-${targetComp}`,
+      expires_at: null,
+    }, { onConflict: 'provider,provider_ref' });
+    if (!krErr) {
+      nextTier = 'season';
+      komandanRewardGranted = true;
+    }
   }
 
   const nextScoringConfig = {
@@ -222,6 +247,8 @@ export default async function handler(req, res) {
     mode: 'rollover',
     invite_code: league.invite_code,
     competition: targetComp,
+    tier: nextTier,
+    komandan_reward_granted: komandanRewardGranted,
     trophies: nextTrophies,
   });
 }

@@ -193,6 +193,81 @@ export default async function handler(req, res) {
     });
   }
 
+  // ── Verified Partner / Watch-Party Sponsor Pool (/p/:slug) ──────────────────
+  if (body.sub_action === 'set-sponsor') {
+    const inviteCode = String(body.invite_code || '').trim();
+    if (!inviteCode) return res.status(400).json({ error: 'invite_code required' });
+
+    const { data: league } = await admin
+      .from('leagues')
+      .select('id, name, invite_code, competition, owner_id, tier, scoring_config')
+      .eq('invite_code', inviteCode)
+      .maybeSingle();
+    if (!league) return res.status(404).json({ error: `Grup '${inviteCode}' tidak ditemukan` });
+
+    const curConfig = league.scoring_config || { template: 'standar' };
+    if (body.clear_sponsor) {
+      const nextConfig = { ...curConfig };
+      delete nextConfig.sponsor;
+      await admin
+        .from('leagues')
+        .update({ scoring_config: nextConfig, tier: 'season' })
+        .eq('id', league.id);
+      return res.status(200).json({ ok: true, cleared: true, invite_code: league.invite_code });
+    }
+
+    const rawSlug = String(body.slug || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+    const brandName = String(body.brand_name || '').trim().slice(0, 60);
+    if (!rawSlug || rawSlug.length < 3 || !brandName) {
+      return res.status(400).json({ error: 'slug (min 3 chars) and brand_name required' });
+    }
+    const accent = /^#[0-9a-fA-F]{6}$/.test(String(body.accent_color || '').trim())
+      ? String(body.accent_color).trim()
+      : '#D92D1C';
+    const sponsor = {
+      slug: rawSlug,
+      brand_name: brandName,
+      tagline: String(body.tagline || '').trim().slice(0, 120) || null,
+      prize_summary: String(body.prize_summary || '').trim().slice(0, 160) || null,
+      accent_color: accent,
+      verified: true,
+    };
+
+    const nextConfig = { ...curConfig, sponsor };
+    const { error: updErr } = await admin
+      .from('leagues')
+      .update({
+        scoring_config: nextConfig,
+        tier: 'sponsor',
+        visibility: 'public',
+      })
+      .eq('id', league.id);
+    if (updErr) return res.status(500).json({ error: updErr.message });
+
+    await admin.from('entitlements').upsert({
+      user_id: league.owner_id,
+      product: 'sponsor_pool',
+      competition: league.competition || null,
+      provider: 'comp',
+      provider_ref: `sponsor-${league.id}-${rawSlug}`,
+      expires_at: null,
+    }, { onConflict: 'provider,provider_ref' });
+
+    await admin
+      .from('league_members')
+      .update({ status: 'active' })
+      .eq('league_id', league.id)
+      .eq('status', 'pending');
+
+    return res.status(200).json({
+      ok: true,
+      grup: league.name,
+      invite_code: league.invite_code,
+      sponsor,
+      public_url: `https://www.gibol.co/p/${rawSlug}`,
+    });
+  }
+
   // ── Save Official Topology Result / Seeds + Rescore All Brackets ────────────
   if (body.sub_action === 'save-topology') {
     const competition = String(body.competition || '').trim();

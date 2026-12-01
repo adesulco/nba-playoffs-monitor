@@ -10,6 +10,12 @@ const registry = require('../../../src/pickem/competitions.json');
 export const COMPETITIONS = registry.competitions;
 export const COMPETITION_ORDER = registry.order;
 export const ACTIVE_FEED_KEYS = registry.activeFeeds;
+export const PLAYOFF_COMPETITION_ORDER = COMPETITION_ORDER.filter(
+  (k) => COMPETITIONS[k]?.tier === 'playoff'
+);
+export const PLAYOFF_COMPETITIONS = Object.fromEntries(
+  PLAYOFF_COMPETITION_ORDER.map((k) => [k, COMPETITIONS[k]])
+);
 
 export function isCompetitionKey(key) {
   return typeof key === 'string' && Object.prototype.hasOwnProperty.call(COMPETITIONS, key);

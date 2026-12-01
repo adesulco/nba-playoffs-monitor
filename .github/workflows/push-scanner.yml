@@ -23,12 +23,14 @@
 # Manual trigger: workflow_dispatch lets you test from the Actions tab
 # without waiting for the schedule (great for first-deploy verification).
 
-name: NBA close-game push scanner
+name: Playoff lock & NBA close-game push scanner
 
 on:
   schedule:
-    # NBA months only (Oct–Jun); the workflow is disabled outside them anyway.
-    - cron: '*/5 * * 1-6,10-12 *'
+    # Year-round every 10 minutes: powers 60-min Playoff Bracket/Match lock
+    # reminders (M8, ID Masters, UCL, NBA, IBL, SEA Games, Asian Cup) plus
+    # NBA close-game alerts (4,320 runs/mo × ~5s ≈ 6h/mo, well within free tier).
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 concurrency:

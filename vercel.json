@@ -144,6 +144,21 @@
       "destination": "/index.html"
     },
     {
+      "source": "/p/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|slackbot|slack-imgproxy|telegrambot|linkedinbot|discordbot|pinterest|redditbot|embedly|googlebot|bingbot|skypeuripreview|vkshare|w3c_validator).*"
+        }
+      ],
+      "destination": "/api/g/:slug?slug=:slug"
+    },
+    {
+      "source": "/p/:slug",
+      "destination": "/index.html"
+    },
+    {
       "source": "/pick/:fixtureId",
       "destination": "/index.html"
     },

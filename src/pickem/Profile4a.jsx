@@ -14,7 +14,10 @@ import { IconChevronLeft, IconCheck, IconMoon, IconSun } from './components/icon
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
+import { promptPush, setPushTag, removePushTag } from '../lib/push.js';
 import SEO from '../components/SEO.jsx';
+
+const PUSH_LOCK_STORAGE_KEY = 'gibol:push:playoff_lock';
 
 export default function Profile4a() {
   return (
@@ -43,6 +46,37 @@ function ProfileInner() {
   // PWA install (audit: promptInstall was never called anywhere).
   const [canInstall, setCanInstall] = useState(false);
   useEffect(() => onInstallAvailable(setCanInstall), []);
+
+  // Zero-SDK-on-mount 60-min Playoff Lock Push opt-in (loads OneSignal only on click)
+  const [pushOn, setPushOn] = useState(() => {
+    try { return localStorage.getItem(PUSH_LOCK_STORAGE_KEY) === 'on'; } catch { return false; }
+  });
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNote, setPushNote] = useState(null);
+
+  const togglePlayoffPush = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    setPushNote(null);
+    if (pushOn) {
+      await removePushTag('playoff_lock');
+      try { localStorage.removeItem(PUSH_LOCK_STORAGE_KEY); } catch {}
+      setPushOn(false);
+      setPushBusy(false);
+      return;
+    }
+    const perm = await promptPush();
+    if (perm === 'granted' || perm === true) {
+      await setPushTag('playoff_lock', 'on');
+      try { localStorage.setItem(PUSH_LOCK_STORAGE_KEY, 'on'); } catch {}
+      setPushOn(true);
+    } else if (perm === 'denied' || perm === false) {
+      setPushNote(tx('Push permission blocked in browser settings.', 'Izin notifikasi diblokir di pengaturan browser kamu.'));
+    } else {
+      setPushNote(tx('Notifications unavailable on this browser.', 'Notifikasi belum tersedia di browser ini.'));
+    }
+    setPushBusy(false);
+  };
 
   useEffect(() => {
     if (!authLoading && !user) navigate('/masuk?next=' + encodeURIComponent('/profil'), { replace: true });
@@ -161,6 +195,29 @@ function ProfileInner() {
               {theme4a === 'dark' ? tx('Night Edition', 'Edisi Malam') : tx('Paper Light', 'Terang Kertas')}
             </button>
           </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>
+                {tx('60-min Lock Reminder', 'Pengingat 60 Menit Kunci')}
+              </div>
+              <div style={{ font: '500 11px/1.3 var(--g4-font-ui)', color: 'var(--g4-text-muted)', marginTop: 2 }}>
+                {tx('Web push before Playoff bracket & match locks', 'Notifikasi sebelum kunci bagan & laga Playoff')}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={togglePlayoffPush}
+              disabled={pushBusy}
+              style={{
+                ...S.editPill,
+                background: pushOn ? 'var(--g4-ink-block)' : 'transparent',
+                color: pushOn ? 'var(--g4-paper)' : 'var(--g4-text)',
+              }}
+            >
+              {pushBusy ? '…' : pushOn ? tx('On', 'Aktif') : tx('Enable', 'Aktifkan')}
+            </button>
+          </div>
+          {pushNote && <div style={{ font: '600 11px/1.3 var(--g4-font-ui)', color: 'var(--g4-scarlet)' }}>{pushNote}</div>}
         </div>
 
         <button type="button" onClick={logout} style={S.logout}>{tx('Log out', 'Keluar')}</button>

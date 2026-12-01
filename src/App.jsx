@@ -266,7 +266,7 @@ function ConsentGate({ children }) {
 // `/^\/grup$/` is separate from `/^\/grup\//`: the bare Grup tab (GrupList)
 // is a 4a screen too, and without it the legacy masthead + footer wrapped
 // the new shell on that one tab (audit 2026-10-01).
-const FOUR_A_CHROME_ROUTES = [/^\/main$/, /^\/skor$/, /^\/grup$/, /^\/grup\//, /^\/pick\//, /^\/g\//, /^\/gugur\//, /^\/bagan(\/|$)/, /^\/simulasi(\/|$)/, /^\/ops$/, /^\/masuk$/, /^\/login$/, /^\/profil$/, /^\/papan$/, /^\/aturan$/, /^\/kabar$/];
+const FOUR_A_CHROME_ROUTES = [/^\/main$/, /^\/skor$/, /^\/grup$/, /^\/grup\//, /^\/pick\//, /^\/g\//, /^\/p\//, /^\/gugur\//, /^\/bagan(\/|$)/, /^\/simulasi(\/|$)/, /^\/ops$/, /^\/masuk$/, /^\/login$/, /^\/profil$/, /^\/papan$/, /^\/aturan$/, /^\/kabar$/];
 
 /**
  * Renders children (the legacy masthead) only OUTSIDE the 4a shell.
@@ -477,6 +477,7 @@ export default function App() {
             {UI.pickem && <Route path="/pickem/board" element={<Navigate to="/grup" replace />} />}
             {UI.devPrimitives && <Route path="/dev/primitives" element={<DevPrimitives />} />}
             {UI.pickem && <Route path="/g/:code" element={<InviteLanding />} />}
+            {UI.pickem && <Route path="/p/:slug" element={<InviteLanding />} />}
             {UI.pickem && <Route path="/pick/:fixtureId" element={<PickSheet />} />}
             {UI.pickem && <Route path="/grup/:code" element={<GrupHome />} />}
             {UI.pickem && UI.pickemHome && <Route path="/main" element={<MainShell />} />}

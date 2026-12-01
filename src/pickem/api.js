@@ -604,9 +604,10 @@ export async function survivorBoard({ code } = {}) {
  *   members: [{ user_id, display_name, points, exact_count, status,
  *               is_owner, is_managed }] sorted by points desc
  */
-export async function leagueDetail({ code, id } = {}) {
+export async function leagueDetail({ code, id, slug } = {}) {
   try {
-    const url = buildUrl('league-detail', code ? { code } : { id });
+    const query = slug ? { slug } : code ? { code } : { id };
+    const url = buildUrl('league-detail', query);
     const { res, data } = await cachedGet(url);
     if (!res.ok) return { ok: false, error: normalizeError(res, data) };
     return { ok: true, league: data?.league, members: data?.members || [] };

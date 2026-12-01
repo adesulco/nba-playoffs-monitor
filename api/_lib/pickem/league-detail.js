@@ -37,14 +37,33 @@ export default async function handler(req, res) {
   }
   const code = String(req.query?.code || '').trim();
   const id = String(req.query?.id || '').trim();
-  if (!code && !id) return res.status(400).json({ error: 'code or id required' });
+  const slug = String(req.query?.slug || '').trim().toLowerCase();
+  if (!code && !id && !slug) return res.status(400).json({ error: 'code, id, or slug required' });
 
   const admin = getSupabaseAdmin();
-  let q = admin
-    .from('leagues')
-    .select('id, name, invite_code, competition, late_join_policy, scoring_config, max_members, tier, owner_id, description, enabled_modes');
-  q = code ? q.eq('invite_code', code) : q.eq('id', id);
-  const { data: league } = await q.maybeSingle();
+  const selectCols = 'id, name, invite_code, competition, late_join_policy, scoring_config, max_members, tier, owner_id, description, enabled_modes';
+  let league = null;
+  if (slug) {
+    const { data: bySponsor } = await admin
+      .from('leagues')
+      .select(selectCols)
+      .filter('scoring_config->sponsor->>slug', 'eq', slug)
+      .maybeSingle();
+    league = bySponsor || null;
+    if (!league) {
+      const { data: byCode } = await admin
+        .from('leagues')
+        .select(selectCols)
+        .eq('invite_code', String(req.query?.slug || '').trim())
+        .maybeSingle();
+      league = byCode || null;
+    }
+  } else {
+    let q = admin.from('leagues').select(selectCols);
+    q = code ? q.eq('invite_code', code) : q.eq('id', id);
+    const { data } = await q.maybeSingle();
+    league = data || null;
+  }
   if (!league) return res.status(404).json({ error: 'League not found' });
 
   const official = await readOfficialTopologyState(admin, league.competition);
@@ -196,8 +215,9 @@ export default async function handler(req, res) {
   const pendingCount = rows.filter((r) => r.status === 'pending').length;
   const championConsensus = [...consensusCounts.values()].sort((a, b) => b.count - a.count);
   const trophies = Array.isArray(league.scoring_config?.trophies) ? league.scoring_config.trophies : [];
+  const sponsor = league.scoring_config?.sponsor?.slug ? league.scoring_config.sponsor : null;
 
-  let exposeCode = !!code;
+  let exposeCode = !!code || !!slug;
   const authHeader = req.headers.authorization || req.headers.Authorization;
   if (!exposeCode && authHeader) {
     const caller = await getUserFromAuthHeader(authHeader);
@@ -220,6 +240,7 @@ export default async function handler(req, res) {
       bracket_lock_at: topology?.lockAt || null,
       champion_consensus: championConsensus,
       trophies,
+      sponsor,
     },
     members: rows,
   });

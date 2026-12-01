@@ -36,11 +36,11 @@ const COMPETITION_LABELS = Object.fromEntries(
 
 export default async function handler(req) {
   const url = new URL(req.url);
-  // Vercel supplies the segment as ?code=… on the rewrite; fall back to the
-  // path so the endpoint is still testable by hand.
+  // Vercel supplies the segment as ?code=… (or ?slug=… for /p/:slug partner pools)
+  const slug = url.searchParams.get('slug') || '';
   const code = url.searchParams.get('code') || url.pathname.split('/').filter(Boolean).pop() || '';
 
-  const league = await fetchLeague(code);
+  const league = await fetchLeague({ code: slug ? '' : code, slug });
 
   // A dead or mistyped code still has to unfurl as something sane — a
   // crawler must never see a 404 card for a link a human is about to open.
@@ -48,21 +48,31 @@ export default async function handler(req) {
   const members = league?.member_count ?? 0;
   const inviter = league?.members?.[0]?.display_name || '';
   const seasonLabel = COMPETITION_LABELS[league?.competition] || '';
+  const sponsor = league?.sponsor || null;
 
-  const title = inviter
-    ? `${inviter} ngajak kamu ke ${name}`
-    : `Gabung ${name} di gibol.co`;
-  const desc = members
-    ? `${members} orang udah gabung. Pick tiga tap, gratis — semua demi gengsi.`
-    : 'Pick tiga tap, gratis — semua demi gengsi.';
+  const title = sponsor?.brand_name
+    ? `${name} × ${sponsor.brand_name} · gibol.co`
+    : inviter
+      ? `${inviter} ngajak kamu ke ${name}`
+      : `Gabung ${name} di gibol.co`;
+  const desc = sponsor?.prize_summary
+    ? `${sponsor.prize_summary} · ${members} anggota sudah gabung. Gratis di gibol.co.`
+    : members
+      ? `${members} orang udah gabung. Pick tiga tap, gratis — semua demi gengsi.`
+      : 'Pick tiga tap, gratis — semua demi gengsi.';
 
-  const pageUrl = `${ORIGIN}/g/${encodeURIComponent(code)}`;
+  const pageUrl = slug
+    ? `${ORIGIN}/p/${encodeURIComponent(slug)}`
+    : `${ORIGIN}/g/${encodeURIComponent(code)}`;
+  const effectiveCode = league?.invite_code || code;
   const ogImage =
     `${ORIGIN}/api/og-recap?type=g4-invite&size=og` +
     `&grup=${encodeURIComponent(name)}` +
     `&members=${encodeURIComponent(String(members))}` +
-    `&code=${encodeURIComponent(code)}` +
-    (seasonLabel ? `&season=${encodeURIComponent(seasonLabel)}` : '');
+    `&code=${encodeURIComponent(effectiveCode)}` +
+    (seasonLabel ? `&season=${encodeURIComponent(seasonLabel)}` : '') +
+    (sponsor?.brand_name ? `&sponsor=${encodeURIComponent(sponsor.brand_name)}` : '') +
+    (sponsor?.accent_color ? `&accent=${encodeURIComponent(sponsor.accent_color)}` : '');
 
   const html = `<!doctype html>
 <html lang="id">
@@ -104,11 +114,14 @@ export default async function handler(req) {
   });
 }
 
-async function fetchLeague(code) {
-  if (!code) return null;
+async function fetchLeague({ code, slug }) {
+  if (!code && !slug) return null;
   try {
+    const q = slug
+      ? `slug=${encodeURIComponent(slug)}`
+      : `code=${encodeURIComponent(code)}`;
     const res = await fetch(
-      `${ORIGIN}/api/pickem?_action=league-detail&code=${encodeURIComponent(code)}`,
+      `${ORIGIN}/api/pickem?_action=league-detail&${q}`,
       { headers: { accept: 'application/json' } }
     );
     if (!res.ok) return null;
