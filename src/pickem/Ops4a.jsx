@@ -264,7 +264,7 @@ export default function Ops4a() {
       <SEO title="Playoff Ops · gibol.co" description="Konsol operasi Playoff Gibol." noindex />
 
       <header style={S.header}>
-        <button type="button" onClick={() => navigate('/')} style={S.backBtn} aria-label="Back">
+        <button type="button" onClick={() => navigate('/')} style={S.backBtn} aria-label={tx('Back', 'Kembali')}>
           <IconChevronLeft size={20} />
         </button>
         <Logo4a size={11} />

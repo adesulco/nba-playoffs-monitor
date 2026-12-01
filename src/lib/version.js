@@ -8448,7 +8448,13 @@
 //   - Verified Partner / Watch-Party Branded Pools (/p/:slug, sponsor banners,
 //     merch/voucher slot, Satori sponsor card badge, /ops publisher, Komandan Rewards).
 //   - Automated ESPN knockout bracket sync (UCL two-leg & NBA Bo7 series).
-export const APP_VERSION = '0.92.0';
+// v0.92.1 — Security Advisor Hardening & QA Polish:
+//   - Applied migration 0027_security_advisor_hardening.sql (revoked anon RPC
+//     execute on is_league_member; pinned search_path = public on 4 helper
+//     functions; cleared lint 0011 & lint 0028; 25/25 rls-attack.mjs passed).
+//   - Localized Ops4a back button aria-label (`Kembali` / `Back`).
+//   - Feature-frozen for Dec 2026 internal dogfooding ahead of Jan 14 M8 Beta.
+export const APP_VERSION = '0.92.1';
 
 // Short ISO date. Vite replaces import.meta.env.VITE_BUILD_DATE at build
 // time if set (see vercel.json / build command); otherwise falls back to

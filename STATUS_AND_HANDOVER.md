@@ -1,11 +1,11 @@
 # Gibol — Playoff Pick'em v3 Status & Developer Handover
 
-**Finalized Date:** 2026-12-01  
+**Finalized Date:** 2026-12-01 *(Feature-Frozen for Dec 2026 Internal Dogfooding)*  
 **Live Production:** `https://www.gibol.co`  
-**Live Version:** `v0.92.0` (branch `main`, repo `https://github.com/adesulco/nba-playoffs-monitor.git`)  
+**Live Version:** `v0.92.1` (branch `main`, repo `https://github.com/adesulco/nba-playoffs-monitor.git`)  
 **Local Canonical Repo:** `/Users/user/Developer/4. Ventures/gibol`  
 **Local Docs Mirror:** `/Users/user/Documents/4. Ventures/Gibol/GIBOL_PLAYOFF_PICKEM_STATUS_2026-12-01.md`  
-**Supabase Project:** `egzacjfbmgbcwhtvqixc` (Postgres 17 · migrations `0024`, `0025`, `0026` **applied & verified**)  
+**Supabase Project:** `egzacjfbmgbcwhtvqixc` (Postgres 17 · migrations `0024`, `0025`, `0026`, `0027` **applied & verified**)  
 **Vercel Project:** `nba-playoffs-monitor` (Hobby plan · **8/12 Node functions**, edge functions exempt)
 
 ---
@@ -61,6 +61,7 @@ DEV_API_PROXY=https://www.gibol.co npm run dev
   - `0024_leaderboard_views_close`: Closed anon/authenticated access to `leaderboard_competition`, `leaderboard_league`, and `leaderboard_matchday` (`security_invoker = on`). Verified **25/25** via `scripts/rls-attack.mjs`.
   - `0025_playoff_topologies`: Created `public.league_seasons` (with member-read RLS) and `brackets.entry_phase` / `brackets.phase_multiplier`.
   - `0026_playoff_topology_state`: Created normalized service-role table `public.playoff_topology_state` (`competition`, `season`, `state jsonb`, `updated_at`) replacing the legacy `ce_league_state` reference. Verified **87/87** via `scripts/check-api-columns.mjs`.
+  - `0027_security_advisor_hardening` (`v0.92.1`): Revoked `anon`/`public` execute on `public.is_league_member(uuid, uuid)` (`lint 0028` cleared) and pinned `search_path = public` on 4 helper functions (`lint 0011` cleared). Verified **25/25** via `scripts/rls-attack.mjs` and live browser QA **5/5** across `/`, `/simulasi/M8-KO-2027`, `/bagan/M8-KO-2027`, `/ops`, and `/p/demo-nobar`.
 - **60-Minute Playoff Lock Web Push Reminders:**
   - `api/_lib/pickem/playoff-lock-reminders.js` (+ unit tests) integrated into `/api/cron/nba-close-game-scan` (0 extra Vercel functions).
   - `.github/workflows/push-scanner.yml` upgraded to run year-round every 10 minutes across all 12 months.
@@ -84,18 +85,27 @@ DEV_API_PROXY=https://www.gibol.co npm run dev
 | **4a Shared Components** | `src/pickem/components/TopologyTree4a.jsx`, `src/pickem/components/TabBar4a.jsx`, `src/pickem/components/SideRail4a.jsx`, `src/pickem/components/UpgradeSheet4a.jsx`, `src/pickem/components/primitives4a.jsx` |
 | **Client Seam & Guest Claim** | `src/pickem/api.js`, `src/pickem/guestStore.js`, `src/pickem/claim.js`, `src/pickem/pricing.js`, `src/lib/AppContext.jsx`, `src/pages/AuthCallback.jsx` |
 | **Server API (`8/12` Node)** | `api/pickem.js` → `api/_lib/pickem/{league-detail,get-bracket,upsert-bracket,peer-bracket,rollover-league,ops-playoff,topology-state,league-config,playoff-lock-reminders,espn-bracket-sync}.js`; `api/billing.js`; `api/cron/nba-close-game-scan.js`; `api/g/[code].js`; `api/_lib/og/share4a.js` |
-| **Database Migrations** | `0024_leaderboard_views_close.sql`, `0025_playoff_topologies.sql`, `0026_playoff_topology_state.sql` *(all applied & verified live)* |
+| **Database Migrations** | `0024_leaderboard_views_close.sql`, `0025_playoff_topologies.sql`, `0026_playoff_topology_state.sql`, `0027_security_advisor_hardening.sql` *(all applied & verified live)* |
 
 ---
 
 ## 4. Remaining External Dashboard Credentials (Owner-Only, Zero Code Left)
 
-All engineering, database schema, RLS hardening, and automation items are **100% complete and live**. Only external third-party account credentials remain for the owner to paste into dashboards before public launch:
+All engineering, database schema, RLS hardening, live browser QA, and automation items are **100% complete and feature-frozen for Dec 2026 internal dogfooding**. Only external dashboard settings remain for the owner before Dec dogfooding / Feb paid rollout:
 
-1. **Google OAuth (Supabase → Auth → Providers → Google):** Paste Google Cloud Client ID & Secret (callback `https://egzacjfbmgbcwhtvqixc.supabase.co/auth/v1/callback`) to activate `"Lanjutkan dengan Google"` on `/masuk`.
-2. **Resend Custom SMTP (`masuk@gibol.co`):** Bind `smtp.resend.com:465` in Supabase Auth SMTP (brand-only sender `Gibol <masuk@gibol.co>`) to raise magic-link cap from 2/hr to 100/hr.
-3. **Optional Beta WhatsApp Order Link (Vercel Env):** Set `VITE_ORDER_URL` to a `https://wa.me/62...` business link for instant manual QRIS pass orders during Jan M8 Beta.
-4. **Before Feb 16, 2027 (`UCL-KO-2026-27` Paid Launch):** Add `MIDTRANS_SERVER_KEY` (+ `MIDTRANS_ENV=production`) and `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` in Vercel env vars; point webhooks to `https://www.gibol.co/api/billing/webhook`.
+1. **Google OAuth (Supabase → Auth → Providers → Google):**
+   - Create OAuth 2.0 Web Client in Google Cloud Console with Authorized Redirect URI `https://egzacjfbmgbcwhtvqixc.supabase.co/auth/v1/callback`.
+   - Paste Client ID & Secret into Supabase → Auth → Providers → Google; confirm `https://www.gibol.co/masuk` and `https://www.gibol.co/auth/callback` are in Redirect URLs.
+2. **Resend Custom SMTP (`Gibol <masuk@gibol.co>`):**
+   - Verify `gibol.co` DNS in Resend (`resend._domainkey` TXT + `send` MX/TXT in GoDaddy).
+   - In Supabase → Auth → SMTP Settings: enable Custom SMTP (`smtp.resend.com`, port `465`, user `resend`, password = Resend API key, sender email `masuk@gibol.co`, sender name `Gibol`).
+   - In Supabase → Auth → Rate Limits: raise email send cap from `2/hr` to `100/hr`.
+3. **Supabase Auth Attack Protection (1-Click):**
+   - Enable **Leaked Password Protection** (`HaveIBeenPwned` check) in Supabase → Auth → Attack Protection to clear the final Auth advisor warning.
+4. **Jan M8 Beta Upgrades (Locked Decision Q3):**
+   - Using built-in **Manual QRIS Code Copy** + `/ops` 1-tap pass grant for Jan 14 M8 Beta (optionally set `VITE_ORDER_URL` to a `https://wa.me/62...` business link in Vercel env if desired).
+5. **Before Feb 16, 2027 (`UCL-KO-2026-27` Paid Launch):**
+   - Add `MIDTRANS_SERVER_KEY` (+ `MIDTRANS_ENV=production`) and `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` in Vercel env vars; point webhooks to `https://www.gibol.co/api/billing/webhook`.
 
 ---
 
