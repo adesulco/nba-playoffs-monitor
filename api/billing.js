@@ -1,19 +1,28 @@
 /**
- * /api/billing — Dual-Mode Checkout: Midtrans Snap QRIS (IDR) + Stripe Checkout
- * (USD Diaspora) + Graceful Manual QRIS Fallback (v0.91.0, Decision P7a).
+ * /api/billing — Regional Multi-Currency Checkout:
+ *   - Midtrans Snap QRIS (`IDR` Domestic)
+ *   - Stripe Checkout (`SGD` Singapore · `AUD` Australia · `USD` Global Diaspora)
+ *   - Graceful Manual Receipt Fallback (v0.91.0 Decision P7a + Wave 0 Regional Currencies)
  *
  * Stays a single Node function (zero extra Vercel function slots, zero npm deps):
- *   GET  ?_action=config        → { ok, midtrans, stripe, manual: true }
- *   POST ?_action=create-order  → { product, competition?, league_code?, channel?: 'qris'|'stripe' }
- *     - When MIDTRANS_SERVER_KEY is set & channel='qris'   → Midtrans Snap redirect_url
- *     - When STRIPE_SECRET_KEY is set   & channel='stripe' → Stripe Checkout Session url
- *     - Otherwise (e.g. Jan M8 Beta)                       → { ok: true, manual: true, order_id }
+ *   GET  ?_action=config        → { ok, midtrans, stripe, manual: true, currencies }
+ *   POST ?_action=create-order  → { product, competition?, league_code?, channel?: 'qris'|'stripe', currency?: 'IDR'|'SGD'|'AUD'|'USD' }
+ *     - When MIDTRANS_SERVER_KEY is set & channel='qris' (IDR) → Midtrans Snap redirect_url
+ *     - When STRIPE_SECRET_KEY is set   & channel='stripe'     → Stripe Checkout Session url (sgd / aud / usd)
+ *     - Otherwise (e.g. Jan M8 Beta)                           → { ok: true, manual: true, order_id, currency, amount }
  *   POST ?_action=webhook       → Midtrans SHA-512 OR Stripe HMAC-SHA256 notification
  *   GET  ?_action=status        → Check entitlement by order_id
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getSupabaseAdmin, getUserFromAuthHeader } from './_lib/supabaseAdmin.js';
-import { PRICING } from '../src/pickem/pricing.js';
+import {
+  PRICING,
+  SUPPORTED_CURRENCIES,
+  normalizeCurrency,
+  getTierAmount,
+  getStripeUnitAmount,
+  formatPrice,
+} from '../src/pickem/pricing.js';
 
 const MIDTRANS_KEY = process.env.MIDTRANS_SERVER_KEY || '';
 const IS_PRODUCTION = process.env.MIDTRANS_ENV === 'production';
@@ -31,6 +40,26 @@ const PRODUCTS = {
   gibol_plus: PRICING.plus,
 };
 
+/**
+ * Pure resolver for currency & payment channel from request body.
+ * Exported for unit testing without network/Supabase mocks.
+ */
+export function resolveCheckoutCurrency(body = {}) {
+  const rawCurr = body?.currency ? String(body.currency).trim().toUpperCase() : '';
+  const hasExplicitCurrency = SUPPORTED_CURRENCIES.includes(rawCurr);
+  if (hasExplicitCurrency) {
+    if (rawCurr === 'IDR' && body?.channel !== 'stripe') {
+      return { currency: 'IDR', channel: 'qris', stripeCurrency: null };
+    }
+    const stripeCurr = rawCurr === 'IDR' ? 'USD' : rawCurr;
+    return { currency: stripeCurr, channel: 'stripe', stripeCurrency: stripeCurr.toLowerCase() };
+  }
+  if (body?.channel === 'stripe') {
+    return { currency: 'USD', channel: 'stripe', stripeCurrency: 'usd' };
+  }
+  return { currency: 'IDR', channel: 'qris', stripeCurrency: null };
+}
+
 export default async function handler(req, res) {
   const action = String(req.query?._action || '').trim().toLowerCase();
   switch (action) {
@@ -40,6 +69,7 @@ export default async function handler(req, res) {
         midtrans: !!MIDTRANS_KEY,
         stripe: !!STRIPE_KEY,
         manual: true,
+        currencies: SUPPORTED_CURRENCIES,
         order_url: PRICING.orderUrl || null,
       });
     case 'create-order':
@@ -111,13 +141,14 @@ async function createOrder(req, res) {
   if (spec.product === 'season_pass' && !competition) {
     return res.status(400).json({ error: 'competition required for a season pass' });
   }
-  const channel = body.channel === 'stripe' ? 'stripe' : 'qris';
+  const { currency, channel, stripeCurrency } = resolveCheckoutCurrency(body);
   const leagueCode = String(body.league_code || '').trim();
   const order_id = makeOrderId(spec.product, competition);
   const returnPath = leagueCode ? `/grup/${encodeURIComponent(leagueCode)}?upgraded=1` : `/profil?order=${order_id}`;
 
-  // ── Path A: Stripe USD Checkout (International / Diaspora) ─────────────────
+  // ── Path A: Stripe Regional Checkout (SGD / AUD / USD) ─────────────────────
   if (channel === 'stripe' && STRIPE_KEY) {
+    const unitAmount = getStripeUnitAmount(spec, currency);
     const form = new URLSearchParams();
     form.set('mode', 'payment');
     form.set('client_reference_id', order_id);
@@ -125,13 +156,14 @@ async function createOrder(req, res) {
     form.set('cancel_url', `${SITE}${leagueCode ? `/grup/${encodeURIComponent(leagueCode)}` : '/'}`);
     if (user.email) form.set('customer_email', user.email);
     form.set('line_items[0][quantity]', '1');
-    form.set('line_items[0][price_data][currency]', 'usd');
-    form.set('line_items[0][price_data][unit_amount]', String((spec.usdAmount || 19) * 100));
+    form.set('line_items[0][price_data][currency]', stripeCurrency || 'usd');
+    form.set('line_items[0][price_data][unit_amount]', String(unitAmount));
     form.set('line_items[0][price_data][product_data][name]', `Gibol ${spec.label.en}`);
     form.set('metadata[order_id]', order_id);
     form.set('metadata[user_id]', user.id);
     form.set('metadata[product]', spec.product);
     form.set('metadata[competition]', competition || '');
+    form.set('metadata[currency]', normalizeCurrency(currency, 'USD'));
 
     const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
@@ -145,7 +177,13 @@ async function createOrder(req, res) {
     if (!r.ok || !data?.url) {
       return res.status(502).json({ error: 'stripe', detail: data?.error?.message || r.status });
     }
-    return res.status(200).json({ ok: true, provider: 'stripe', order_id, redirect_url: data.url });
+    return res.status(200).json({
+      ok: true,
+      provider: 'stripe',
+      currency,
+      order_id,
+      redirect_url: data.url,
+    });
   }
 
   // ── Path B: Midtrans Snap QRIS (IDR Domestic) ──────────────────────────────
@@ -171,15 +209,26 @@ async function createOrder(req, res) {
     if (!r.ok) {
       return res.status(502).json({ error: 'midtrans', detail: data?.error_messages || data?.status_message || r.status });
     }
-    return res.status(200).json({ ok: true, provider: 'midtrans', order_id, token: data.token, redirect_url: data.redirect_url });
+    return res.status(200).json({
+      ok: true,
+      provider: 'midtrans',
+      currency: 'IDR',
+      order_id,
+      token: data.token,
+      redirect_url: data.redirect_url,
+    });
   }
 
-  // ── Path C: Graceful Manual QRIS Stopgap (Jan M8 Beta before gateway KYB) ──
+  // ── Path C: Graceful Manual Stopgap (Jan M8 Beta before gateway KYB) ───────
+  const regionalAmount = getTierAmount(spec, currency);
   return res.status(200).json({
     ok: true,
     provider: 'manual',
     manual: true,
     order_id,
+    currency,
+    amount: regionalAmount,
+    formatted_amount: formatPrice(regionalAmount, currency),
     amount_idr: spec.amount,
     amount_usd: spec.usdAmount,
     order_url: PRICING.orderUrl || null,

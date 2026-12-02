@@ -26,6 +26,7 @@ const SCORING_KEYS = {
   jagoan_penalty: fraction,
   stack_cap: nonNegNum,
   trophies: (v) => Array.isArray(v) && v.length <= 50,
+  bracket_scoring_mode: (v) => ['forgiving_round', 'strict_slot'].includes(v),
 };
 
 const KO_KEYS = new Set(['r32', 'r16', 'qf', 'sf', 'final']);

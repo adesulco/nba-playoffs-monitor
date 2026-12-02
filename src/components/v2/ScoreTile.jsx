@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { formatMatchTime } from '../../lib/timezone.js';
 
 /**
  * <ScoreTile> — the canonical score component per Brand Guideline §09.
@@ -145,17 +146,8 @@ function fmtRefreshWib(when) {
   if (!when) return null;
   const d = when instanceof Date ? when : new Date(when);
   if (Number.isNaN(d.getTime())) return null;
-  try {
-    const t = new Intl.DateTimeFormat('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Jakarta',
-      hour12: false,
-    }).format(d);
-    return `REFRESHED ${t} WIB`;
-  } catch {
-    return null;
-  }
+  const stamp = formatMatchTime(d, 'id');
+  return stamp ? `REFRESHED ${stamp}` : null;
 }
 
 export default function ScoreTile({

@@ -2,6 +2,19 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { createTranslator } from './i18n.js';
 import { trackEvent } from './analytics.js';
 import { brandVariant } from './flags.js';
+import {
+  TZ_CYCLE_ORDER,
+  getSavedTzPref,
+  saveTzPref,
+  getUserTimeZone,
+  resolveTzLabel,
+} from './timezone.js';
+import {
+  getSavedCurrency,
+  saveCurrency,
+  normalizeCurrency,
+  resolveDefaultCurrency,
+} from '../pickem/pricing.js';
 
 const THEME_STORAGE_KEY = 'gibol:theme';
 // v0.90.0 (Decision D6) — key versioned :v2 for the Bahasa Indonesia default
@@ -37,7 +50,6 @@ export function AppProvider({ children }) {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
       if (saved === 'light' || saved === 'dark' || saved === 'auto') return saved;
-      // Legacy: no saved value → honor OS, same as before.
       if (window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'light';
     } catch {}
     return 'dark';
@@ -50,12 +62,6 @@ export function AppProvider({ children }) {
     try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch {}
   }, [theme, effectiveTheme]);
 
-  // v0.63.0 — Paper-grey design port. Resolve final brand value:
-  //   1. localStorage 'gibol:brand' = explicit user opt-in/out
-  //   2. URL ?brand=paper OR ?brand=default = override per session
-  //   3. VITE_FLAG_BRAND env var = global default per deploy (1 = paper)
-  // Writes [data-brand="paper"] to <html>; CSS in index.css selects on
-  // that. Supersedes the cream brand (retired v0.63.0).
   const [brand, setBrandState] = useState(() => {
     try {
       const url = new URL(window.location.href);
@@ -83,7 +89,6 @@ export function AppProvider({ children }) {
     }
   };
 
-  // When theme is 'auto', live-update as the OS flips.
   useEffect(() => {
     if (theme !== 'auto') return;
     const mq = window.matchMedia?.('(prefers-color-scheme: light)');
@@ -108,10 +113,10 @@ export function AppProvider({ children }) {
       if (saved === 'en' || saved === 'id') return saved;
       if (saved === 'bi') return 'id';
       // Decision D6 — Bahasa Indonesia ('id') is the primary default. Switch
-      // automatically to 'en' only when the visitor is clearly outside
-      // Indonesian timezones AND running a non-ID/MS browser locale.
+      // automatically to 'en' when the visitor is outside Indonesian timezones
+      // (e.g. Singapore SGT, Australia AEST/AEDT) AND running a non-ID/MS locale.
       const tz = Intl.DateTimeFormat?.().resolvedOptions?.().timeZone || '';
-      const isIndoTz = /^Asia\/(Jakarta|Makassar|Jayapura|Pontianak)$/i.test(tz);
+      const isIndoTz = /^Asia\/(Jakarta|Makassar|Ujung_Pandang|Jayapura|Pontianak)$/i.test(tz);
       const navLang = String(navigator?.language || '').toLowerCase();
       if (navLang && !navLang.startsWith('id') && !navLang.startsWith('ms') && tz && !isIndoTz) {
         return 'en';
@@ -122,15 +127,81 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch {}
-    // F18 — sync <html lang> globally so screen readers + translators pick the
-    // right mode. Helmet also sets this per-route via SEO.jsx; this line makes
-    // sure the attribute is correct on first paint even before Helmet hydrates.
     document.documentElement.setAttribute('lang', lang);
   }, [lang]);
 
-  // v2 accent — optional per-user hex override for the --accent CSS var.
-  // TeamPicker bridges into this so "Set as accent" on a team page tints the
-  // hero gradient + pinned cards globally. null = fall back to --amber default.
+  // Wave 0 — Regional Timezone (`WIB`/`WITA`/`WIT`, `SGT`, `AEST`/`AEDT`)
+  const [tzPref, setTzPrefState] = useState(() => {
+    try {
+      const url = new URL(window.location.href);
+      const qp = url.searchParams.get('tz');
+      if (qp) return saveTzPref(qp);
+    } catch {}
+    return getSavedTzPref();
+  });
+
+  const effectiveTimeZone = useMemo(() => getUserTimeZone(tzPref), [tzPref]);
+  const tzLabel = useMemo(() => resolveTzLabel(effectiveTimeZone), [effectiveTimeZone]);
+
+  // Wave 0 — Regional Currency (`IDR` / `SGD` / `AUD` / `USD`).
+  // Tracks whether the user explicitly pinned a currency; otherwise follows
+  // the resolved regional timezone automatically (`WIB/WITA/WIT → IDR`,
+  // `SGT → SGD`, `AEST/AEDT → AUD`).
+  const [currencyPinned, setCurrencyPinned] = useState(() => getSavedCurrency() !== null);
+  const [currencyState, setCurrencyState] = useState(() => {
+    try {
+      const url = new URL(window.location.href);
+      const qp = url.searchParams.get('currency');
+      if (qp) {
+        const saved = saveCurrency(qp);
+        if (saved) return saved;
+      }
+    } catch {}
+    return getSavedCurrency() || resolveDefaultCurrency({
+      timeZone: getUserTimeZone(getSavedTzPref()),
+      locale: typeof navigator !== 'undefined' ? navigator.language : '',
+    });
+  });
+
+  useEffect(() => {
+    if (currencyPinned) return;
+    const derived = resolveDefaultCurrency({
+      timeZone: effectiveTimeZone,
+      locale: typeof navigator !== 'undefined' ? navigator.language : '',
+    });
+    setCurrencyState(derived);
+  }, [effectiveTimeZone, currencyPinned]);
+
+  const setTzPref = (next) => {
+    const cleaned = saveTzPref(next);
+    setTzPrefState(cleaned);
+    trackEvent?.('timezone_set', { tz: cleaned });
+  };
+
+  const cycleTzPref = () => {
+    const idx = TZ_CYCLE_ORDER.indexOf(tzPref);
+    const next = TZ_CYCLE_ORDER[(idx + 1) % TZ_CYCLE_ORDER.length];
+    setTzPref(next);
+  };
+
+  const setCurrency = (next) => {
+    if (!next || next === 'auto') {
+      saveCurrency('auto');
+      setCurrencyPinned(false);
+      const derived = resolveDefaultCurrency({
+        timeZone: effectiveTimeZone,
+        locale: typeof navigator !== 'undefined' ? navigator.language : '',
+      });
+      setCurrencyState(derived);
+      return;
+    }
+    const norm = normalizeCurrency(next);
+    saveCurrency(norm);
+    setCurrencyPinned(true);
+    setCurrencyState(norm);
+    trackEvent?.('currency_set', { currency: norm });
+  };
+
   const [accent, setAccentState] = useState(() => {
     try {
       const saved = localStorage.getItem(ACCENT_STORAGE_KEY);
@@ -152,8 +223,6 @@ export function AppProvider({ children }) {
 
   const t = useMemo(() => createTranslator(lang), [lang]);
 
-  // v0.6.4 — EPL favorite club. Persists the clubs.js slug (e.g.
-  // 'arsenal'). Consumers resolve slug → metadata via CLUBS_BY_SLUG.
   const [selectedEPLClub, setSelectedEPLClub] = useState(() => {
     try {
       const saved = localStorage.getItem(EPL_CLUB_KEY);
@@ -173,8 +242,6 @@ export function AppProvider({ children }) {
     } catch {}
   }, [selectedEPLClub]);
 
-  // v0.6.7 — Tennis favorite player. Persists the slug from
-  // TENNIS_STARS_BY_SLUG (ESPN-aligned) or INDONESIAN_PLAYERS_BY_SLUG.
   const [selectedTennisPlayer, setSelectedTennisPlayer] = useState(() => {
     try {
       const saved = localStorage.getItem(TENNIS_PLAYER_KEY);
@@ -194,9 +261,6 @@ export function AppProvider({ children }) {
     } catch {}
   }, [selectedTennisPlayer]);
 
-  // v0.2.5 — F1 constructor pick (parallel to NBA TeamPicker). Persists
-  // across reloads via localStorage. Stored as the team `id` (e.g. 'mclaren')
-  // not the slug; UI resolves id → meta via TEAMS_BY_ID.
   const [selectedConstructor, setSelectedConstructor] = useState(() => {
     try {
       const saved = localStorage.getItem(F1_CONSTRUCTOR_KEY);
@@ -217,13 +281,9 @@ export function AppProvider({ children }) {
   }, [selectedConstructor]);
 
   const value = {
-    // theme = user preference ('auto' | 'dark' | 'light')
-    // effectiveTheme = resolved value actually applied ('dark' | 'light')
     theme,
     effectiveTheme,
     toggleTheme: () => setTheme((x) => {
-      // Legacy two-way toggle: swap current effective to the opposite concrete value.
-      // v2 top-bar popover will call setTheme('auto' | 'dark' | 'light') directly.
       const next = effectiveTheme === 'dark' ? 'light' : 'dark';
       trackEvent('theme_toggle', { to: next });
       return next;
@@ -240,9 +300,14 @@ export function AppProvider({ children }) {
       return next;
     }),
     t,
-    // v2: accent color override for --accent CSS var. Pass a #RRGGBB hex or
-    // null to clear. Components that want to bridge into it (e.g. TeamPicker)
-    // call setAccent from useApp().
+    tzPref,
+    effectiveTimeZone,
+    tzLabel,
+    setTzPref,
+    cycleTzPref,
+    currency: currencyState,
+    currencyPinned,
+    setCurrency,
     accent,
     setAccent: (hex) => {
       if (hex !== null && !/^#[0-9A-Fa-f]{6}$/.test(hex)) return;
@@ -264,10 +329,6 @@ export function AppProvider({ children }) {
       trackEvent('tennis_player_select', { to: slug || 'clear' });
       setSelectedTennisPlayer(slug);
     },
-    // v0.63.0 — Paper-grey design port. 'paper' applies the
-    // [data-brand="paper"] attribute on <html>, swapping the chrome
-    // to the cool paper stack with pulse-green accents.
-    // 'default' = the existing dark navy chrome (active until P6 flip).
     brand,
     setBrand,
   };

@@ -70,7 +70,11 @@ export async function rescoreCompetitionBrackets(admin, competition, official) {
     const slots = slotsByBracket.get(br.id) || [];
     const phase = phaseFromSeason(br.season);
     const decoded = decodeSlotsToTopology(topology, slots);
-    const scored = scoreTopologyPicks(topology, decoded, official, phase);
+    // Global bracket cache defaults to forgiving_round (Playoff Pick'Ems parity);
+    // per-grup strict_slot vs forgiving_round is also evaluated live in league-detail.js.
+    const scored = scoreTopologyPicks(topology, decoded, official, phase, {
+      mode: 'forgiving_round',
+    });
 
     // Map perNode points back to (slotType, slotIndex)
     const ptsBySlot = new Map();

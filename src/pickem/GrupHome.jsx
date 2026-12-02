@@ -485,6 +485,61 @@ function GrupHomeInner() {
           </div>
         )}
 
+        {/* Wave 2 + Wave 3: Superbru-style Topi Pekan (Yellow Cap Weekly Round Winner) + 1-Tap Share */}
+        {league.latest_round_cap && Array.isArray(league.latest_round_cap.winner_names) && league.latest_round_cap.winner_names.length > 0 && (
+          <div
+            style={{
+              ...S.consensusCard,
+              borderColor: '#C58B00',
+              background: 'var(--g4-star-bg)',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div style={{ ...S.nextEyebrow, color: '#9A6700' }}>
+                🧢 {tx(`ROUND ${league.latest_round_cap.matchday} WINNER · YELLOW CAP`, `TOPI PEKAN ${league.latest_round_cap.matchday} · JUARA PEKAN`)}
+              </div>
+              <div style={{ font: '700 13px/1.35 var(--g4-font-ui)', color: 'var(--g4-text)', marginTop: 3 }}>
+                {league.latest_round_cap.winner_names.join(', ')} · {league.latest_round_cap.points} {tx('pts', 'poin')}
+              </div>
+            </div>
+            <button
+              type="button"
+              style={{ ...S.copyPill, background: '#B87E00', color: '#fff' }}
+              onClick={() => {
+                const capWinners = league.latest_round_cap.winner_names.join(' & ');
+                const firstWinnerId = league.latest_round_cap.winner_ids?.[0];
+                const winnerMember = firstWinnerId ? active.find((m) => m.user_id === firstWinnerId) : null;
+                const capCount = winnerMember?.round_caps || 1;
+                shareCard({
+                  type: 'juara',
+                  params: {
+                    context: tx(`ROUND ${league.latest_round_cap.matchday} YELLOW CAP`, `TOPI PEKAN ${league.latest_round_cap.matchday}`),
+                    name: capCount > 1 ? `${capWinners} (Topi x${capCount})` : capWinners,
+                    points: league.latest_round_cap.points,
+                    members: active.length,
+                    grup: league.name,
+                    code: league.invite_code,
+                    ...(league.sponsor?.brand_name ? { sponsor: league.sponsor.brand_name } : {}),
+                    ...(league.sponsor?.accent_color ? { accent: league.sponsor.accent_color } : {}),
+                  },
+                  title: `${league.name} — Topi Pekan ${league.latest_round_cap.matchday}`,
+                  text: tx(
+                    `Round ${league.latest_round_cap.matchday} Yellow Cap in ${league.name}: ${capWinners} (${league.latest_round_cap.points} pts)!`,
+                    `Peraih Topi Pekan ${league.latest_round_cap.matchday} di grup ${league.name}: ${capWinners} (${league.latest_round_cap.points} poin)!`
+                  ),
+                  url: inviteUrl,
+                });
+              }}
+            >
+              {tx('Share cap', 'Bagikan Topi')}
+            </button>
+          </div>
+        )}
+
         {/* Klasemen Header + Unified Total / Bagan / Laga Filter Pills */}
         <div style={S.sectionRule}>
           <span style={S.sectionTitle}>{tx('Standings', 'Klasemen')}</span>
@@ -532,10 +587,13 @@ function GrupHomeInner() {
                   : boardTab === 'match'
                     ? (m.match_points ?? 0)
                     : m.points;
+              const capSuffix = (m.round_caps ?? 0) > 0
+                ? ` · 🧢${m.round_caps > 1 ? `×${m.round_caps}` : ''}`
+                : '';
               const nameWithChamp =
-                league.can_reveal_brackets && m.champion_pick
+                (league.can_reveal_brackets && m.champion_pick
                   ? `${m.display_name} · ★${m.champion_pick.code}`
-                  : m.display_name;
+                  : m.display_name) + capSuffix;
               return (
                 <LeaderboardRow
                   key={m.user_id}

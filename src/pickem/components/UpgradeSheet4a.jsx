@@ -1,17 +1,27 @@
 /**
- * UpgradeSheet4a — Dual-Mode Playoff Pass & Lifetime Checkout
- * (v0.91.0, Decision P7a).
+ * UpgradeSheet4a — Regional Multi-Currency Playoff Pass & Lifetime Checkout
+ * (v0.91.0 Decision P7a + Wave 0 ID/SG/AU/Global Currencies).
  *
- *   - Supports both Domestic IDR (`QRIS / Midtrans Snap`) and International
- *     USD (`Stripe Checkout` $19 / $49 for diaspora grups).
- *   - When gateway env keys are live in Vercel, 1 tap opens Snap / Stripe.
+ *   - Supports Domestic `IDR` (`QRIS / Midtrans Snap`), Singapore `SGD`,
+ *     Australia `AUD`, and Global Diaspora `USD` (`Stripe Checkout`).
+ *   - Defaults automatically to the user's active regional currency (`IDR` for
+ *     `WIB/WITA/WIT`, `SGD` for `SGT`, `AUD` for `AEST/AEDT`, `USD` otherwise)
+ *     and lets commissioners switch currency in 1 tap.
  *   - During Jan M8 Beta (before gateway KYB env keys are set), falls back
- *     gracefully to an instant Manual QRIS / WhatsApp confirmation receipt
- *     carrying `order_id` + `grupCode` (approved in 1 tap from `/ops`).
+ *     gracefully to an instant Manual confirmation receipt carrying `order_id`
+ *     + `grupCode` + formatted nominal (approved in 1 tap from `/ops`).
  */
-import { useEffect, useState } from 'react';
-import { PRICING, formatRupiah, formatUsd } from '../pricing.js';
+import { useContext, useEffect, useState } from 'react';
+import {
+  PRICING,
+  SUPPORTED_CURRENCIES,
+  CURRENCY_META,
+  normalizeCurrency,
+  resolveUserCurrency,
+  formatTierPrice,
+} from '../pricing.js';
 import { createBillingOrder } from '../api.js';
+import { AppContext } from '../../lib/AppContext.jsx';
 import { evUpgradeView, evUpgradeStart } from '../../lib/pickemEvents.js';
 import { IconCheck, IconCopy } from './icons4a.jsx';
 
@@ -24,9 +34,18 @@ export default function UpgradeSheet4a({
   lang = 'id',
   trigger = 'cap',
 }) {
+  const appCtx = useContext(AppContext);
   const tx = (en, id) => (lang === 'id' ? id : en);
   const [selected, setSelected] = useState('season_pass');
-  const [channel, setChannel] = useState('qris'); // 'qris' | 'stripe'
+  const [localCurrency, setLocalCurrency] = useState(() => resolveUserCurrency());
+  const activeCurrency = normalizeCurrency(appCtx?.currency || localCurrency);
+
+  const selectCurrency = (nextCurr) => {
+    const norm = normalizeCurrency(nextCurr);
+    setLocalCurrency(norm);
+    appCtx?.setCurrency?.(norm);
+  };
+
   const [busy, setBusy] = useState(false);
   const [manualReceipt, setManualReceipt] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -44,6 +63,9 @@ export default function UpgradeSheet4a({
 
   const tiers = [PRICING.season, PRICING.lifetime];
   const chosenSpec = selected === 'lifetime' ? PRICING.lifetime : PRICING.season;
+  const meta = CURRENCY_META[activeCurrency] || CURRENCY_META.IDR;
+  const channel = meta.channel;
+  const chosenPriceLabel = formatTierPrice(chosenSpec, activeCurrency);
 
   const handleCheckout = async () => {
     if (busy) return;
@@ -55,6 +77,7 @@ export default function UpgradeSheet4a({
       competition: selected === 'lifetime' ? null : (competition || 'M8-KO-2027'),
       league_code: grupCode,
       channel,
+      currency: activeCurrency,
     });
     setBusy(false);
 
@@ -72,7 +95,7 @@ export default function UpgradeSheet4a({
   };
 
   const summaryText = manualReceipt
-    ? `Upgrade Gibol ${chosenSpec.label.id} · Grup: ${grupName || '-'} (Kode: ${grupCode || '-'}) · Order: ${manualReceipt.order_id} · Nominal: ${channel === 'stripe' ? formatUsd(chosenSpec.usdAmount) : formatRupiah(chosenSpec.amount)}`
+    ? `Upgrade Gibol ${chosenSpec.label.id} · Grup: ${grupName || '-'} (Kode: ${grupCode || '-'}) · Order: ${manualReceipt.order_id} · Nominal: ${manualReceipt.formatted_amount || chosenPriceLabel}`
     : '';
 
   const copyReceipt = async () => {
@@ -88,21 +111,21 @@ export default function UpgradeSheet4a({
       <div style={S.sheet} onClick={(e) => e.stopPropagation()}>
         <div style={S.topRow}>
           <span style={S.eyebrow}>{tx('GRUP IS FULL', 'GRUP PENUH')}</span>
-          <div style={S.currSwitch}>
-            <button
-              type="button"
-              onClick={() => setChannel('qris')}
-              style={{ ...S.currBtn, ...(channel === 'qris' ? S.currBtnOn : {}) }}
-            >
-              IDR · QRIS
-            </button>
-            <button
-              type="button"
-              onClick={() => setChannel('stripe')}
-              style={{ ...S.currBtn, ...(channel === 'stripe' ? S.currBtnOn : {}) }}
-            >
-              USD · Card
-            </button>
+          <div style={S.currSwitch} role="group" aria-label={tx('Currency', 'Mata uang')}>
+            {SUPPORTED_CURRENCIES.map((curr) => {
+              const cMeta = CURRENCY_META[curr];
+              const isOn = activeCurrency === curr;
+              return (
+                <button
+                  key={curr}
+                  type="button"
+                  onClick={() => selectCurrency(curr)}
+                  style={{ ...S.currBtn, ...(isOn ? S.currBtnOn : {}) }}
+                >
+                  {cMeta.pillLabel}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -124,9 +147,7 @@ export default function UpgradeSheet4a({
             <div style={S.tiers}>
               {tiers.map((t) => {
                 const isOn = selected === t.product;
-                const priceLabel = channel === 'stripe'
-                  ? formatUsd(t.usdAmount)
-                  : formatRupiah(t.amount);
+                const priceLabel = formatTierPrice(t, activeCurrency);
                 return (
                   <button
                     key={t.product}
@@ -155,9 +176,12 @@ export default function UpgradeSheet4a({
             >
               {busy
                 ? tx('Preparing…', 'Menyiapkan…')
-                : channel === 'stripe'
-                  ? tx(`Continue (${formatUsd(chosenSpec.usdAmount)}) →`, `Lanjut (${formatUsd(chosenSpec.usdAmount)}) →`)
-                  : tx(`Upgrade via QRIS (${formatRupiah(chosenSpec.amount)}) →`, `Aktifkan via QRIS (${formatRupiah(chosenSpec.amount)}) →`)}
+                : activeCurrency === 'IDR'
+                  ? tx(`Upgrade via QRIS (${chosenPriceLabel}) →`, `Aktifkan via QRIS (${chosenPriceLabel}) →`)
+                  : tx(
+                      `Continue via ${meta.methodLabel.en} (${chosenPriceLabel}) →`,
+                      `Lanjut via ${meta.methodLabel.id} (${chosenPriceLabel}) →`
+                    )}
             </button>
           </>
         ) : (
@@ -167,8 +191,8 @@ export default function UpgradeSheet4a({
             </div>
             <p style={S.manualText}>
               {tx(
-                'Copy your grup upgrade code below to complete QRIS confirmation. Your grup unlocks immediately upon confirmation.',
-                'Salin detail kode grup di bawah untuk konfirmasi QRIS cepat. Batas anggota grupmu langsung terbuka begitu dikonfirmasi.'
+                'Copy your grup upgrade code below to complete confirmation. Your grup unlocks immediately upon confirmation.',
+                'Salin detail kode grup di bawah untuk konfirmasi cepat. Batas anggota grupmu langsung terbuka begitu dikonfirmasi.'
               )}
             </p>
             <div style={S.codeBox}>{summaryText}</div>
@@ -202,10 +226,10 @@ export default function UpgradeSheet4a({
 const S = {
   backdrop: { position: 'fixed', inset: 0, background: 'rgba(23,19,16,0.58)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 65 },
   sheet: { width: '100%', maxWidth: 480, background: 'var(--g4-bg)', color: 'var(--g4-text)', borderRadius: '18px 18px 0 0', padding: '18px var(--g4-gutter) 26px', boxSizing: 'border-box', fontFamily: 'var(--g4-font-ui)' },
-  topRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  topRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   eyebrow: { font: '700 10px/1 var(--g4-font-ui)', letterSpacing: '0.6px', color: 'var(--g4-accent)' },
-  currSwitch: { display: 'inline-flex', border: '1px solid var(--g4-text)', borderRadius: 999, padding: 2 },
-  currBtn: { appearance: 'none', border: 'none', background: 'transparent', color: 'var(--g4-text)', font: '700 10px/1 var(--g4-font-ui)', padding: '4px 8px', borderRadius: 999, cursor: 'pointer' },
+  currSwitch: { display: 'inline-flex', border: '1px solid var(--g4-text)', borderRadius: 999, padding: 2, gap: 2 },
+  currBtn: { appearance: 'none', border: 'none', background: 'transparent', color: 'var(--g4-text)', font: '700 10px/1 var(--g4-font-ui)', padding: '4px 7px', borderRadius: 999, cursor: 'pointer', whiteSpace: 'nowrap' },
   currBtnOn: { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' },
   title: { font: '800 20px/1.15 var(--g4-font-display)', margin: '8px 0 6px' },
   body: { font: '500 13px/1.45 var(--g4-font-ui)', color: 'var(--g4-text-muted)', margin: '0 0 14px' },

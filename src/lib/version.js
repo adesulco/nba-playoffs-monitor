@@ -3439,9 +3439,9 @@
 //   deploy).
 //
 // Required env vars on Vercel:
-//   • EDITOR_EMAIL = ade.sulistioputra@gmail.com (server-side, used
+//   • EDITOR_EMAIL = editor@gibol.co (server-side, used
 //     by /api/approve to whitelist)
-//   • VITE_EDITOR_EMAIL = ade.sulistioputra@gmail.com (client-side,
+//   • VITE_EDITOR_EMAIL = editor@gibol.co (client-side,
 //     used by useEditorSession to gate the dashboard UI)
 //   • SUPABASE_ANON_KEY (already configured) — used by prerender
 //     at build time + the SPA at runtime
@@ -8454,7 +8454,7 @@
 //     functions; cleared lint 0011 & lint 0028; 25/25 rls-attack.mjs passed).
 //   - Localized Ops4a back button aria-label (`Kembali` / `Back`).
 //   - Feature-frozen for Dec 2026 internal dogfooding ahead of Jan 14 M8 Beta.
-export const APP_VERSION = '0.92.1';
+export const APP_VERSION = '0.93.0';
 
 // Short ISO date. Vite replaces import.meta.env.VITE_BUILD_DATE at build
 // time if set (see vercel.json / build command); otherwise falls back to

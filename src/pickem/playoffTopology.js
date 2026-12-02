@@ -27,6 +27,11 @@ export const TOPOLOGY_SHAPES = Object.freeze([
   'group-plus-ko',
 ]);
 
+export const BRACKET_SCORING_MODES = Object.freeze([
+  'forgiving_round',
+  'strict_slot',
+]);
+
 /**
  * Contender metadata helper: [code, name, seedLabel].
  */
@@ -406,6 +411,121 @@ export const TOPOLOGIES = Object.freeze({
       { id: 'final', stage: 'final', phases: ['full', 'ko'], isFinal: true, roundLabel: { en: 'AFC Asian Cup Final', id: 'Final Piala Asia 2027' }, slotType: 'final_winner', slotIndex: 1, points: 80, detailBonus: 12, detailOptions: ['90m', 'ET', 'PEN'], a: { winnerOf: 'sf1' }, b: { winnerOf: 'sf2' } },
     ],
   },
+
+  // ── Wave 2 APAC Regional Tentpoles (Proliga ID, AFL Finals AU, NRL Finals AU)
+  'PROLIGA-FF-2027': {
+    key: 'PROLIGA-FF-2027',
+    shape: 'single-elim',
+    lockAt: '2027-04-22T09:00:00Z',
+    seedNote: {
+      en: 'Proliga Indonesia 2027 Final Four → Grand Final at Indonesia Arena (Best-of-5 sets)',
+      id: 'Final Four Proliga 2027 → Grand Final Indonesia Arena (Best-of-5 set)',
+    },
+    detailLabel: { en: 'Set score (Bo5)', id: 'Skor set (Bo5)' },
+    teams: teamMap([
+      ['LAV', 'Jakarta LavAni', '#1'],
+      ['BHY', 'Jakarta Bhayangkara Presisi', '#2'],
+      ['SBS', 'Surabaya Samator', '#3'],
+      ['BSB', 'Palembang Bank SumselBabel', '#4'],
+    ]),
+    phases: [
+      { key: 'full', multiplier: 1, label: { en: 'Final Four → Grand Final (1.0×)', id: 'Final Four → Grand Final (1,0×)' } },
+      { key: 'gf', multiplier: 0.75, label: { en: 'Babak Baru · Grand Final (0.75×)', id: 'Babak Baru · Grand Final (0,75×)' } },
+    ],
+    stages: [
+      { key: 'ff', label: { en: 'Final Four', id: 'Final Four' } },
+      { key: 'gf', label: { en: 'Grand Final', id: 'Grand Final' } },
+    ],
+    nodes: [
+      { id: 'sf1', stage: 'ff', roundLabel: { en: 'Final Four Tie 1 · Bo5', id: 'Final Four 1 · Bo5' }, slotType: 'sf_winner', slotIndex: 1, points: 25, detailBonus: 6, detailOptions: ['3-0', '3-1', '3-2'], a: { seed: 'LAV' }, b: { seed: 'BSB' } },
+      { id: 'sf2', stage: 'ff', roundLabel: { en: 'Final Four Tie 2 · Bo5', id: 'Final Four 2 · Bo5' }, slotType: 'sf_winner', slotIndex: 2, points: 25, detailBonus: 6, detailOptions: ['3-0', '3-1', '3-2'], a: { seed: 'BHY' }, b: { seed: 'SBS' } },
+      { id: 'final', stage: 'gf', phases: ['full', 'gf'], isFinal: true, roundLabel: { en: 'Proliga Grand Final · Indonesia Arena', id: 'Grand Final Proliga · Indonesia Arena' }, slotType: 'final_winner', slotIndex: 1, points: 50, detailBonus: 10, detailOptions: ['3-0', '3-1', '3-2'], a: { winnerOf: 'sf1' }, b: { winnerOf: 'sf2' } },
+    ],
+  },
+
+  'AFL-FINALS-2027': {
+    key: 'AFL-FINALS-2027',
+    shape: 'single-elim',
+    lockAt: '2027-09-02T09:30:00Z',
+    seedNote: {
+      en: 'Official AFL Top-8 Finals · Top 4 get Double Chance → MCG Grand Final Sat 2 Oct 2027',
+      id: 'Finals Top-8 AFL Resmi · 4 Teratas Double Chance → Grand Final MCG Sab 2 Okt 2027',
+    },
+    detailLabel: { en: 'Margin band', id: 'Selisih poin' },
+    teams: teamMap([
+      ['SYD', 'Sydney Swans', '#1'],
+      ['BRI', 'Brisbane Lions', '#2'],
+      ['GEE', 'Geelong Cats', '#3'],
+      ['COL', 'Collingwood', '#4'],
+      ['CAR', 'Carlton', '#5'],
+      ['HAW', 'Hawthorn', '#6'],
+      ['GWS', 'GWS Giants', '#7'],
+      ['PTA', 'Port Adelaide', '#8'],
+    ]),
+    phases: [
+      { key: 'full', multiplier: 1, label: { en: 'Week 1 → MCG Grand Final (1.0×)', id: 'Pekan 1 → Grand Final MCG (1,0×)' } },
+      { key: 'sf', multiplier: 0.75, label: { en: 'Babak Baru · Semi-Finals (0.75×)', id: 'Babak Baru · Semi-Final (0,75×)' } },
+    ],
+    stages: [
+      { key: 'w1', label: { en: 'Finals Wk 1', id: 'Pekan 1' } },
+      { key: 'sf', label: { en: 'Semi-Finals', id: 'Semi-Final' } },
+      { key: 'pf', label: { en: 'Prelim Finals', id: 'Prelim Final' } },
+      { key: 'gf', label: { en: 'MCG Grand Final', id: 'Grand Final MCG' } },
+    ],
+    nodes: [
+      { id: 'qf1', stage: 'w1', doubleChance: true, roundGroup: 'w1_qf', roundLabel: { en: 'Qualifying Final 1 · #1 vs #4', id: 'Qualifying Final 1 · #1 vs #4' }, slotType: 'r16_winner', slotIndex: 1, points: 15, detailBonus: 4, detailOptions: ['1-12', '13-24', '25-39', '40+'], a: { seed: 'SYD' }, b: { seed: 'COL' } },
+      { id: 'qf2', stage: 'w1', doubleChance: true, roundGroup: 'w1_qf', roundLabel: { en: 'Qualifying Final 2 · #2 vs #3', id: 'Qualifying Final 2 · #2 vs #3' }, slotType: 'r16_winner', slotIndex: 2, points: 15, detailBonus: 4, detailOptions: ['1-12', '13-24', '25-39', '40+'], a: { seed: 'BRI' }, b: { seed: 'GEE' } },
+      { id: 'ef1', stage: 'w1', roundGroup: 'w1_ef', roundLabel: { en: 'Elimination Final 1 · #5 vs #8', id: 'Elimination Final 1 · #5 vs #8' }, slotType: 'r16_winner', slotIndex: 3, points: 15, detailBonus: 4, detailOptions: ['1-12', '13-24', '25-39', '40+'], a: { seed: 'CAR' }, b: { seed: 'PTA' } },
+      { id: 'ef2', stage: 'w1', roundGroup: 'w1_ef', roundLabel: { en: 'Elimination Final 2 · #6 vs #7', id: 'Elimination Final 2 · #6 vs #7' }, slotType: 'r16_winner', slotIndex: 4, points: 15, detailBonus: 4, detailOptions: ['1-12', '13-24', '25-39', '40+'], a: { seed: 'HAW' }, b: { seed: 'GWS' } },
+      { id: 'sf1', stage: 'sf', phases: ['full', 'sf'], roundLabel: { en: 'Semi-Final 1 · Double Chance', id: 'Semi-Final 1 · Double Chance' }, slotType: 'qf_winner', slotIndex: 1, points: 25, detailBonus: 5, detailOptions: ['1-12', '13-24', '25-39', '40+'], a: { loserOf: 'qf1' }, b: { winnerOf: 'ef1' } },
+      { id: 'sf2', stage: 'sf', phases: ['full', 'sf'], roundLabel: { en: 'Semi-Final 2 · Double Chance', id: 'Semi-Final 2 · Double Chance' }, slotType: 'qf_winner', slotIndex: 2, points: 25, detailBonus: 5, detailOptions: ['1-12', '13-24', '25-39', '40+'], a: { loserOf: 'qf2' }, b: { winnerOf: 'ef2' } },
+      { id: 'pf1', stage: 'pf', phases: ['full', 'sf'], roundLabel: { en: 'Preliminary Final 1', id: 'Preliminary Final 1' }, slotType: 'sf_winner', slotIndex: 1, points: 40, detailBonus: 6, detailOptions: ['1-12', '13-24', '25-39', '40+'], a: { winnerOf: 'qf1' }, b: { winnerOf: 'sf2' } },
+      { id: 'pf2', stage: 'pf', phases: ['full', 'sf'], roundLabel: { en: 'Preliminary Final 2', id: 'Preliminary Final 2' }, slotType: 'sf_winner', slotIndex: 2, points: 40, detailBonus: 6, detailOptions: ['1-12', '13-24', '25-39', '40+'], a: { winnerOf: 'qf2' }, b: { winnerOf: 'sf1' } },
+      { id: 'gf', stage: 'gf', phases: ['full', 'sf'], isFinal: true, roundLabel: { en: 'AFL Grand Final · MCG', id: 'Grand Final AFL · MCG' }, slotType: 'final_winner', slotIndex: 1, points: 70, detailBonus: 10, detailOptions: ['1-12', '13-24', '25-39', '40+'], a: { winnerOf: 'pf1' }, b: { winnerOf: 'pf2' } },
+    ],
+  },
+
+  'NRL-FINALS-2027': {
+    key: 'NRL-FINALS-2027',
+    shape: 'single-elim',
+    lockAt: '2027-09-10T09:50:00Z',
+    seedNote: {
+      en: 'Official NRL Telstra Premiership Top-8 Finals · Top 4 Double Chance → Sydney Grand Final',
+      id: 'Finals Top-8 NRL Resmi · 4 Teratas Double Chance → Grand Final Sydney',
+    },
+    detailLabel: { en: 'Margin band', id: 'Selisih poin' },
+    teams: teamMap([
+      ['MEL', 'Melbourne Storm', '#1'],
+      ['PEN', 'Penrith Panthers', '#2'],
+      ['SYR', 'Sydney Roosters', '#3'],
+      ['BRN', 'Brisbane Broncos', '#4'],
+      ['CRO', 'Cronulla Sharks', '#5'],
+      ['MAN', 'Manly Sea Eagles', '#6'],
+      ['CBY', 'Canterbury Bulldogs', '#7'],
+      ['NQL', 'North Qld Cowboys', '#8'],
+    ]),
+    phases: [
+      { key: 'full', multiplier: 1, label: { en: 'Week 1 → NRL Grand Final (1.0×)', id: 'Pekan 1 → Grand Final NRL (1,0×)' } },
+      { key: 'sf', multiplier: 0.75, label: { en: 'Babak Baru · Semi-Finals (0.75×)', id: 'Babak Baru · Semi-Final (0,75×)' } },
+    ],
+    stages: [
+      { key: 'w1', label: { en: 'Finals Wk 1', id: 'Pekan 1' } },
+      { key: 'sf', label: { en: 'Semi-Finals', id: 'Semi-Final' } },
+      { key: 'pf', label: { en: 'Prelim Finals', id: 'Prelim Final' } },
+      { key: 'gf', label: { en: 'NRL Grand Final', id: 'Grand Final NRL' } },
+    ],
+    nodes: [
+      { id: 'qf1', stage: 'w1', doubleChance: true, roundGroup: 'w1_qf', roundLabel: { en: 'Qualifying Final 1 · #1 vs #4', id: 'Qualifying Final 1 · #1 vs #4' }, slotType: 'r16_winner', slotIndex: 1, points: 15, detailBonus: 4, detailOptions: ['1-6', '7-12', '13-18', '19+'], a: { seed: 'MEL' }, b: { seed: 'BRN' } },
+      { id: 'qf2', stage: 'w1', doubleChance: true, roundGroup: 'w1_qf', roundLabel: { en: 'Qualifying Final 2 · #2 vs #3', id: 'Qualifying Final 2 · #2 vs #3' }, slotType: 'r16_winner', slotIndex: 2, points: 15, detailBonus: 4, detailOptions: ['1-6', '7-12', '13-18', '19+'], a: { seed: 'PEN' }, b: { seed: 'SYR' } },
+      { id: 'ef1', stage: 'w1', roundGroup: 'w1_ef', roundLabel: { en: 'Elimination Final 1 · #5 vs #8', id: 'Elimination Final 1 · #5 vs #8' }, slotType: 'r16_winner', slotIndex: 3, points: 15, detailBonus: 4, detailOptions: ['1-6', '7-12', '13-18', '19+'], a: { seed: 'CRO' }, b: { seed: 'NQL' } },
+      { id: 'ef2', stage: 'w1', roundGroup: 'w1_ef', roundLabel: { en: 'Elimination Final 2 · #6 vs #7', id: 'Elimination Final 2 · #6 vs #7' }, slotType: 'r16_winner', slotIndex: 4, points: 15, detailBonus: 4, detailOptions: ['1-6', '7-12', '13-18', '19+'], a: { seed: 'MAN' }, b: { seed: 'CBY' } },
+      { id: 'sf1', stage: 'sf', phases: ['full', 'sf'], roundLabel: { en: 'Semi-Final 1 · Double Chance', id: 'Semi-Final 1 · Double Chance' }, slotType: 'qf_winner', slotIndex: 1, points: 25, detailBonus: 5, detailOptions: ['1-6', '7-12', '13-18', '19+'], a: { loserOf: 'qf1' }, b: { winnerOf: 'ef1' } },
+      { id: 'sf2', stage: 'sf', phases: ['full', 'sf'], roundLabel: { en: 'Semi-Final 2 · Double Chance', id: 'Semi-Final 2 · Double Chance' }, slotType: 'qf_winner', slotIndex: 2, points: 25, detailBonus: 5, detailOptions: ['1-6', '7-12', '13-18', '19+'], a: { loserOf: 'qf2' }, b: { winnerOf: 'ef2' } },
+      { id: 'pf1', stage: 'pf', phases: ['full', 'sf'], roundLabel: { en: 'Preliminary Final 1', id: 'Preliminary Final 1' }, slotType: 'sf_winner', slotIndex: 1, points: 40, detailBonus: 6, detailOptions: ['1-6', '7-12', '13-18', '19+'], a: { winnerOf: 'qf1' }, b: { winnerOf: 'sf2' } },
+      { id: 'pf2', stage: 'pf', phases: ['full', 'sf'], roundLabel: { en: 'Preliminary Final 2', id: 'Preliminary Final 2' }, slotType: 'sf_winner', slotIndex: 2, points: 40, detailBonus: 6, detailOptions: ['1-6', '7-12', '13-18', '19+'], a: { winnerOf: 'qf2' }, b: { winnerOf: 'sf1' } },
+      { id: 'gf', stage: 'gf', phases: ['full', 'sf'], isFinal: true, roundLabel: { en: 'NRL Grand Final · Sydney', id: 'Grand Final NRL · Sydney' }, slotType: 'final_winner', slotIndex: 1, points: 70, detailBonus: 10, detailOptions: ['1-6', '7-12', '13-18', '19+'], a: { winnerOf: 'pf1' }, b: { winnerOf: 'pf2' } },
+    ],
+  },
 });
 
 const GROUP_IDX = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, G: 6, H: 7, I: 8, J: 9, K: 10, L: 11 };
@@ -438,8 +558,51 @@ export function createEmptyTopologyState(topology) {
 }
 
 /**
+ * Parse numeric seed rank from a team's metadata (`seedRank` or digits in
+ * `seed`, e.g. `'#1' → 1`, `'NFC #7' → 7`, `'W2' → 2`).
+ */
+export function parseTeamSeedRank(topology, teamCode, fallbackRank = 999) {
+  const meta = topology?.teams?.[teamCode];
+  if (!meta) return fallbackRank;
+  if (typeof meta.seedRank === 'number' && Number.isFinite(meta.seedRank)) return meta.seedRank;
+  const m = /(\d+)/.exec(String(meta.seed || ''));
+  if (m) return Number(m[1]);
+  const keys = Object.keys(topology?.teams || {});
+  const idx = keys.indexOf(teamCode);
+  return idx === -1 ? fallbackRank : idx + 1;
+}
+
+/**
+ * Dynamic Reseeding resolver (`src.reseedOf`, NFL Divisional / AFL style):
+ * Once every upstream node in `winnersOf` has a picked winner, combines
+ * `fixedSeeds` + upstream winners, sorts ascending by seed rank (`#1` best
+ * first, lowest seed last), and pairs `sorted[pairIndex]` (`side: 'high'`)
+ * against `sorted[sorted.length - 1 - pairIndex]` (`side: 'low'`).
+ */
+export function resolveReseededEntrant(topology, state, reseedSpec, _depth = 0) {
+  if (!topology || !reseedSpec || _depth > 16) return null;
+  const fixed = Array.isArray(reseedSpec.fixedSeeds) ? reseedSpec.fixedSeeds.filter(Boolean) : [];
+  const upstreamIds = Array.isArray(reseedSpec.winnersOf) ? reseedSpec.winnersOf : [];
+  const advancing = [...fixed];
+  for (const nodeId of upstreamIds) {
+    const w = state?.nodes?.[nodeId]?.winner || null;
+    if (!w) return null;
+    if (!advancing.includes(w)) advancing.push(w);
+  }
+  if (advancing.length < 2) return null;
+  const sorted = advancing
+    .slice()
+    .sort((a, b) => parseTeamSeedRank(topology, a) - parseTeamSeedRank(topology, b));
+  const pairIdx = Math.max(0, Number(reseedSpec.pairIndex) || 0);
+  const highIdx = pairIdx;
+  const lowIdx = sorted.length - 1 - pairIdx;
+  if (highIdx >= lowIdx || lowIdx >= sorted.length) return null;
+  return reseedSpec.side === 'low' ? sorted[lowIdx] : sorted[highIdx];
+}
+
+/**
  * Resolve a single endpoint source (`{ seed }`, `{ winnerOf }`, `{ loserOf }`,
- * `{ groupRankOf }`) against the user's current state.
+ * `{ groupRankOf }`, `{ reseedOf }`) against the user's current state.
  */
 export function resolveSourceTeam(topology, state, src, _depth = 0) {
   if (!topology || !src || _depth > 16) return null;
@@ -447,6 +610,9 @@ export function resolveSourceTeam(topology, state, src, _depth = 0) {
   if (src.groupRankOf) {
     const arr = state?.groups?.[src.groupRankOf.group] || topology.groups?.[src.groupRankOf.group] || [];
     return arr[src.groupRankOf.rank - 1] || null;
+  }
+  if (src.reseedOf) {
+    return resolveReseededEntrant(topology, state, src.reseedOf, _depth + 1);
   }
   if (src.winnerOf) {
     return state?.nodes?.[src.winnerOf]?.winner || null;
@@ -638,19 +804,32 @@ export function summarizeTopologyState(topology, state, phaseKey = 'full') {
   };
 }
 
+function nodeRoundTier(node) {
+  return node.roundGroup || `${node.stage}:${node.points || 0}`;
+}
+
 /**
  * Pure deterministic scoring of a user's topology state against official results.
- * `results` has shape `{ nodes: { [nodeId]: { winner, detail } }, groups?: { [g]: [rank1, rank2, ...] } }`.
+ * Supports two scoring modes (`options.mode`):
+ *   - `'strict_slot'`     — team must win in the exact `node.id` slot.
+ *   - `'forgiving_round'` — Playoff Pick'Ems mode: if your picked team wins ANY
+ *                           match in the same round tier (even via a different
+ *                           group rank, reseed, or double-elim path), you still
+ *                           earn the round points (+ detailBonus if detail matches)!
  */
-export function scoreTopologyPicks(topology, state, results, phaseKey = 'full') {
-  if (!topology || !state || !results) return { total: 0, exactDetails: 0, correctWinners: 0, perNode: {} };
+export function scoreTopologyPicks(topology, state, results, phaseKey = 'full', options = {}) {
+  const mode = options?.mode === 'forgiving_round' ? 'forgiving_round' : 'strict_slot';
+  if (!topology || !state || !results) {
+    return { total: 0, exactDetails: 0, correctWinners: 0, forgivingHits: 0, mode, perNode: {} };
+  }
   const phase = topology.phases?.find((p) => p.key === phaseKey) || { multiplier: 1 };
   const mult = phase.multiplier ?? 1;
-  const activeIds = new Set(nodesForPhase(topology, phaseKey).map((n) => n.id));
+  const activeNodes = nodesForPhase(topology, phaseKey);
 
   let rawTotal = 0;
   let correctWinners = 0;
   let exactDetails = 0;
+  let forgivingHits = 0;
   const perNode = {};
 
   if (phaseKey === 'full' && topology.groups && results.groups) {
@@ -661,12 +840,26 @@ export function scoreTopologyPicks(topology, state, results, phaseKey = 'full') 
     }
   }
 
-  for (const node of topology.nodes) {
-    if (!activeIds.has(node.id)) continue;
+  const officialByTier = new Map();
+  for (const node of activeNodes) {
+    const res = results.nodes?.[node.id];
+    if (!res?.winner) continue;
+    const tier = nodeRoundTier(node);
+    if (!officialByTier.has(tier)) officialByTier.set(tier, []);
+    officialByTier.get(tier).push({
+      nodeId: node.id,
+      winner: res.winner,
+      detail: res.detail,
+      claimed: false,
+    });
+  }
+
+  const pendingForgiving = [];
+  for (const node of activeNodes) {
     const pick = state.nodes?.[node.id];
     const res = results.nodes?.[node.id];
-    if (!pick?.winner || !res?.winner) continue;
-    if (pick.winner === res.winner) {
+    if (!pick?.winner) continue;
+    if (res?.winner && pick.winner === res.winner) {
       correctWinners++;
       let pts = node.points || 0;
       if (pick.detail && res.detail && String(pick.detail) === String(res.detail)) {
@@ -675,8 +868,35 @@ export function scoreTopologyPicks(topology, state, results, phaseKey = 'full') 
       }
       perNode[node.id] = Math.round(pts * mult);
       rawTotal += pts;
-    } else {
+      const tierList = officialByTier.get(nodeRoundTier(node)) || [];
+      const slotHit = tierList.find((e) => e.nodeId === node.id && !e.claimed);
+      if (slotHit) slotHit.claimed = true;
+    } else if (mode === 'forgiving_round') {
+      pendingForgiving.push(node);
+    } else if (res?.winner) {
       perNode[node.id] = 0;
+    }
+  }
+
+  if (mode === 'forgiving_round') {
+    for (const node of pendingForgiving) {
+      const pick = state.nodes?.[node.id];
+      const tierList = officialByTier.get(nodeRoundTier(node)) || [];
+      const altHit = tierList.find((e) => !e.claimed && e.winner === pick.winner);
+      if (altHit) {
+        altHit.claimed = true;
+        correctWinners++;
+        forgivingHits++;
+        let pts = node.points || 0;
+        if (pick.detail && altHit.detail && String(pick.detail) === String(altHit.detail)) {
+          pts += node.detailBonus || 0;
+          exactDetails++;
+        }
+        perNode[node.id] = Math.round(pts * mult);
+        rawTotal += pts;
+      } else if (results.nodes?.[node.id]?.winner) {
+        perNode[node.id] = 0;
+      }
     }
   }
 
@@ -684,6 +904,8 @@ export function scoreTopologyPicks(topology, state, results, phaseKey = 'full') 
     total: Math.round(rawTotal * mult),
     correctWinners,
     exactDetails,
+    forgivingHits,
+    mode,
     multiplier: mult,
     perNode,
   };
@@ -693,13 +915,13 @@ export function scoreTopologyPicks(topology, state, results, phaseKey = 'full') 
  * Compute both earned points so far AND Maximum Alive Points remaining (`Maks Sisa`)
  * given partial or complete `results` (`{ nodes: { [id]: { winner, detail } }, groups }`).
  *
- * Double-elimination aware: losing an `upper` stage node in `double-elim` drops
- * the team to the Lower Bracket rather than eliminating them! Losing in `lower`,
- * `finals`, or any single-elim / two-leg-ko / playoff-series node eliminates them.
+ * Supports both `strict_slot` and `forgiving_round` (`options.mode`), plus
+ * double-elimination upper-bracket drop survival.
  */
-export function computeMaxAlivePoints(topology, state, results = null, phaseKey = 'full') {
+export function computeMaxAlivePoints(topology, state, results = null, phaseKey = 'full', options = {}) {
+  const mode = options?.mode === 'forgiving_round' ? 'forgiving_round' : 'strict_slot';
   if (!topology || !state) {
-    return { earnedPoints: 0, maxAlivePoints: 0, alivePicks: 0, bustedPicks: 0, eliminatedTeams: [] };
+    return { earnedPoints: 0, maxAlivePoints: 0, alivePicks: 0, bustedPicks: 0, eliminatedTeams: [], mode };
   }
   const phase = topology.phases?.find((p) => p.key === phaseKey) || { multiplier: 1 };
   const mult = phase.multiplier ?? 1;
@@ -721,8 +943,8 @@ export function computeMaxAlivePoints(topology, state, results = null, phaseKey 
   for (const node of topology.nodes) {
     const res = results?.nodes?.[node.id];
     if (!res?.winner) continue;
-    const isUpperDrop = topology.shape === 'double-elim' && node.stage === 'upper';
-    if (isUpperDrop) continue;
+    const isDoubleChanceDrop = (topology.shape === 'double-elim' && node.stage === 'upper') || node.doubleChance === true;
+    if (isDoubleChanceDrop) continue;
     const [a, b] = resolveNodeTeams(topology, actualState, node.id);
     if (a && b) {
       const loser = res.winner === a ? b : res.winner === b ? a : null;
@@ -730,7 +952,16 @@ export function computeMaxAlivePoints(topology, state, results = null, phaseKey 
     }
   }
 
-  let rawEarned = 0;
+  const scoredSoFar = scoreTopologyPicks(topology, state, results || { nodes: {} }, phaseKey, { mode });
+
+  const openSlotsByTier = new Map();
+  for (const node of activeNodes) {
+    if (!results?.nodes?.[node.id]?.winner) {
+      const tier = nodeRoundTier(node);
+      openSlotsByTier.set(tier, (openSlotsByTier.get(tier) || 0) + 1);
+    }
+  }
+
   let rawMaxAlive = 0;
   let alivePicks = 0;
   let bustedPicks = 0;
@@ -740,8 +971,8 @@ export function computeMaxAlivePoints(topology, state, results = null, phaseKey 
       const userOrder = state.groups?.[g] || defaults;
       const actualOrder = results?.groups?.[g];
       if (Array.isArray(actualOrder) && actualOrder.length >= 2) {
-        if (userOrder[0] === actualOrder[0]) { rawEarned += 5; rawMaxAlive += 5; }
-        if (userOrder[1] === actualOrder[1]) { rawEarned += 3; rawMaxAlive += 3; }
+        if (userOrder[0] === actualOrder[0]) rawMaxAlive += 5;
+        if (userOrder[1] === actualOrder[1]) rawMaxAlive += 3;
       } else {
         rawMaxAlive += 8;
       }
@@ -751,21 +982,29 @@ export function computeMaxAlivePoints(topology, state, results = null, phaseKey 
   for (const node of activeNodes) {
     const pick = state.nodes?.[node.id];
     if (!pick?.winner) continue;
+    const earnedNodePts = scoredSoFar.perNode[node.id];
+
+    if (earnedNodePts != null && earnedNodePts > 0) {
+      rawMaxAlive += earnedNodePts / mult;
+      alivePicks++;
+      continue;
+    }
+
     const res = results?.nodes?.[node.id];
-    if (res?.winner) {
-      if (pick.winner === res.winner) {
-        let pts = node.points || 0;
-        if (pick.detail && res.detail && String(pick.detail) === String(res.detail)) {
-          pts += node.detailBonus || 0;
-        }
-        rawEarned += pts;
-        rawMaxAlive += pts;
+    if (eliminated.has(pick.winner)) {
+      bustedPicks++;
+    } else if (res?.winner) {
+      const tier = nodeRoundTier(node);
+      const openInTier = openSlotsByTier.get(tier) || 0;
+      const alreadyWonInTier = activeNodes.some(
+        (other) => nodeRoundTier(other) === tier && results?.nodes?.[other.id]?.winner === pick.winner,
+      );
+      if (mode === 'forgiving_round' && openInTier > 0 && !alreadyWonInTier) {
+        rawMaxAlive += (node.points || 0) + (pick.detail ? (node.detailBonus || 0) : 0);
         alivePicks++;
       } else {
         bustedPicks++;
       }
-    } else if (eliminated.has(pick.winner)) {
-      bustedPicks++;
     } else {
       rawMaxAlive += (node.points || 0) + (pick.detail ? (node.detailBonus || 0) : 0);
       alivePicks++;
@@ -773,11 +1012,12 @@ export function computeMaxAlivePoints(topology, state, results = null, phaseKey 
   }
 
   return {
-    earnedPoints: Math.round(rawEarned * mult),
+    earnedPoints: scoredSoFar.total,
     maxAlivePoints: Math.round(rawMaxAlive * mult),
     alivePicks,
     bustedPicks,
     eliminatedTeams: [...eliminated],
+    mode,
   };
 }
 

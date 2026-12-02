@@ -55,7 +55,7 @@ export default function About() {
           <div style={{ marginTop: 28, fontSize: 14, lineHeight: 1.75, color: C.text, maxWidth: 700 }}>
             {lang === 'id' ? (
               <>
-                <p><strong>gibol.co</strong> (gila bola) adalah dashboard olahraga live yang dibangun untuk penggemar bola Indonesia. Tujuan kami sederhana: berikan fan apa yang mereka butuhkan untuk menikmati pertandingan — skor live, statistik, dan konteks — semua dalam Bahasa Indonesia dengan waktu WIB.</p>
+                <p><strong>gibol.co</strong> (gila bola) adalah platform <em>Playoff Pick&apos;em</em>, simulasi bagan, dan dashboard olahraga live dari <strong>KAS Studio</strong> (Jakarta Selatan, Indonesia) untuk penggemar olahraga di Indonesia dan kawasan sekitar. Tujuan kami sederhana: hadirkan adu gengsi bareng grup murni untuk adu gengsi, lengkap dengan skor live, statistik, dan konteks dalam Bahasa Indonesia (WIB) serta Bahasa Inggris.</p>
                 {/* v0.62.0 — removed the "tanpa pop-up" claim (audit
                     F-001 (c)). The site now ships a consent banner on
                     first visit per UU PDP 27/2022 Art. 21 — the prior
@@ -85,7 +85,7 @@ export default function About() {
               </>
             ) : (
               <>
-                <p><strong>gibol.co</strong> ("gila bola" — Indonesian slang for sports-crazy) is a live sports dashboard built for Indonesian fans. Our goal is simple: give fans what they need to enjoy the game — live scores, stats, and context — all in Bahasa Indonesia with WIB timezone.</p>
+                <p><strong>gibol.co</strong> ("gila bola" — Indonesian slang for sports-crazy) is a prestige-only Playoff Pick&apos;em, bracket simulator, and live sports platform by <strong>KAS Studio</strong> (South Jakarta, Indonesia) built for fans across Indonesia and the region. Our goal is simple: pure bragging-rights competition with your group plus live scores, stats, and context.</p>
                 <p>Indonesian fans deserve the same viewing experience as fans overseas. So we built a focused dashboard: no intrusive ads, no required login. Analytics only runs after you give explicit consent — full detail at <a href="/privacy" style={{ color: 'var(--amber)', textDecoration: 'underline' }}>Privacy Policy</a>. Open your browser, enjoy the game.</p>
                 <h2 style={{ marginTop: 32, marginBottom: 12, fontSize: 22, fontFamily: 'var(--font-sans)' }}>What we cover</h2>
                 <ul style={{ paddingLeft: 24, lineHeight: 1.9 }}>

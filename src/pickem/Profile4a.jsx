@@ -1,13 +1,16 @@
 /**
- * /profil — your profile in the 4a grammar (doc 17 S2). Stats for the
- * current competition, nickname (through update-profile), badges, logout.
- * Guests are sent to /masuk.
+ * /profil — your profile in the 4a grammar (doc 17 S2 + Wave 0 Regional Settings).
+ * Stats for the current competition, nickname (through update-profile), badges,
+ * regional timezone (`WIB`/`WITA`/`WIT` · `SGT` · `AEST`/`AEDT`), regional
+ * currency (`IDR` · `SGD` · `AUD` · `USD`), and logout. Guests are sent to /masuk.
  */
 import { useEffect, useState } from 'react';
 import { onInstallAvailable, promptInstall } from '../lib/pwa.js';
 import { useNavigate } from 'react-router-dom';
 import { listProfile, updateProfile, signOut } from './api.js';
 import { COMPETITIONS, defaultCompetitionKey } from './competitions.js';
+import { SUPPORTED_CURRENCIES, CURRENCY_META } from './pricing.js';
+import { REGIONAL_TIMEZONES } from '../lib/timezone.js';
 import TabBar4a from './components/TabBar4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
 import { IconChevronLeft, IconCheck, IconMoon, IconSun } from './components/icons4a.jsx';
@@ -29,7 +32,15 @@ export default function Profile4a() {
 
 function ProfileInner() {
   const navigate = useNavigate();
-  const { lang, toggleLang } = useApp();
+  const {
+    lang,
+    toggleLang,
+    tzPref,
+    tzLabel,
+    setTzPref,
+    currency,
+    setCurrency,
+  } = useApp();
   const { user, loading: authLoading } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
   const competitionKey = defaultCompetitionKey();
@@ -43,7 +54,6 @@ function ProfileInner() {
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState(null);
-  // PWA install (audit: promptInstall was never called anywhere).
   const [canInstall, setCanInstall] = useState(false);
   useEffect(() => onInstallAvailable(setCanInstall), []);
 
@@ -180,21 +190,76 @@ function ProfileInner() {
           </button>
         )}
 
-        <div style={S.sectionLabel}>{tx('Display & Language', 'Tampilan & Bahasa')}</div>
+        <div style={S.sectionLabel}>{tx('Region, Display & Language', 'Wilayah, Tampilan & Bahasa')}</div>
         <div style={{ ...S.card, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
             <span style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>{tx('Language', 'Bahasa')}</span>
             <button type="button" onClick={toggleLang} style={S.editPill}>
               {lang === 'id' ? 'Bahasa Indonesia (ID)' : 'English (EN)'}
             </button>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>
+                {tx('Kickoff Timezone', 'Zona Waktu Kickoff')}
+              </div>
+              <div style={{ font: '500 11px/1.3 var(--g4-font-ui)', color: 'var(--g4-text-muted)', marginTop: 2 }}>
+                {tx(`Showing match times in ${tzLabel}`, `Jam laga tampil dalam ${tzLabel}`)}
+              </div>
+            </div>
+            <select
+              aria-label={tx('Kickoff Timezone', 'Zona Waktu Kickoff')}
+              value={tzPref}
+              onChange={(e) => setTzPref(e.target.value)}
+              style={S.selectPill}
+            >
+              {REGIONAL_TIMEZONES.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.id === 'auto' ? `${z.label[lang] || z.label.id} (${tzLabel})` : (z.label[lang] || z.label.id)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>
+                {tx('Pass Currency', 'Mata Uang Pass')}
+              </div>
+              <div style={{ font: '500 11px/1.3 var(--g4-font-ui)', color: 'var(--g4-text-muted)', marginTop: 2 }}>
+                {tx('ID · SG · AU · Global grup passes', 'Pass grup ID · SG · AU · Global')}
+              </div>
+            </div>
+            <div style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              {SUPPORTED_CURRENCIES.map((curr) => {
+                const isOn = currency === curr;
+                return (
+                  <button
+                    key={curr}
+                    type="button"
+                    onClick={() => setCurrency(curr)}
+                    style={{
+                      ...S.miniPill,
+                      background: isOn ? 'var(--g4-ink-block)' : 'transparent',
+                      color: isOn ? 'var(--g4-paper)' : 'var(--g4-text)',
+                    }}
+                  >
+                    {CURRENCY_META[curr].symbol} {curr}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
             <span style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>{tx('Theme', 'Tema')}</span>
             <button type="button" onClick={flipTheme} style={{ ...S.editPill, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               {theme4a === 'dark' ? <IconMoon size={13} /> : <IconSun size={13} />}
               {theme4a === 'dark' ? tx('Night Edition', 'Edisi Malam') : tx('Paper Light', 'Terang Kertas')}
             </button>
           </div>
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
             <div style={{ minWidth: 0 }}>
               <div style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>
@@ -251,6 +316,8 @@ const S = {
   input: { font: '600 15px/1.2 var(--g4-font-ui)', padding: '8px 10px', borderRadius: 'var(--g4-radius-card)', border: '1.5px solid var(--g4-text)', background: 'var(--g4-bg)', color: 'var(--g4-text)', flex: 1, minWidth: 0 },
   savePill: { appearance: 'none', border: 'none', background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', borderRadius: 'var(--g4-radius-pill)', padding: '0 12px', cursor: 'pointer', display: 'flex', alignItems: 'center' },
   editPill: { appearance: 'none', border: '1.5px solid var(--g4-text)', background: 'transparent', color: 'var(--g4-text)', font: '700 11px/1 var(--g4-font-ui)', padding: '8px 10px', borderRadius: 'var(--g4-radius-pill)', cursor: 'pointer', flex: 'none' },
+  selectPill: { appearance: 'none', border: '1.5px solid var(--g4-text)', background: 'var(--g4-bg)', color: 'var(--g4-text)', font: '700 11px/1.2 var(--g4-font-ui)', padding: '7px 10px', borderRadius: 'var(--g4-radius-pill)', cursor: 'pointer', maxWidth: 195 },
+  miniPill: { appearance: 'none', border: '1.5px solid var(--g4-text)', borderRadius: 'var(--g4-radius-pill)', padding: '5px 8px', font: '700 10px/1 var(--g4-font-ui)', cursor: 'pointer' },
   error: { font: '600 12px/1.3 var(--g4-font-ui)', color: 'var(--g4-scarlet)', margin: '6px 0 0' },
   sectionLabel: { font: '700 10px/1 var(--g4-font-ui)', letterSpacing: '0.5px', textTransform: 'uppercase', color: 'var(--g4-text-muted)', margin: '6px 0 0' },
   tiles: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 },

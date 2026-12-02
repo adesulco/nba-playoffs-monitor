@@ -61,7 +61,27 @@ export default function Aturan4a() {
             <li><strong>Standar</strong> — {tx('ladder + jagoan + underdog.', 'tangga poin + jagoan + underdog.')}</li>
             <li><strong>Sultan</strong> — {tx(`Standar + star penalty + streak bonus (+${TEMPLATES.sultan.streak_bonus} for ${TEMPLATES.sultan.streak_len} correct picks in a row).`, `Standar + potongan bintang + bonus streak (+${TEMPLATES.sultan.streak_bonus} untuk ${TEMPLATES.sultan.streak_len} pick tepat beruntun).`)}</li>
           </ul>
-          <p style={S.p}>{tx('Rules freeze at the first lock. Standings tiebreak: points, then exact scores, then nyaris, then whoever picked earliest.', 'Aturan terkunci saat lock pertama. Urutan klasemen bila seri: poin, lalu skor tepat, lalu nyaris, lalu siapa yang pick lebih dulu.')}</p>
+          <p style={S.p}>{tx('Rules freeze at the first lock. Standings tiebreak: total points, bracket points, exact scores, nyaris count, weekly round caps (🧢 Topi Pekan), then closest average margin distance (TDM).', 'Aturan terkunci saat lock pertama. Urutan klasemen bila poin sama: total poin, poin bagan, skor tepat, jumlah nyaris, jumlah Topi Pekan (🧢 juara pekan), lalu selisih skor rata-rata paling dekat (TDM).')}</p>
+        </section>
+
+        <section style={S.card}>
+          <h2 style={S.h2}>{tx('Topi Pekan 🧢 — Weekly Round Cap', 'Topi Pekan 🧢 — Juara Pekan')}</h2>
+          <p style={S.p}>
+            {tx(
+              'Every completed matchweek or playoff round awards a Topi Pekan (🧢) badge in your grup to the highest scorer of that round. Round ties break on exact scores in that round, then closest margin distance, then earliest pick.',
+              'Setiap pekan atau babak yang tuntas menghadiahkan lencana Topi Pekan (🧢) di grupmu untuk peraih poin tertinggi di babak itu. Jika poin babak sama, pemenang ditentukan dari skor tepat di babak itu, selisih skor terdekat, lalu waktu pick tercepat.'
+            )}
+          </p>
+        </section>
+
+        <section style={S.card}>
+          <h2 style={S.h2}>{tx('Playoff Brackets — Forgiving Round & Babak Baru', 'Bagan Playoff — Fleksibel per Babak & Babak Baru')}</h2>
+          <p style={S.p}>
+            {tx(
+              'In Forgiving Round mode (default), you earn full round points whenever a team you picked wins in that round — even if a group-stage twist or bracket reseed placed them in another matchup. Missed the opening round? Re-enter at Quarterfinals/Semifinals via Babak Baru (0.75× points).',
+              'Di mode Fleksibel per Babak (default), kamu tetap dapat poin penuh setiap kali tim jagoanmu menang di babak tersebut — walau posisi grup atau reseeding memindahkannya ke jalur laga lain. Bagan awal meleset? Masuk lagi lewat tiket Babak Baru (poin 0,75×).'
+            )}
+          </p>
         </section>
 
         <section style={S.card}>

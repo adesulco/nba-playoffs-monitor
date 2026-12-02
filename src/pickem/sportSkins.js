@@ -1,14 +1,14 @@
 /**
- * Sport skin config — R1-5 (v0.82.0).
+ * Sport skin config — R1-5 (v0.82.0) + Wave 2 APAC Skins.
  *
  * The design contract (README §"Skin config" / canvas #5c): all sports
  * use exactly the same 6 primitives, and THIS TABLE is the only thing
  * that changes between them. If a sport needs a new layout, the pattern
  * is wrong — fix the pattern, don't fork the sport.
  *
- * Keep this sport-generic: keys are sports ('bola', 'basket'), never
+ * Keep this sport-generic: keys are sports ('bola', 'basket', 'footy'), never
  * competitions ('AFF2026'). Competitions map to a sport via
- * skinForCompetition() so EPL, AFF, and Liga 1 all share 'bola'.
+ * skinForCompetition() so EPL, AFF, SPL, and Super League all share 'bola'.
  *
  * Named mechanics keep their Indonesian names per the voice rule
  * (Tebak Skor, jagoan/★, colek) in both locales.
@@ -38,7 +38,7 @@ export const SPORT_SKINS = {
       { key: 'first_scorer', label: { en: 'First scorer', id: 'Pencetak gol' }, shipped: false },
     ],
     lockVerb: { en: 'Kick-off', id: 'Kick-off' },
-    rhythm: { en: 'Weekly (EPL) · tournament (AFF)', id: 'Mingguan (EPL) · turnamen (AFF)' },
+    rhythm: { en: 'Weekly (EPL / SPL / Super League) · tournament', id: 'Mingguan (EPL / SPL / Super League) · turnamen' },
     // Live tile: minute + score.
     liveTile: 'minute',
   },
@@ -93,15 +93,15 @@ export const SPORT_SKINS = {
     eventUnit: { en: 'Match', id: 'Pertandingan' },
     primaryPick: 'WL',
     primaryLabels: [
-      { value: 'H', short: 'W' },
-      { value: 'A', short: 'L' },
+      { value: 'H', short: '1' },
+      { value: 'A', short: '2' },
     ],
     allowDraw: false,
     bonusPicks: [
-      { key: 'set_count', label: { en: 'Set count', id: 'Jumlah set' }, shipped: false },
+      { key: 'set_count', label: { en: 'Set score (3-0 / 3-1 / 3-2)', id: 'Skor set (3-0 / 3-1 / 3-2)' }, shipped: true },
     ],
     lockVerb: { en: 'First serve', id: 'Servis pertama' },
-    rhythm: { en: 'Final Four', id: 'Final Four' },
+    rhythm: { en: 'Proliga Final Four · Bo5', id: 'Final Four Proliga · Bo5' },
     liveTile: 'set',
   },
   mlbb: {
@@ -144,6 +144,26 @@ export const SPORT_SKINS = {
     rhythm: { en: 'BWF Knockout · R16 to Final', id: 'Fase Gugur BWF · 16 Besar ke Final' },
     liveTile: 'set',
   },
+  footy: {
+    key: 'footy',
+    label: 'Footy',
+    emoji: '🏉',
+    accent: 'var(--g4-sport-footy)',
+    accentHex: '#0F4C81',
+    eventUnit: { en: 'Match', id: 'Laga' },
+    primaryPick: 'WL',
+    primaryLabels: [
+      { value: 'H', short: '1' },
+      { value: 'A', short: '2' },
+    ],
+    allowDraw: false,
+    bonusPicks: [
+      { key: 'point_diff', label: { en: 'Winning margin', id: 'Selisih poin' }, shipped: true },
+    ],
+    lockVerb: { en: 'First bounce', id: 'Mulai laga' },
+    rhythm: { en: 'Top-8 Finals · Sep–Oct', id: 'Finals Top-8 · Sep–Okt' },
+    liveTile: 'quarter',
+  },
 };
 
 /** Competition key → sport skin key — read from the registry (doc 17 §2.1). */
@@ -172,6 +192,7 @@ export function skinForCompetition(competitionKey, competition) {
   if (s === 'esports' || s === 'mlbb') return skin('mlbb');
   if (s === 'badminton') return skin('badminton');
   if (s === 'volleyball' || s === 'voli') return skin('voli');
+  if (s === 'footy' || s === 'afl' || s === 'nrl') return skin('footy');
   return skin(DEFAULT_SKIN);
 }
 

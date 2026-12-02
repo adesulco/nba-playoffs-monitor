@@ -11,7 +11,7 @@
  *
  * Row contract:
  *   key              fixtures.league / pickem_rules.league / leagues.competition
- *   sport            skin key: 'bola' | 'basket' | 'motogp' | 'voli'
+ *   sport            skin key: 'bola' | 'basket' | 'motogp' | 'voli' | 'mlbb' | 'badminton' | 'footy'
  *   season           '2026-27'
  *   label            { en, id }      labelShort { en, id }
  *   structure        'league' | 'tournament' | 'playoff-series'
@@ -41,7 +41,7 @@ const ESPN_FOOTBALL_KO = {
 };
 
 const ROWS = [
-  // ── Playoff Pick'em v3 Portfolio (2027–2028 Tentpoles, Decisions D1–D4) ───
+  // ── Playoff Pick'em v3 Portfolio (2027–2028 Tentpoles, Decisions D1–D4 + Wave 2 APAC) ───
   {
     key: 'M8-KO-2027',
     sport: 'mlbb',
@@ -135,6 +135,38 @@ const ROWS = [
     sportAccent: '#E07B00',
   },
   {
+    key: 'SPL-RUNIN-2027',
+    sport: 'bola',
+    season: '2026-27',
+    tier: 'playoff',
+    label: { en: 'SPL Title Run-In', id: 'Penentuan SPL Singapura' },
+    labelShort: { en: 'SPL', id: 'SPL' },
+    labelLong: { en: 'Singapore Premier League 2026/27 · Final 5 Weeks', id: '5 Pekan Penentuan Singapore Premier League 2026/27' },
+    structure: 'league',
+    rounds: { unit: 'MW', count: 5 },
+    features: { match: true, score: true, jagoan: true, bracket: false, survivor: false },
+    window: { opensAt: '2027-04-16T00:00:00Z', closesAt: '2027-05-18T00:00:00Z' },
+    lock: { policy: 'kickoff', offsetMin: 0 },
+    feed: {
+      provider: 'espn', code: 'sgp.1', mode: 'rolling', status: 'upcoming',
+      seedMode: 'create',
+      tricodeOverrides: {},
+      clubs: {
+        'Lion City Sailors': 'LCS',
+        'BG Tampines Rovers': 'TAM',
+        'Albirex Niigata (S)': 'ALB',
+        'Geylang International': 'GEY',
+        'Balestier Khalsa': 'BAL',
+        'Hougang United': 'HOU',
+        'Tanjong Pagar United': 'TPU',
+        'Young Lions': 'YGL',
+      },
+    },
+    teamsLeagueKey: 'SPL-2026-27',
+    scoringTemplate: 'standar',
+    sportAccent: '#D92D1C',
+  },
+  {
     key: 'SUDIRMAN-2027',
     sport: 'badminton',
     season: '2027',
@@ -156,6 +188,29 @@ const ROWS = [
     teamsLeagueKey: 'BWF-NATIONS',
     scoringTemplate: 'standar',
     sportAccent: '#1F7A3D',
+  },
+  {
+    key: 'PROLIGA-FF-2027',
+    sport: 'voli',
+    season: '2027',
+    tier: 'playoff',
+    topologyKey: 'PROLIGA-FF-2027',
+    label: { en: 'Proliga Final Four', id: 'Final Four Proliga' },
+    labelShort: { en: 'Proliga', id: 'Proliga' },
+    labelLong: { en: 'Proliga Indonesia 2027 Final Four & Grand Final', id: 'Final Four & Grand Final Proliga 2027' },
+    structure: 'single-elim',
+    rounds: { unit: 'R', count: 3 },
+    features: { match: true, score: true, jagoan: true, bracket: true, survivor: false },
+    window: { opensAt: '2027-04-20T00:00:00Z', closesAt: '2027-05-18T00:00:00Z' },
+    lock: { policy: 'kickoff', offsetMin: 0 },
+    feed: {
+      provider: 'manual', code: 'idn.proliga', mode: 'window', status: 'upcoming',
+      from: '2027-04-22', to: '2027-05-16',
+      tricodeOverrides: {},
+    },
+    teamsLeagueKey: 'PROLIGA-2027',
+    scoringTemplate: 'standar',
+    sportAccent: '#7A2E8E',
   },
   {
     key: 'EPL-RUNIN-2027',
@@ -244,6 +299,52 @@ const ROWS = [
     teamsLeagueKey: 'IBL-2027',
     scoringTemplate: 'standar',
     sportAccent: '#E07B00',
+  },
+  {
+    key: 'AFL-FINALS-2027',
+    sport: 'footy',
+    season: '2027',
+    tier: 'playoff',
+    topologyKey: 'AFL-FINALS-2027',
+    label: { en: 'AFL Finals', id: 'Finals AFL' },
+    labelShort: { en: 'AFL', id: 'AFL' },
+    labelLong: { en: 'Australian Football League 2027 Finals Series', id: 'Finals Australian Football League 2027 · MCG' },
+    structure: 'single-elim',
+    rounds: { unit: 'W', count: 4 },
+    features: { match: true, score: true, jagoan: true, bracket: true, survivor: false },
+    window: { opensAt: '2027-08-29T00:00:00Z', closesAt: '2027-10-04T00:00:00Z' },
+    lock: { policy: 'kickoff', offsetMin: 0 },
+    feed: {
+      provider: 'squiggle', code: 'afl.2027', mode: 'window', status: 'upcoming',
+      from: '2027-09-02', to: '2027-10-02',
+      tricodeOverrides: {},
+    },
+    teamsLeagueKey: 'AFL-2027',
+    scoringTemplate: 'standar',
+    sportAccent: '#0F4C81',
+  },
+  {
+    key: 'NRL-FINALS-2027',
+    sport: 'footy',
+    season: '2027',
+    tier: 'playoff',
+    topologyKey: 'NRL-FINALS-2027',
+    label: { en: 'NRL Finals', id: 'Finals NRL' },
+    labelShort: { en: 'NRL', id: 'NRL' },
+    labelLong: { en: 'National Rugby League 2027 Finals Series', id: 'Finals National Rugby League 2027 · Sydney' },
+    structure: 'single-elim',
+    rounds: { unit: 'W', count: 4 },
+    features: { match: true, score: true, jagoan: true, bracket: true, survivor: false },
+    window: { opensAt: '2027-09-05T00:00:00Z', closesAt: '2027-10-05T00:00:00Z' },
+    lock: { policy: 'kickoff', offsetMin: 0 },
+    feed: {
+      provider: 'manual', code: 'nrl.2027', mode: 'window', status: 'upcoming',
+      from: '2027-09-10', to: '2027-10-03',
+      tricodeOverrides: {},
+    },
+    teamsLeagueKey: 'NRL-2027',
+    scoringTemplate: 'standar',
+    sportAccent: '#0F4C81',
   },
   {
     key: 'AFC-ASIAN-CUP-2027',
@@ -439,6 +540,7 @@ const LEGACY_SPORT = {
   voli: 'volleyball',
   mlbb: 'esports',
   badminton: 'badminton',
+  footy: 'footy',
 };
 
 function withLegacy(row) {
@@ -487,11 +589,15 @@ export const COMPETITION_ORDER = [
   'ID-Masters-2027',
   'UCL-KO-2026-27',
   'NBA-Playoffs-2027',
+  'SPL-RUNIN-2027',
   'SUDIRMAN-2027',
+  'PROLIGA-FF-2027',
   'EPL-RUNIN-2027',
   'LIGA1-RUNIN-2027',
   'ID-Open-2027',
   'IBL-Playoffs-2027',
+  'AFL-FINALS-2027',
+  'NRL-FINALS-2027',
   'AFC-ASIAN-CUP-2027',
   'EPL-2026-27',
   'LIGA1-2026-27',

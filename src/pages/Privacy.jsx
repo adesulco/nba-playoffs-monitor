@@ -21,8 +21,8 @@ import SEO from '../components/SEO.jsx';
  * Art. 56 (overseas transfer disclosure). Also bridges GDPR Art. 6(1)(a)
  * for EU visitors because PostHog/Sentry/Vercel/OneSignal are all US-hosted.
  *
- * Entity: kept anonymous per F-012 decision ("Tim gibol.co" — no NIB,
- * no registered address). Contact channels: hi@gibol.co (general) +
+ * Entity: KAS Studio (South Jakarta, Indonesia) — KAS-11.
+ * Contact channels: halo@gibol.co (support), privacy@kasstudio.id (UU PDP),
  * security@gibol.co (security disclosures via /.well-known/security.txt).
  */
 export default function Privacy() {
@@ -52,16 +52,14 @@ export default function Privacy() {
             <li>Preferensi yang kamu set di gibol — bahasa, tema, klub favorit, watchlist — disimpan di browser kamu (<code>localStorage</code>), tidak dikirim ke server.</li>
             <li>Data skor olahraga yang ditampilkan diambil dari sumber publik (ESPN, Jolpica F1, API-Football) lewat proxy server kami.</li>
             <li>Notifikasi push (OneSignal) cuma aktif kalau kamu klik tombol opt-in secara eksplisit.</li>
-            <li>Kontak privasi: <a href="mailto:hi@gibol.co" style={linkStyle}>hi@gibol.co</a></li>
+            <li>Kontak layanan: <a href="mailto:halo@gibol.co" style={linkStyle}>halo@gibol.co</a> · Meja Privasi Grup (UU PDP): <a href="mailto:privacy@kasstudio.id" style={linkStyle}>privacy@kasstudio.id</a></li>
           </ul>
         </Section>
 
         <Section id="pengendali" title="Siapa pengendali data?">
           <p>
-            gibol.co dioperasikan oleh <strong>Tim gibol.co</strong>. Untuk pertanyaan
-            tentang data pribadi kamu, hubungi <a href="mailto:hi@gibol.co" style={linkStyle}>hi@gibol.co</a>.
-            Untuk laporan masalah keamanan, gunakan <a href="mailto:security@gibol.co" style={linkStyle}>security@gibol.co</a>
-            {' '}(detail di <a href="/.well-known/security.txt" style={linkStyle}>security.txt</a>).
+            <strong>gibol.co</strong> diterbitkan dan dikelola oleh <strong>KAS Studio</strong> (Jakarta Selatan, Indonesia) selaku Pengendali Data Pribadi (<em>Personal Data Controller</em>) sesuai <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong>. Permohonan dukungan pemain, kemitraan, dan uji coba tertutup dikompilasi secara terpusat melalui sistem internal <strong>KAS Admin</strong> (<code>admin.kasstudio.id</code>) tanpa pernah diteruskan ke surel pribadi staf. Untuk pertanyaan layanan produk hubungi <a href="mailto:halo@gibol.co" style={linkStyle}>halo@gibol.co</a>, untuk hak subjek data dan penghapusan data hubungi <a href="mailto:privacy@kasstudio.id" style={linkStyle}>privacy@kasstudio.id</a>, dan untuk laporan keamanan gunakan <a href="mailto:security@gibol.co" style={linkStyle}>security@gibol.co</a>
+            {' '}(detail di <a href="/.well-known/security.txt" style={linkStyle}>security.txt</a> serta ringkasan statis di <a href="/privacy.html" style={linkStyle}>/privacy.html</a>).
           </p>
         </Section>
 

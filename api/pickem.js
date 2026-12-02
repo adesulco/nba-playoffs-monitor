@@ -75,6 +75,7 @@ import getBracketHandler from './_lib/pickem/get-bracket.js';
 import peerBracketHandler from './_lib/pickem/peer-bracket.js';
 import rolloverLeagueHandler from './_lib/pickem/rollover-league.js';
 import opsPlayoffHandler from './_lib/pickem/ops-playoff.js';
+import fixtureConsensusHandler from './_lib/pickem/fixture-consensus.js';
 
 export default async function handler(req, res) {
   const action = String(req.query?._action || req.query?.action || '').trim().toLowerCase();
@@ -119,6 +120,7 @@ export default async function handler(req, res) {
     case 'peer-bracket':           return peerBracketHandler(req, res);
     case 'rollover-league':        return rolloverLeagueHandler(req, res);
     case 'ops-playoff':            return opsPlayoffHandler(req, res);
+    case 'fixture-consensus':      return fixtureConsensusHandler(req, res);
     default:
       return res.status(400).json({
         error: 'unknown_action',
@@ -131,7 +133,7 @@ export default async function handler(req, res) {
           'list-predictions',
           'update-league-settings', 'league-detail', 'survivor-board', 'merge-guest',
           'approve-member', 'grant-entitlement', 'rollover-league', 'ops-playoff',
-          'get-fixture', 'get-prediction', 'update-profile', 'leaderboard-national', 'enter-result',
+          'get-fixture', 'get-prediction', 'fixture-consensus', 'update-profile', 'leaderboard-national', 'enter-result',
         ],
       });
   }

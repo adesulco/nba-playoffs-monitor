@@ -1,10 +1,13 @@
 /**
- * /grup/baru — create a grup in the 4a grammar (doc 17 S2).
+ * /grup/baru — create a grup in the 4a grammar (doc 17 S2 + Wave 1 Forgiving Bracket Mode).
  *
- * Three decisions, one screen: name, competition (registry rows with an
- * open or upcoming window), template (Santai / Standar / Sultan →
- * leagues.scoring_config.template, doc 17 §1 Templates). Gugur can be
- * switched on from the grup home afterwards. Signed-in only.
+ * Decisions on one screen:
+ *   1. Grup name
+ *   2. Competition (Playoff / Run-in tentpoles)
+ *   3. Match scoring template (Santai / Standar / Sultan)
+ *   4. Bracket knockout rule when competition has a bracket:
+ *      - `forgiving_round` (Default — Playoff Pick'Ems style: team wins that round = points, even via another bracket path)
+ *      - `strict_slot` (Classic: team must win in the exact bracket slot)
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -20,6 +23,25 @@ const TEMPLATES = [
   { key: 'santai',  name: 'Santai',  en: 'Ladder only. Every pick counts the same.',                  id: 'Tangga poin saja. Semua pick setara.' },
   { key: 'standar', name: 'Standar', en: 'Ladder + jagoan ★ ×2 + underdog ×1.5.',                       id: 'Tangga poin + jagoan ★ ×2 + underdog ×1,5.' },
   { key: 'sultan',  name: 'Sultan',  en: 'Standar + jagoan miss costs a point + streak bonus +3.',      id: 'Standar + jagoan meleset kena −1 + bonus streak +3.' },
+];
+
+const BRACKET_MODES = [
+  {
+    key: 'forgiving_round',
+    name: { en: 'Forgiving Round (Recommended)', id: 'Fleksibel per Babak (Disarankan)' },
+    desc: {
+      en: 'Points count whenever your picked team wins that round, even if they took a different bracket path.',
+      id: 'Poin tetap dihitung asal tim pilihanmu menang di babak tersebut, walau pindah jalur bagan.',
+    },
+  },
+  {
+    key: 'strict_slot',
+    name: { en: 'Strict Bracket Slot', id: 'Slot Bagan Ketat' },
+    desc: {
+      en: 'Classic tree rule: teams must win in the exact bracket slot you placed them.',
+      id: 'Aturan klasik: tim harus menang persis di kotak bagan tempat kamu menaruhnya.',
+    },
+  },
 ];
 
 export default function GrupCreate4a() {
@@ -51,8 +73,11 @@ function GrupCreateInner() {
     return qp && COMPETITIONS[qp] ? qp : defaultPlayoffCompetitionKey();
   });
   const [template, setTemplate] = useState('standar');
+  const [bracketMode, setBracketMode] = useState('forgiving_round');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+
+  const selectedComp = COMPETITIONS[competition];
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -73,7 +98,10 @@ function GrupCreateInner() {
       visibility: 'private',
       competition,
       enabled_modes: { match: true, jagoan: template !== 'santai', upset: template !== 'santai', bracket: !!comp?.hasBracket, survivor: false },
-      scoring_config: { template },
+      scoring_config: {
+        template,
+        ...(comp?.hasBracket ? { bracket_scoring_mode: bracketMode } : {}),
+      },
     });
     setSubmitting(false);
     if (!res?.ok) { setError(String(res?.error || tx('Could not create the grup', 'Gagal bikin grup'))); return; }
@@ -125,7 +153,7 @@ function GrupCreateInner() {
           ))}
         </div>
 
-        <div style={S.label}>{tx('Scoring template', 'Template poin')}</div>
+        <div style={S.label}>{tx('Match scoring template', 'Template poin laga')}</div>
         <div style={S.templates}>
           {TEMPLATES.map((t) => (
             <button
@@ -139,6 +167,26 @@ function GrupCreateInner() {
             </button>
           ))}
         </div>
+
+        {selectedComp?.hasBracket && (
+          <>
+            <div style={S.label}>{tx('Playoff bracket scoring', 'Aturan poin bagan Playoff')}</div>
+            <div style={S.templates}>
+              {BRACKET_MODES.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setBracketMode(m.key)}
+                  style={{ ...S.template, ...(bracketMode === m.key ? S.templateOn : {}) }}
+                >
+                  <span style={S.templateName}>{m.name[lang] || m.name.id}</span>
+                  <span style={S.templateDesc}>{m.desc[lang] || m.desc.id}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
         <p style={S.hint}>
           {tx('Exact score 5 · result + margin 3 · result 2 · nyaris 1. Frozen after the first lock.',
               'Skor tepat 5 · hasil + selisih 3 · hasil 2 · nyaris 1. Terkunci setelah lock pertama.')}

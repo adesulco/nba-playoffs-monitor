@@ -32,6 +32,7 @@ import { IconChevronRight, IconMoon, IconSun } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
+import { formatMatchTime, formatShortDate } from '../lib/timezone.js';
 import SEO from '../components/SEO.jsx';
 import { avatarColor } from './avatar.js';
 
@@ -45,7 +46,7 @@ export default function MainShell() {
 
 function MainShellInner() {
   const navigate = useNavigate();
-  const { lang, toggleLang } = useApp();
+  const { lang, toggleLang, effectiveTimeZone, tzLabel, tzPref, cycleTzPref } = useApp();
   const { user } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
 
@@ -128,9 +129,7 @@ function MainShellInner() {
 
   const primaryGrup = grups[0] || null;
   const isNight = theme4a === 'dark';
-  const dateLabel = new Date().toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', {
-    day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta',
-  });
+  const dateLabel = formatShortDate(new Date(), lang, { day: 'numeric', month: 'short' }, effectiveTimeZone);
 
   const guestBracket = useMemo(
     () => (topology ? getGuestBracket(competitionKey, 'full') : null),
@@ -139,11 +138,13 @@ function MainShellInner() {
 
   const opensDateLabel = useMemo(() => {
     if (!competition?.openAt) return '';
-    const d = new Date(competition.openAt);
-    return d.toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', {
-      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta',
-    });
-  }, [competition?.openAt, lang]);
+    return formatShortDate(
+      competition.openAt,
+      lang,
+      { day: 'numeric', month: 'short', year: 'numeric' },
+      effectiveTimeZone,
+    );
+  }, [competition?.openAt, lang, effectiveTimeZone]);
 
   function goPick(f) {
     navigate(`/pick/${f.id}?league=${encodeURIComponent(competitionKey)}`);
@@ -165,6 +166,15 @@ function MainShellInner() {
           </span>
         </div>
         <div style={S.headerRight}>
+          <button
+            type="button"
+            onClick={cycleTzPref}
+            title={tx(`Kickoff timezone: ${tzLabel} (${tzPref === 'auto' ? 'Auto' : tzPref})`, `Zona waktu kickoff: ${tzLabel} (${tzPref === 'auto' ? 'Otomatis' : tzPref})`)}
+            aria-label={tx(`Switch timezone (${tzLabel})`, `Ganti zona waktu (${tzLabel})`)}
+            style={S.ctrlPill}
+          >
+            {tzLabel}
+          </button>
           <button
             type="button"
             onClick={toggleLang}
@@ -200,9 +210,11 @@ function MainShellInner() {
             if (!c) return null;
             const active = k === competitionKey;
             const cSkin = skinForCompetition(k, c);
-            const startShort = new Date(c.openAt).toLocaleDateString(
-              lang === 'id' ? 'id-ID' : 'en-GB',
-              { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }
+            const startShort = formatShortDate(
+              c.openAt,
+              lang,
+              { day: 'numeric', month: 'short' },
+              effectiveTimeZone,
             );
             return (
               <button
@@ -352,10 +364,7 @@ function MainShellInner() {
                 key={f.id}
                 skin={skin}
                 eyebrow={`● ${(competition?.label || '').toUpperCase()} · R${f.matchday}`}
-                timeLabel={new Date(f.kickoff_at).toLocaleTimeString(
-                  lang === 'id' ? 'id-ID' : 'en-GB',
-                  { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }
-                ) + ' WIB'}
+                timeLabel={formatMatchTime(f.kickoff_at, lang, effectiveTimeZone)}
                 homeTeam={f.home_team}
                 awayTeam={f.away_team}
                 separator={skin.key === 'basket' ? '@' : 'vs'}
@@ -414,6 +423,19 @@ function MainShellInner() {
             <span style={{ font: '800 16px/1 var(--g4-font-display)', color: 'var(--g4-accent)' }}>+</span>
           </button>
         )}
+
+        {/* Free Predictor Tools Hub (/tools) */}
+        <button type="button" onClick={() => navigate('/tools')} style={S.toolsRow}>
+          <span style={{ flex: 1, textAlign: 'left' }}>
+            <span style={{ display: 'block', font: '800 14px/1.1 var(--g4-font-display)' }}>
+              {tx('Standings & Bracket Predictors', 'Alat Prediksi Klasemen & Bagan')}
+            </span>
+            <span style={{ display: 'block', font: '500 11px/1.3 var(--g4-font-ui)', color: 'var(--g4-text-muted)', marginTop: 3 }}>
+              {tx('Super League · Premier League · SPL · AFL · Free, no login.', 'Super League · Premier League · SPL · AFL · Gratis tanpa akun.')}
+            </span>
+          </span>
+          <span style={{ font: '800 15px/1 var(--g4-font-ui)', color: 'var(--g4-accent)' }}>→</span>
+        </button>
 
         {/* Papan Nasional entry */}
         <button type="button" onClick={() => navigate('/papan')} style={S.papanRow}>
@@ -644,6 +666,11 @@ const S = {
     gap: 10,
     cursor: 'pointer',
     boxSizing: 'border-box',
+  },
+  toolsRow: {
+    appearance: 'none', border: '1.5px solid var(--g4-text)', width: '100%', background: 'var(--g4-surface)', color: 'var(--g4-text)',
+    borderRadius: 'var(--g4-radius-card)', padding: '13px 16px', display: 'flex', alignItems: 'center', gap: 10,
+    cursor: 'pointer', boxSizing: 'border-box',
   },
   papanRow: {
     appearance: 'none', border: 'none', width: '100%', background: 'var(--g4-ink-block)', color: 'var(--g4-paper)',

@@ -1,10 +1,11 @@
 # Gibol — Playoff Pick'em v3 Status & Developer Handover
 
-**Finalized Date:** 2026-12-01 *(Feature-Frozen for Dec 2026 Internal Dogfooding)*  
+**Finalized Date:** 2026-12-02 *(APAC Regional Revamp Waves 0–3 Shipped)*  
 **Live Production:** `https://www.gibol.co`  
-**Live Version:** `v0.92.1` (branch `main`, repo `https://github.com/adesulco/nba-playoffs-monitor.git`)  
-**Local Canonical Repo:** `/Users/user/Developer/4. Ventures/gibol`  
-**Local Docs Mirror:** `/Users/user/Documents/4. Ventures/Gibol/GIBOL_PLAYOFF_PICKEM_STATUS_2026-12-01.md`  
+**Publisher & Studio Unit:** **KAS Studio** (`KAS-11` · South Jakarta, Indonesia · `admin.kasstudio.id`)  
+**Live Version:** `v0.93.0` (branch `main`, repo `https://github.com/adesulco/nba-playoffs-monitor.git`)  
+**Local Canonical Repo:** `/Users/user/Developer/2. KAS/KAS Studio/gibol`  
+**Local Docs Mirror:** `/Users/user/Documents/4. Ventures/Gibol/GIBOL_PLAYOFF_PICKEM_STATUS_2026-12-01.md` *(Note: iCloud Documents move paused per 26 Nov 2026 FILING_RULES §9 freeze)*  
 **Supabase Project:** `egzacjfbmgbcwhtvqixc` (Postgres 17 · migrations `0024`, `0025`, `0026`, `0027` **applied & verified**)  
 **Vercel Project:** `nba-playoffs-monitor` (Hobby plan · **8/12 Node functions**, edge functions exempt)
 
@@ -13,9 +14,9 @@
 ## 1. Quick Start for Next Developer
 
 ```bash
-cd "/Users/user/Developer/4. Ventures/gibol"
+cd "/Users/user/Developer/2. KAS/KAS Studio/gibol"
 npm install
-npm test                            # 11 suites, 147/147 Vitest tests (~400ms)
+npm test                            # 13 suites, Vitest unit tests (scoring, topology, regional TZ & currency)
 npm run registry                    # Syncs src/pickem/competitions.json after editing competitions.js
 npm run build                       # test + check-registry + check-seam + check-vocab + vite build + prerender
 node scripts/check-api-columns.mjs  # Probes all 87 API/script Supabase selects against live prod
@@ -72,6 +73,18 @@ DEV_API_PROXY=https://www.gibol.co npm run dev
   - **Komandan Rewards (`rollover-league.js`):** Grups completing a Playoff with `≥ 8` active members automatically unlock a complimentary Playoff Pass on rollover (`komandan_reward_granted: true`).
 - **Automated ESPN Knockout Bracket Sync:**
   - `api/_lib/pickem/espn-bracket-sync.js` (+ unit tests) wired into `scripts/backfill-fixtures-football.mjs` (UCL two-leg aggregate + Final) and `scripts/backfill-fixtures-nba.mjs` (NBA Bo7 series wins `4-0..4-3`) to auto-update `playoff_topology_state` and auto-rescore all brackets hands-free.
+
+### APAC Regional Revamp Waves 0–3 (`v0.93.0`, `2026-12-02`)
+- **KAS Studio Onboarding (`KAS-11`):** Relocated repo to `/Users/user/Developer/2. KAS/KAS Studio/gibol`, registered `id.kasstudio.gibol` in `kas-admin` (`0019_onboard_gibol.sql`), added UU PDP `/privacy.html` & `/support.html` + `src/lib/kasAdminIntake.js` (`verify:portfolio-privacy` **18/18** repos PASS), and archived 42 legacy root ship-notes/design-handoffs into `docs/archive/`.
+- **Wave 0 — Dynamic APAC Timezone & Multi-Currency Billing:** `src/lib/timezone.js` (`WIB` / `WITA` / `WIT` / `SGT` + kickoff-instant DST-accurate `AEST`/`AEDT`, `ACST`/`ACDT`, `AWST` with 1-tap header cycling) and `src/pickem/pricing.js` + `api/billing.js` (`IDR` Midtrans QRIS + `SGD` / `AUD` / `USD` Stripe Checkout).
+- **Wave 1 — Playoff Pick'Ems Forgiving Brackets, Dynamic Reseeding & `/tools` Predictors:** `forgiving_round` default knockout scoring + `reseedOf` highest-vs-lowest seed pairing (`playoffTopology.js`, `GrupCreate4a.jsx`, `ops-playoff.js`, `league-detail.js`), plus zero-login `/tools` & `/tools/:leagueSlug` regional standings/ladder predictors (`tablePredictor.js`, `Tools4a.jsx`) across Super League ID, Premier League, Singapore SPL, and Australia AFL (`?t=` base36 sharing + proximity scoring).
+- **Wave 2 — Regional APAC Tentpoles, Squiggle AFL Mapper & Superbru Awards:**
+  - Added `SPL-RUNIN-2027`, `PROLIGA-FF-2027`, `AFL-FINALS-2027`, and `NRL-FINALS-2027` (`competitions.js` + `competitions.json`), enabled Voli Bo5 set scores (`3–0`/`3–1`/`3–2`), and added the `footy` skin (`--g4-sport-footy: #0F4C81`) with AFL & NRL margin bands (`sportSkins.js`, `PickSheet.jsx`).
+  - Added Australian Top-8 Qualifying/Elimination `doubleChance` Finals topologies (`AFL-FINALS-2027`, `NRL-FINALS-2027`) + Proliga Final Four (`PROLIGA-FF-2027`) in `playoffTopology.js`, plus the 18-club Squiggle public API mapper (`api/_lib/pickem/squiggle-afl.js`).
+  - Added Superbru-style Weekly Round Winner Cap (`Topi Pekan` `🧢` / `latest_round_cap` + `round_caps`) and Total Distance from Margin (`TDM` `margin_distance_avg`) leaderboard tiebreakers (`api/_lib/pickem/superbru-awards.js`, `league-detail.js`, `GrupHome.jsx`, `Aturan4a.jsx`).
+- **Wave 3 — Satori Share Cards (`/tools` & `Topi Pekan`) + Post-Lock Matchday Crowd Consensus (`18/18` suites):**
+  - Wired dynamic `1200×630` `<SEO image={...} />` unfurl cards and `1080×1080` WhatsApp/IG Satori share cards for `/tools/:leagueSlug` standings predictions (`Tools4a.jsx`) and 1-tap `Topi Pekan` weekly winner shares (`GrupHome.jsx`, `share.test.js`).
+  - Built anti-peek post-lock matchday crowd consensus (`api/_lib/pickem/fixture-consensus.js`, `api/pickem.js`, `src/pickem/api.js`, `PickSheet.jsx`) surfacing `Suara Publik` outcome splits, top picked scorelines/margins, and `< 25%` `⚡ ×1.5` Underdog badges once a fixture locks — keeping **8/12** Vercel Hobby Node functions.
 
 ---
 

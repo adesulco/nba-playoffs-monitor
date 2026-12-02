@@ -179,6 +179,60 @@ const STATIC_ROUTES = [
     jsonLd: undefined,
   },
   {
+    path: '/tools',
+    title: 'Simulator Klasemen & Bagan Playoff Gratis | gibol.co',
+    description: 'Susun prediksi klasemen BRI Super League, Premier League, Singapore Premier League, dan AFL serta simulasikan bagan playoff M8, UCL, dan NBA tanpa login.',
+    keywords: 'prediksi klasemen super league, premier league table predictor, singapore premier league predictor, afl ladder predictor, simulasi bagan playoff, gibol tools',
+    jsonLd: breadcrumb([
+      { name: 'gibol.co', url: '/' },
+      { name: 'Alat Prediksi', url: '/tools' },
+    ]),
+  },
+  {
+    path: '/tools/super-league',
+    title: 'Prediksi Klasemen BRI Super League 2026/27 | gibol.co',
+    description: 'Susun urutan 18 klub BRI Super League Indonesia dari juara sampai zona degradasi dalam 30 detik tanpa daftar.',
+    keywords: 'prediksi klasemen super league, simulator klasemen liga 1 indonesia, persib persija persebaya klasemen',
+    jsonLd: breadcrumb([
+      { name: 'gibol.co', url: '/' },
+      { name: 'Alat Prediksi', url: '/tools' },
+      { name: 'BRI Super League', url: '/tools/super-league' },
+    ]),
+  },
+  {
+    path: '/tools/premier-league',
+    title: 'Prediksi Klasemen Premier League 2026/27 | gibol.co',
+    description: 'Susun urutan 20 klub Liga Inggris dari juara, 4 besar UCL, hingga zona degradasi dan bagikan ke grup WhatsApp.',
+    keywords: 'premier league table predictor, prediksi klasemen liga inggris, simulator klasemen epl',
+    jsonLd: breadcrumb([
+      { name: 'gibol.co', url: '/' },
+      { name: 'Alat Prediksi', url: '/tools' },
+      { name: 'Premier League', url: '/tools/premier-league' },
+    ]),
+  },
+  {
+    path: '/tools/spl',
+    title: 'Singapore Premier League Table Predictor 2026/27 | gibol.co',
+    description: 'Rank all Singapore Premier League clubs from #1 title winner to wooden spoon in 30 seconds with zero login.',
+    keywords: 'singapore premier league table predictor, spl standings simulator, lion city sailors tampines rovers',
+    jsonLd: breadcrumb([
+      { name: 'gibol.co', url: '/' },
+      { name: 'Alat Prediksi', url: '/tools' },
+      { name: 'Singapore Premier League', url: '/tools/spl' },
+    ]),
+  },
+  {
+    path: '/tools/afl',
+    title: 'AFL Ladder Predictor & Top-8 Finals Simulator 2027 | gibol.co',
+    description: 'Rank all 18 AFL clubs, lock your Top 4 double-chance finalists and Top 8 cutline, and challenge your mates.',
+    keywords: 'afl ladder predictor 2027, afl top 8 simulator, footy ladder predictor australia',
+    jsonLd: breadcrumb([
+      { name: 'gibol.co', url: '/' },
+      { name: 'Alat Prediksi', url: '/tools' },
+      { name: 'AFL Ladder Predictor', url: '/tools/afl' },
+    ]),
+  },
+  {
     path: '/about',
     title: 'Tentang gibol.co — Dashboard Olahraga Indonesia',
     description: 'gibol.co dibangun untuk fan bola Indonesia — skor live NBA, F1, Liga Inggris, Liga 1 Indonesia, Piala Dunia 2026, semua dengan waktu WIB.',

@@ -6,8 +6,13 @@ node_modules
 .DS_Store
 *.log
 
+# Archived historical ship notes & design handoffs — never needed in Vercel builds.
+docs/archive
+docs/archive/
+docs/archive/**
+
 # v0.22.0 — Python content engine. Lives in this repo as a sibling package
-# (per docs/content-engine-response.md § 1) but does NOT deploy to Vercel.
+# (per docs/archive/content-engine-response.md § 1) but does NOT deploy to Vercel.
 # It runs locally + via Cloudflare Workers / GitHub Actions per spec § 10.
 #
 # Vercel Build Inference scans the upload tree for pyproject.toml / *.py

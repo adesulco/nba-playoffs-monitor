@@ -113,6 +113,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/tools",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tools/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/ops",
       "destination": "/index.html"
     },

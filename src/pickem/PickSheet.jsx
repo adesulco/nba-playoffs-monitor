@@ -27,7 +27,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { listFixtures, upsertPrediction, listPredictions, joinGrup, leagueDetail, getFixture, getPrediction } from './api.js';
+import { listFixtures, upsertPrediction, listPredictions, joinGrup, leagueDetail, getFixture, getPrediction, getFixtureConsensus } from './api.js';
 import { saveGuestPrediction, getGuestPrediction, saveGuestInvite, listGuestPredictions } from './guestStore.js';
 import Countdown4a from './components/Countdown4a.jsx';
 import { shareCard } from './share.js';
@@ -37,6 +37,7 @@ import { PickChip, LockBadge, formatCountdown } from './components/primitives4a.
 import { IconChevronLeft, IconStar, IconCheck } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
+import { formatMatchDayTime } from '../lib/timezone.js';
 import SEO from '../components/SEO.jsx';
 import { evPick, evLockComplete, evFirstPick } from '../lib/pickemEvents.js';
 
@@ -79,7 +80,48 @@ function buildSportQ2(skinKey, fixture, outcome, showAll, tx) {
     };
   }
 
-  // 3. Basketball (NBA / IBL Winning Margin Bands encoded around base 100)
+  // 3. Volleyball (Proliga Best-of-5 set scores: 3-0, 3-1, 3-2)
+  if (skinKey === 'voli') {
+    const winScores = [[3, 0], [3, 1], [3, 2]];
+    const pairs = outcome === 'A'
+      ? winScores.map(([w, l]) => [l, w])
+      : winScores;
+    return {
+      title: tx('Set score (Best of 5)?', 'Skor set (Best of 5)?'),
+      hint: tx('Exact set score 5 · winner 2 · nyaris 1 · ★ ×2', 'Skor set tepat 5 · pemenang 2 · nyaris 1 · ★ ×2'),
+      canExpand: false,
+      items: pairs.map(([h, a]) => ({ h, a, label: `${h}–${a}` })),
+    };
+  }
+
+  // 4. Footy (AFL & NRL Winning Margin Bands encoded around base 100)
+  if (skinKey === 'footy') {
+    const isNrl = league.includes('NRL');
+    const bands = isNrl
+      ? [
+          { diff: 4, en: '1–6 pts (golden point / tight)', id: 'Tipis 1–6 poin' },
+          { diff: 10, en: '7–12 pts (1–2 tries)', id: '7–12 poin' },
+          { diff: 16, en: '13–18 pts', id: '13–18 poin' },
+          { diff: 24, en: '19+ pts (dominant)', id: 'Dominan 19+ poin' },
+        ]
+      : [
+          { diff: 6, en: '1–12 pts (under 2 goals)', id: 'Tipis 1–12 poin' },
+          { diff: 18, en: '13–24 pts (2–4 goals)', id: '13–24 poin' },
+          { diff: 32, en: '25–39 pts', id: '25–39 poin' },
+          { diff: 48, en: '40+ pts (blowout)', id: 'Dominan 40+ poin' },
+        ];
+    return {
+      title: tx('Winning margin?', 'Selisih poin kemenangan?'),
+      hint: tx('Result + margin band 3–5 · winner 2 · ★ ×2', 'Hasil + selisih poin 3–5 · pemenang 2 · ★ ×2'),
+      canExpand: false,
+      items: bands.map((b) => {
+        const [h, a] = outcome === 'A' ? [100, 100 + b.diff] : [100 + b.diff, 100];
+        return { h, a, label: tx(b.en, b.id) };
+      }),
+    };
+  }
+
+  // 5. Basketball (NBA / IBL Winning Margin Bands encoded around base 100)
   if (skinKey === 'basket') {
     const bands = [
       { diff: 3, en: '1–5 pts (clutch)', id: 'Tipis 1–5 poin' },
@@ -98,7 +140,7 @@ function buildSportQ2(skinKey, fixture, outcome, showAll, tx) {
     };
   }
 
-  // 4. Football (Winner-filtered scorelines so Q2 never contradicts Q1!)
+  // 6. Football (Winner-filtered scorelines so Q2 never contradicts Q1!)
   let base;
   let extra = [];
   if (outcome === 'H') {
@@ -138,7 +180,7 @@ function PickSheetInner() {
   const { fixtureId } = useParams();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { lang } = useApp();
+  const { lang, effectiveTimeZone } = useApp();
   const { user } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
 
@@ -157,6 +199,7 @@ function PickSheetInner() {
   // Matchweek chaining (doc 17 S2): the other fixtures of this MW and which
   // ones already have my pick → "x dari y pick MW" + "Pick berikutnya".
   const [mw, setMw] = useState({ fixtures: [], pickedIds: new Set() });
+  const [consensus, setConsensus] = useState(null);
   const landedAt = useRef(Date.now());
   const tapsRef = useRef(0);
 
@@ -237,6 +280,22 @@ function PickSheetInner() {
   }, [lockAtMs]);
   const secondsLeft = lockAtMs != null ? Math.max(0, Math.floor((lockAtMs - now) / 1000)) : null;
   const locked = fixture ? (fixture.status !== 'scheduled' || (secondsLeft != null && secondsLeft <= 0)) : false;
+
+  // Wave 3: Post-lock Crowd Consensus ("Suara Publik") — strictly fetched once locked.
+  useEffect(() => {
+    if (!locked || !fixture?.id) {
+      setConsensus(null);
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      const res = await getFixtureConsensus({ fixture_id: fixture.id });
+      if (!cancelled && res?.ok && res.locked && res.consensus) {
+        setConsensus(res.consensus);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [locked, fixture?.id]);
 
   const mwUnit = competition?.rounds?.unit || 'MW';
   const mwPicked = mw.fixtures.filter((f) => (f.id === fixtureId ? (saved || mw.pickedIds.has(f.id)) : mw.pickedIds.has(f.id))).length;
@@ -320,11 +379,8 @@ function PickSheetInner() {
 
   const home = fixture.home_team;
   const away = fixture.away_team;
-  const kickoff = fixture.kickoff_at ? new Date(fixture.kickoff_at) : null;
-  const kickoffLabel = kickoff
-    ? kickoff.toLocaleString(lang === 'id' ? 'id-ID' : 'en-GB', {
-        weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta',
-      }).toUpperCase() + ' WIB'
+  const kickoffLabel = fixture.kickoff_at
+    ? formatMatchDayTime(fixture.kickoff_at, lang, effectiveTimeZone, { uppercase: true })
     : '';
 
   // Options come from the skin, so Basket renders two and Bola three.
@@ -405,6 +461,64 @@ function PickSheetInner() {
       </div>
 
       <div className="g4-body" style={S.body}>
+        {/* Wave 3: Post-lock Crowd Consensus ("Suara Publik") + Underdog ⚡ ×1.5 indicator */}
+        {locked && consensus && consensus.total_picks > 0 && (
+          <section style={S.consensusBox} aria-label={tx('Crowd picks', 'Suara publik')}>
+            <div style={S.consensusHead}>
+              <span>
+                {tx(`CROWD PULSE · ${consensus.total_picks} PICKS`, `SUARA PUBLIK · ${consensus.total_picks} PICK`)}
+              </span>
+              {consensus.star_pct > 0 && (
+                <span style={{ color: '#B87E00' }}>
+                  ★ {consensus.star_pct}% {tx('starred', 'pasang bintang')}
+                </span>
+              )}
+            </div>
+            <div style={S.consensusBar}>
+              {options.map((o) => {
+                const bucket = consensus.outcomes?.[o.value];
+                const pct = bucket?.pct || 0;
+                if (pct <= 0) return null;
+                const bg = o.value === 'H' ? skin.accent : o.value === 'A' ? 'var(--g4-ink-block)' : '#8E8477';
+                return (
+                  <div
+                    key={o.value}
+                    style={{ width: `${Math.max(pct, 6)}%`, background: bg, height: '100%' }}
+                    title={`${o.label}: ${pct}%`}
+                  />
+                );
+              })}
+            </div>
+            <div style={S.consensusChips}>
+              {options.map((o) => {
+                const bucket = consensus.outcomes?.[o.value] || { pct: 0, is_underdog: false };
+                return (
+                  <span key={o.value} style={S.consensusPill}>
+                    <strong>{o.label}</strong> {bucket.pct}%
+                    {bucket.is_underdog && (
+                      <span style={S.underdogBadge} title={tx('Under 25% crowd share · ×1.5 bonus', 'Di bawah 25% suara publik · poin ×1,5')}>
+                        ⚡ ×1.5
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+            {Array.isArray(consensus.top_scores) && consensus.top_scores.length > 0 && (
+              <div style={S.topScoresRow}>
+                <span style={{ color: 'var(--g4-text-muted)' }}>
+                  {tx('Top picks:', 'Skor favorit:')}
+                </span>
+                {consensus.top_scores.map((ts) => (
+                  <span key={`${ts.h}-${ts.a}`} style={S.scoreTag}>
+                    {formatConsensusScore(ts.h, ts.a, skin.key, home, away)} ({ts.pct}%)
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Q1 — winner. The only required answer. */}
         <section style={S.card}>
           <h2 style={S.q}>1 · {tx('Who wins?', 'Siapa yang menang?')}</h2>
@@ -471,7 +585,7 @@ function PickSheetInner() {
               </button>
             )}
           </div>
-          {score && !locked && skin.key !== 'basket' && (
+          {score && !locked && skin.key !== 'basket' && skin.key !== 'footy' && (
             <p style={S.hint}>
               {tx(
                 `${home} ${score[0]}–${score[1]} ${away}`,
@@ -615,6 +729,15 @@ function stageLabel(fixture, lang) {
   return lang === 'id' ? `GRUP · MD${md}` : `GROUP · MD${md}`;
 }
 
+function formatConsensusScore(h, a, skinKey, home, away) {
+  if ((skinKey === 'footy' || skinKey === 'basket') && (h >= 100 || a >= 100)) {
+    const diff = Math.abs(h - a);
+    const side = h >= a ? home : away;
+    return `${side} +${diff}`;
+  }
+  return `${h}–${a}`;
+}
+
 function Shell({ children }) {
   return (
     <div className="g4-shell" style={S.shell}>{children}</div>
@@ -707,6 +830,66 @@ const S = {
     border: '1px solid var(--g4-border)',
     borderRadius: 'var(--g4-radius-card)',
     padding: 'var(--g4-pad-card-sm) var(--g4-pad-card)',
+  },
+  consensusBox: {
+    background: 'var(--g4-surface)',
+    border: '1.5px solid var(--g4-text)',
+    borderRadius: 'var(--g4-radius-card)',
+    padding: '10px 14px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 7,
+  },
+  consensusHead: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    font: '800 9px/1 var(--g4-font-ui)',
+    letterSpacing: '0.5px',
+    color: 'var(--g4-text-muted)',
+  },
+  consensusBar: {
+    display: 'flex',
+    height: 7,
+    borderRadius: 999,
+    overflow: 'hidden',
+    background: 'var(--g4-locked-chip-bg)',
+    gap: 2,
+  },
+  consensusChips: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  consensusPill: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    background: 'var(--g4-bg)',
+    border: '1px solid var(--g4-border)',
+    borderRadius: '999px',
+    padding: '4px 9px',
+    font: '600 11px/1.2 var(--g4-font-ui)',
+  },
+  underdogBadge: {
+    background: 'var(--g4-star-bg)',
+    color: '#9A6700',
+    borderRadius: 999,
+    padding: '2px 6px',
+    font: '800 9px/1 var(--g4-font-ui)',
+  },
+  topScoresRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    font: '600 10px/1.2 var(--g4-font-ui)',
+  },
+  scoreTag: {
+    background: 'var(--g4-bg)',
+    borderRadius: 6,
+    padding: '3px 7px',
+    font: '700 10px/1.1 var(--g4-font-ui)',
   },
   q: {
     font: '800 14px/1.25 var(--g4-font-display)',

@@ -34,6 +34,7 @@ import TabBar4a from './components/TabBar4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
+import { formatShortDate } from '../lib/timezone.js';
 import SEO from '../components/SEO.jsx';
 
 export default function GugurSheet() {
@@ -47,7 +48,7 @@ export default function GugurSheet() {
 function GugurSheetInner() {
   const { code } = useParams();
   const navigate = useNavigate();
-  const { lang } = useApp();
+  const { lang, effectiveTimeZone } = useApp();
   const { user } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
 
@@ -246,7 +247,7 @@ function GugurSheetInner() {
                 {mdFixtures.map((f) => (
                   <div key={f.id} style={S.fixtureRow}>
                     <span style={S.fixtureMeta}>
-                      {new Date(f.kickoff_at).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-GB', { weekday: 'short', timeZone: 'Asia/Jakarta' })}
+                      {formatShortDate(f.kickoff_at, lang, { weekday: 'short' }, effectiveTimeZone)}
                     </span>
                     {[
                       { code: f.home_team, name: f.home?.name },

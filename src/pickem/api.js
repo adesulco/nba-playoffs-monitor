@@ -766,6 +766,23 @@ export async function getFixture({ id }) {
 }
 
 /**
+ * getFixtureConsensus({ fixture_id }) → { ok, locked, consensus }.
+ * Public read; returns `consensus: null` while `locked === false` (anti-peek).
+ */
+export async function getFixtureConsensus({ fixture_id }) {
+  if (!fixture_id) return { ok: false, error: 'fixture_id required', locked: false, consensus: null };
+  try {
+    const { res, data } = await cachedGet(buildUrl('fixture-consensus', { fixture_id }));
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data, 'consensus unavailable'), locked: false, consensus: null };
+    }
+    return { ok: true, locked: !!data.locked, consensus: data.consensus || null };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err), locked: false, consensus: null };
+  }
+}
+
+/**
  * getPrediction({ fixture_id }) → { ok, prediction|null }. Auth required.
  */
 export async function getPrediction({ fixture_id }) {

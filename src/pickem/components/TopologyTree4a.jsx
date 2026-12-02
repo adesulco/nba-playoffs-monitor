@@ -97,6 +97,11 @@ export default function TopologyTree4a({
       const label = up ? (lang === 'id' ? up.roundLabel.id : up.roundLabel.en).split('·')[0].trim() : src.loserOf;
       return tx(`Drop ${label}`, `Turun ${label}`);
     }
+    if (src.reseedOf) {
+      return src.reseedOf.side === 'low'
+        ? tx('Lowest remaining seed', 'Unggulan terendah sisa')
+        : tx('Highest remaining seed', 'Unggulan tertinggi sisa');
+    }
     return 'TBD';
   };
 
@@ -184,6 +189,9 @@ export default function TopologyTree4a({
         </div>
         {topology.shape === 'double-elim' && (
           <span style={S.shapeTag}>{tx('Upper + Lower', 'Upper + Lower')}</span>
+        )}
+        {topology.shape !== 'double-elim' && topology.nodes?.some((n) => n.doubleChance) && (
+          <span style={S.shapeTag}>{tx('Top-4 Double Chance', 'Top-4 Double Chance')}</span>
         )}
       </div>
 

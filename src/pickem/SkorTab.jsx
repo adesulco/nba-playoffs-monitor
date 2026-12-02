@@ -29,6 +29,7 @@ import SideRail4a from './components/SideRail4a.jsx';
 import { IconLiveDot } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
+import { formatMatchDayTime } from '../lib/timezone.js';
 import SEO from '../components/SEO.jsx';
 
 const POLL_MS = 60_000;
@@ -62,7 +63,7 @@ export default function SkorTab() {
 
 function SkorTabInner() {
   const navigate = useNavigate();
-  const { lang } = useApp();
+  const { lang, effectiveTimeZone } = useApp();
   const { user } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
 
@@ -241,10 +242,7 @@ function SkorTabInner() {
                   <span style={{ minWidth: 0, textAlign: 'left' }}>
                     <span style={S.finishedMeta}>
                       {COMPETITIONS[f.league]?.label || f.league} ·{' '}
-                      {new Date(f.kickoff_at).toLocaleString(lang === 'id' ? 'id-ID' : 'en-GB', {
-                        weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta',
-                      })}{' '}
-                      WIB
+                      {formatMatchDayTime(f.kickoff_at, lang, effectiveTimeZone)}
                     </span>
                     <span style={S.finishedScore}>
                       {f.home_team} vs {f.away_team}
