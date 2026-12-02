@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gibol</string>
+    <string name="title_activity_main">Gibol</string>
+    <string name="package_name">id.kasstudio.gibol</string>
+    <string name="custom_url_scheme">id.kasstudio.gibol</string>
+</resources>

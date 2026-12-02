@@ -99,7 +99,11 @@ function compFromRegistry(key) {
   return {
     league: r.key,
     season: r.season,
+    tier: r.tier || 'archive',
     shape: r.structure === 'league' ? 'league' : 'tournament',
+    windowOpensAt: r.window?.opensAt || null,
+    windowClosesAt: r.window?.closesAt || null,
+    roundsCount: r.rounds?.count || null,
     espn: r.feed.mode === 'rolling'
       ? { code: r.feed.code, rolling: true }
       : { code: r.feed.code, from: r.feed.from, to: r.feed.to },
@@ -109,7 +113,7 @@ function compFromRegistry(key) {
     clubs: r.feed.clubs || null,
     fixtureDownload: r.feed.seedSource?.provider === 'fixturedownload' ? { url: r.feed.seedSource.url } : null,
     // 'create': league-shape rows are created from the feed with a
-    // Monday-anchored matchweek (Liga 1: no seed source exists).
+    // Monday-anchored matchweek (Liga 1 & SPL-RUNIN-2027: no external seed JSON).
     seedMode: r.feed.seedMode || 'match',
     roundsStartsAt: r.rounds?.startsAt || null,
     teamsLeagueKey: r.teamsLeagueKey || r.key,
@@ -291,10 +295,33 @@ function assignRounds(records) {
   return records;
 }
 
+function resolveFootballTricode(competitor, compCfg) {
+  const rawAbbr = String(competitor?.team?.abbreviation || '').trim().toUpperCase();
+  if (rawAbbr && compCfg.tricodeOverrides[rawAbbr]) {
+    return compCfg.tricodeOverrides[rawAbbr];
+  }
+  if (compCfg.clubs) {
+    const names = [
+      competitor?.team?.displayName,
+      competitor?.team?.shortDisplayName,
+      competitor?.team?.name,
+    ]
+      .filter(Boolean)
+      .map((s) => String(s).trim().toLowerCase());
+    for (const [clubName, tri] of Object.entries(compCfg.clubs)) {
+      const needle = clubName.toLowerCase().replace(/\s*\(s\)\s*/g, '').trim();
+      if (names.some((n) => n === clubName.toLowerCase() || (needle.length >= 5 && n.includes(needle)))) {
+        return tri;
+      }
+    }
+  }
+  return rawAbbr || null;
+}
+
 // Map one ESPN event → a normalized result record (not yet a db row).
 function mapEspnEvent(event, cfg) {
   const slug = event.season?.slug;
-  // League-shape competitions (EPL, Liga 1) have exactly one round type, so
+  // League-shape competitions (EPL, Liga 1, SPL-RUNIN-2027) have exactly one round type, so
   // ANY season.slug is the regular season. ESPN renamed eng.1's slug from
   // 'regular-season' to '2026-27-english-premier-league' and every MW1–MW5
   // event was skipped for 40 days while this cron exited green (audit
@@ -309,10 +336,19 @@ function mapEspnEvent(event, cfg) {
   if (!c) return { skip: 'no competition block' };
   const home = c.competitors?.find((t) => t.homeAway === 'home');
   const away = c.competitors?.find((t) => t.homeAway === 'away');
-  const homeAbbr = home?.team?.abbreviation;
-  const awayAbbr = away?.team?.abbreviation;
-  if (!homeAbbr || !awayAbbr) return { skip: 'missing team abbreviation' };
-  const tri = (a) => comp.tricodeOverrides[a] || a;
+  const homeTri = resolveFootballTricode(home, comp);
+  const awayTri = resolveFootballTricode(away, comp);
+  if (!homeTri || !awayTri) return { skip: 'missing team abbreviation' };
+
+  const kickoffIso = new Date(event.date).toISOString();
+  // 5-week Playoff Run-In leagues (`SPL-RUNIN-2027`, `EPL-RUNIN-2027`, `LIGA1-RUNIN-2027`)
+  // only ingest fixtures inside their official Playoff Run-In window.
+  if (comp.shape === 'league' && comp.tier === 'playoff' && comp.windowOpensAt && comp.windowClosesAt) {
+    const kMs = Date.parse(kickoffIso);
+    if (kMs < Date.parse(comp.windowOpensAt) || kMs > Date.parse(comp.windowClosesAt)) {
+      return { skip: `outside run-in window (${kickoffIso.slice(0, 10)})` };
+    }
+  }
 
   const state = c.status?.type?.state; // 'pre' | 'in' | 'post'
   const status = state === 'post' ? 'final' : state === 'in' ? 'live' : 'scheduled';
@@ -336,16 +372,16 @@ function mapEspnEvent(event, cfg) {
       const hs = parseScoreInt(home.shootoutScore);
       const as = parseScoreInt(away.shootoutScore);
       if (hs != null && as != null && hs !== as) outcome = hs > as ? 'H' : 'A';
-      else return { skip: `KO draw without shootout data (${homeAbbr} v ${awayAbbr})` };
+      else return { skip: `KO draw without shootout data (${homeTri} v ${awayTri})` };
     }
   }
 
   return {
     stage: round.stage,
     matchday: round.legs ? 'pending-leg' : round.matchday,
-    home_team: tri(homeAbbr),
-    away_team: tri(awayAbbr),
-    kickoff_at: new Date(event.date).toISOString(),
+    home_team: homeTri,
+    away_team: awayTri,
+    kickoff_at: kickoffIso,
     status,
     home_score: homeScore,
     away_score: awayScore,
@@ -410,10 +446,13 @@ async function main() {
       return;
     }
   }
+  const globalTricodes = new Set(
+    (await sbSelect('teams?select=tricode&limit=2000')).map((r) => r.tricode)
+  );
   const allowed = new Set(
     (await sbSelect(`teams?league=eq.${comp.teamsLeagueKey}&select=tricode`)).map((r) => r.tricode)
   );
-  console.log(`[football] db: ${dbFixtures.length} fixtures, ${allowed.size} teams`);
+  console.log(`[football] db: ${dbFixtures.length} fixtures, ${allowed.size} teams (${globalTricodes.size} global tricodes)`);
 
   const byPairDate = new Map(); // 'HOME:AWAY:YYYY-MM-DD' -> row
   const byPair = new Map();     // 'HOME:AWAY' -> row (league shape only)
@@ -504,15 +543,21 @@ async function main() {
       const dow = (anchor.getUTCDay() + 6) % 7; // Monday = 0
       const monday = Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth(), anchor.getUTCDate() - dow);
       for (const m of mapped) {
-        if (m.matchday == null) m.matchday = Math.floor((kick(m.kickoff_at) - monday) / (7 * 86400000)) + 1;
+        if (m.matchday == null) {
+          const rawMd = Math.max(1, Math.floor((kick(m.kickoff_at) - monday) / (7 * 86400000)) + 1);
+          m.matchday = comp.tier === 'playoff' && comp.roundsCount
+            ? Math.min(comp.roundsCount, rawMd)
+            : rawMd;
+        }
       }
     }
   }
 
-  // Seed missing teams before fixtures (FK on teams.tricode).
+  // Seed missing teams before fixtures (FK on teams.tricode), skipping any
+  // tricode already present globally so other sports' rows are never overwritten.
   if (seedMap && !DRY_RUN) {
     const teamRows = Object.entries(seedMap)
-      .filter(([tricode]) => !allowed.has(tricode))
+      .filter(([tricode]) => !globalTricodes.has(tricode))
       .map(([tricode, name]) => ({ tricode, name, city: name, league: comp.teamsLeagueKey }));
     if (teamRows.length) {
       const seeded = await sbUpsert('teams', teamRows, 'tricode');

@@ -5,7 +5,7 @@
  * onto Gibol's verified `public.fixtures` and `public.teams` schema.
  */
 
-export const SQUIGGLE_USER_AGENT = 'GibolPickem/1.0 (gibol.co)';
+export const SQUIGGLE_USER_AGENT = 'Gibol.co (masuk@gibol.co)';
 
 export const AFL_CLUB_TRICODES = Object.freeze({
   Adelaide: 'ADE',
@@ -83,6 +83,60 @@ export function aflMarginBand(homeScore, awayScore) {
   if (diff <= 24) return '13-24';
   if (diff <= 39) return '25-39';
   return '40+';
+}
+
+export function nrlMarginBand(homeScore, awayScore) {
+  const diff = Math.abs(Number(homeScore || 0) - Number(awayScore || 0));
+  if (diff <= 0) return null;
+  if (diff <= 6) return '1-6';
+  if (diff <= 12) return '7-12';
+  if (diff <= 18) return '13-18';
+  return '19+';
+}
+
+export function buildSquiggleUrl({ query = 'games', year = 2027 } = {}) {
+  return `https://api.squiggle.com.au/?q=${encodeURIComponent(query)};year=${encodeURIComponent(String(year))}`;
+}
+
+/**
+ * Extract official Top-8 AFL club tricodes (`#1..#8`) from Squiggle `standings`
+ * rows (`{ rank, name }`) so `AFL-FINALS-2027` Qualifying & Elimination Finals
+ * brackets (`#1v#4`, `#2v#3`, `#5v#8`, `#6v#7`) sync automatically.
+ */
+export function deriveAflTop8FromStandings(standings = [], { minPlayed = 18 } = {}) {
+  if (!Array.isArray(standings) || standings.length < 8) return null;
+  const sorted = [...standings]
+    .filter((r) => r && Number.isFinite(Number(r.rank)) && Number(r.rank) >= 1 && Number(r.rank) <= 8)
+    .sort((a, b) => Number(a.rank) - Number(b.rank));
+  if (sorted.length < 8) return null;
+  // Ignore pre-season alphabetical ladders (when Squiggle reports `played: 0`).
+  if (minPlayed > 0 && sorted.some((r) => Number(r.played || 0) < minPlayed)) {
+    return null;
+  }
+  const codes = [];
+  for (const row of sorted.slice(0, 8)) {
+    const code = AFL_CLUB_TRICODES[String(row.name || '').trim()];
+    if (!code || codes.includes(code)) return null;
+    codes.push(code);
+  }
+  return codes.length === 8 ? codes : null;
+}
+
+/**
+ * Build a `teamOverrides` map (`__seedOrder` + 8 club metadata entries) from an
+ * 8-club AFL seed order (`#1..#8`).
+ */
+export function buildAflTop8Overrides(top8Codes) {
+  if (!Array.isArray(top8Codes) || top8Codes.length !== 8) return null;
+  const overrides = { __seedOrder: [...top8Codes] };
+  top8Codes.forEach((code, idx) => {
+    overrides[code] = {
+      code,
+      name: AFL_TRICODE_NAMES[code] || code,
+      seed: `#${idx + 1}`,
+    };
+  });
+  return overrides;
 }
 
 export function mapSquiggleRound(game, finalsOnly = true) {

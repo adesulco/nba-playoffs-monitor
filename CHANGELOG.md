@@ -2,6 +2,30 @@
 
 Ship notes from v0.86.0 onward. Older notes (v0.1.0 – v0.85.0) live as comments in `src/lib/version.js`; that file is frozen as history and only `APP_VERSION` changes there now.
 
+## v1.0.0 — 2026-12-02 — APAC Regional Platform v1.0 (Automated Feeds, Grup Table Contests, WA Digest & Capacitor 8 Shell)
+
+- **Wave A0–A1 · Production Baseline & KAS Admin Onboarding (`KAS-11`):** Deployed `v0.93.0` to `https://www.gibol.co` (`13/13` routes verified HTTP 200), committed and live-applied `0019_onboard_gibol.sql` in `kas-admin` (`oxciczkwxwcvjliamxsh`) registering `id.kasstudio.gibol`, `halo@gibol.co`, `masuk@gibol.co`, and `press@gibol.co` under **KAS Studio**.
+- **Wave A2 · Auth Callback & Multi-Currency Webhook Hardening:** Disabled Vercel automatic `bodyParser` on `api/billing.js` so Stripe `Stripe-Signature` HMAC-SHA256 verifies exact raw JSON payloads (with multi-`v1` key rotation and `±300s` replay protection) alongside Midtrans SHA-512 QRIS settlements across `IDR` / `SGD` / `AUD` / `USD`. Expanded `PICKEM_ROUTE` in `AuthCallback.jsx` to cover `/tools`, `/p/:slug`, and `/ops`; added `scripts/verify-auth-billing-config.mjs`.
+- **Wave A3 · Automated APAC Data Feeds & `/ops` Preset Seed Loaders:**
+  - Shipped `scripts/backfill-fixtures-afl.mjs` + `.github/workflows/afl-backfill.yml` consuming Squiggle (`https://api.squiggle.com.au/?q=games;year=2027`, `User-Agent: Gibol.co (masuk@gibol.co)`) to auto-seed AFL clubs, auto-upsert/score AFL Finals matches, and auto-sync `AFL-FINALS-2027` Top-8 `doubleChance` brackets (`espn-bracket-sync.js`).
+  - Extended `scripts/backfill-fixtures-football.mjs` for `SPL-RUNIN-2027` (`HGU` tricode collision-safe, 5-week Run-In window clamp, club-name fallback) and added 1-tap `/ops` preset seed & fixture loaders (`sub_action: 'load-preset-seeds'`) for `PROLIGA-FF-2027` and `NRL-FINALS-2027`.
+- **Wave A4 · Grup Season Table Contests (`/tools` Connected to Grup):**
+  - Created and live-applied `supabase/migrations/0028_table_predictions.sql` (`public.table_predictions` with strict RLS; `28/28` checks passing in `scripts/rls-attack.mjs`).
+  - Added `upsert-table-prediction` and `list-table-leaderboard` under `api/_lib/pickem/` dispatched via `api/pickem.js` (0 new Vercel Node functions; reusing `scoreTablePrediction` proximity + `total_distance` `TDM`), plus **Kunci ke Grup** on `Tools4a.jsx` and the **`Klasemen Tebakan`** tab on `GrupHome.jsx`.
+- **Wave A5 · Regional Web Push & 1-Tap `Rekap Pekan WA` Digest:**
+  - Localized `playoff-lock-reminders.js` 60-minute bracket & match lock push alerts with `WIB · SGT · AEST/AEDT` regional clocks and added automated post-matchday `Topi Pekan` (`🧢`) winner push dispatch in `api/cron/nba-close-game-scan.js` (`channel: 'topi_pekan'`).
+  - Added `src/pickem/weeklyRecap.js`, enriched `league-detail.js` (`sharpest_tdm` + `< 25%` `⚡ ×1.5` `underdog_hits`), and added the 1-tap **Rekap Pekan WA** digest on `GrupHome.jsx`.
+- **Wave A6 · Capacitor 8 Native iOS & Android App Shell (`id.kasstudio.gibol`):**
+  - Wrapped the Sistem 4a SPA in Capacitor 8 (`capacitor.config.json`, `ios/`, `android/`, JDK 21 `scripts/release-android.sh`, `scripts/sync-capacitor-shell.mjs`, `MOBILE_BUILD.md`) with native WebView origin/CORS routing (`src/pickem/api.js`, `api/pickem.js`, `api/billing.js`), Apple `PrivacyInfo.xcprivacy` (`NSPrivacyTracking = false`), `AD_ID` stripped, and byte-identical `privacy.html` & `support.html` parity verified via `kas-admin` `verify:portfolio-privacy`.
+
+## v0.93.0 — 2026-12-02 — APAC Regional Revamp Waves 0–3 (`/tools`, Forgiving Brackets, Superbru Caps & Consensus)
+
+- Shipped dynamic APAC timezones (`WIB`/`WITA`/`WIT`/`SGT`/`AEST`/`AEDT`/`ACST`/`AWST`), multi-currency pricing (`IDR` QRIS + `SGD`/`AUD`/`USD` Stripe), `forgiving_round` bracket scoring + `reseedOf`, zero-login `/tools/:leagueSlug` table predictors (`super-league`, `premier-league`, `spl`, `afl`), `SPL-RUNIN-2027` / `PROLIGA-FF-2027` / `AFL-FINALS-2027` / `NRL-FINALS-2027` tentpoles, Superbru `Topi Pekan` (`🧢`) & `TDM` tiebreakers, Satori share cards, and post-lock `Suara Publik` matchday consensus.
+
+## v0.92.0–v0.92.1 — 2026-12-01 — RLS Hardening (`0024`–`0027`), 60m Lock Reminders, `/p/:slug` Partner Pools & ESPN Sync
+
+- Applied migrations `0024`–`0027` live on Supabase (`25/25` `rls-attack.mjs`), added 60-minute Playoff Lock Web Push reminders, `/p/:slug` branded partner pools + Komandan Rewards, and automated ESPN knockout bracket sync for UCL & NBA.
+
 ## v0.91.1 — 2026-11-29 — Sistem 4a visual polish (from live preview)
 
 - Gated `SearchOnboardingTooltip` behind `FourAChromeGate` in `src/App.jsx` so the legacy `⌘K` tooltip no longer floats over the Playoff Tentpole ribbon on `/` where `V2TopBar` is hidden.

@@ -21,18 +21,23 @@ import {
 import { COMPETITIONS, BRACKET_COMPETITION_ORDER } from './competitions.js';
 import { skinForCompetition } from './sportSkins.js';
 import { cardUrl, shareCard } from './share.js';
+import { listMyGrups, upsertTablePrediction } from './api.js';
 import Logo4a from './components/Logo4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
 import SideRail4a from './components/SideRail4a.jsx';
-import { IconChevronLeft, IconShare } from './components/icons4a.jsx';
+import { IconChevronLeft, IconShare, IconCheck } from './components/icons4a.jsx';
+import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import { trackEvent } from '../lib/analytics.js';
 import SEO from '../components/SEO.jsx';
 
 export default function Tools4a() {
   const { leagueSlug } = useParams();
-  if (!leagueSlug) return <ToolsHub />;
-  return <TablePredictorScreen slug={leagueSlug} />;
+  return (
+    <AuthProvider>
+      {!leagueSlug ? <ToolsHub /> : <TablePredictorScreen slug={leagueSlug} />}
+    </AuthProvider>
+  );
 }
 
 function ToolsHub() {
@@ -152,10 +157,12 @@ function TablePredictorScreen({ slug }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { lang } = useApp();
+  const { user } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
 
   const predictor = getTablePredictor(slug);
   const activePredictor = predictor || TABLE_PREDICTORS['super-league'];
+  const grupQueryCode = String(searchParams.get('grup') || '').trim();
   const clubsByCode = useMemo(
     () => Object.fromEntries(activePredictor.clubs.map((c) => [c.code, c])),
     [activePredictor],
@@ -168,6 +175,11 @@ function TablePredictorScreen({ slug }) {
   });
   const [dragIdx, setDragIdx] = useState(null);
   const [shareFeedback, setShareFeedback] = useState(null);
+  const [myGrups, setMyGrups] = useState([]);
+  const [selectedGrupCode, setSelectedGrupCode] = useState(grupQueryCode);
+  const [lockBusy, setLockBusy] = useState(false);
+  const [lockedResult, setLockedResult] = useState(null);
+  const [lockErr, setLockErr] = useState(null);
 
   useEffect(() => {
     const q = searchParams.get('t');
@@ -176,14 +188,73 @@ function TablePredictorScreen({ slug }) {
     } else {
       setOrder(loadGuestTableOrder(activePredictor.slug) || defaultClubOrder(activePredictor));
     }
+    setLockedResult(null);
+    setLockErr(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePredictor.slug]);
 
+  useEffect(() => {
+    if (!user) {
+      setMyGrups([]);
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      const res = await listMyGrups();
+      if (cancelled || !res?.ok) return;
+      const list = (res.grups || []).filter((g) => g && g.invite_code);
+      setMyGrups(list);
+      if (grupQueryCode) {
+        setSelectedGrupCode(grupQueryCode);
+      } else if (list.length > 0) {
+        setSelectedGrupCode((prev) => prev || list[0].invite_code);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user, grupQueryCode]);
+
   const applyOrder = (nextOrder) => {
     setOrder(nextOrder);
+    setLockedResult(null);
     saveGuestTableOrder(activePredictor.slug, nextOrder);
     const encoded = encodeTableQuery(activePredictor, nextOrder);
-    if (encoded) setSearchParams({ t: encoded }, { replace: true });
+    const nextParams = {};
+    if (encoded) nextParams.t = encoded;
+    if (grupQueryCode) nextParams.grup = grupQueryCode;
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleLockToGrup = async () => {
+    saveGuestTableOrder(activePredictor.slug, order);
+    const encoded = encodeTableQuery(activePredictor, order);
+    const qs = new URLSearchParams();
+    if (encoded) qs.set('t', encoded);
+    if (selectedGrupCode) qs.set('grup', selectedGrupCode);
+    const nextPath = `/tools/${activePredictor.slug}${qs.toString() ? `?${qs.toString()}` : ''}`;
+
+    if (!user) {
+      navigate(`/masuk?next=${encodeURIComponent(nextPath)}`);
+      return;
+    }
+    const targetCode = selectedGrupCode || grupQueryCode;
+    if (!targetCode) {
+      navigate(`/grup/baru?competition=${encodeURIComponent(activePredictor.linkedCompetition)}`);
+      return;
+    }
+    if (lockBusy) return;
+    setLockBusy(true);
+    setLockErr(null);
+    const res = await upsertTablePrediction({
+      league_code: targetCode,
+      predictor_slug: activePredictor.slug,
+      club_order: order,
+    });
+    setLockBusy(false);
+    if (!res?.ok) {
+      setLockErr(String(res?.error || tx('Could not lock table to grup', 'Gagal mengunci klasemen ke grup')));
+      return;
+    }
+    setLockedResult(res);
   };
 
   const handleMove = (from, to) => {
@@ -416,6 +487,82 @@ function TablePredictorScreen({ slug }) {
         </div>
 
         <div style={S.shareCardBox}>
+          <div style={S.eyebrow}>
+            {tx('SEASON TABLE CONTEST · GRUP', 'ADU KLASEMEN TEBAKAN · GRUP')}
+          </div>
+          {user && (myGrups.length > 0 || grupQueryCode) && (
+            <select
+              value={selectedGrupCode}
+              onChange={(e) => {
+                setSelectedGrupCode(e.target.value);
+                setLockedResult(null);
+              }}
+              aria-label={tx('Select grup', 'Pilih grup')}
+              style={{
+                font: '700 13px/1.2 var(--g4-font-ui)',
+                padding: '10px 12px',
+                borderRadius: 10,
+                border: '1.5px solid var(--g4-text)',
+                background: 'var(--g4-bg)',
+                color: 'var(--g4-text)',
+              }}
+            >
+              {grupQueryCode && !myGrups.some((g) => g.invite_code === grupQueryCode) && (
+                <option value={grupQueryCode}>Grup · {grupQueryCode}</option>
+              )}
+              {myGrups.map((g) => (
+                <option key={g.id || g.invite_code} value={g.invite_code}>
+                  {g.name} ({g.invite_code})
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            type="button"
+            disabled={lockBusy}
+            onClick={handleLockToGrup}
+            style={{ ...S.grupLaunchBtn, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+          >
+            <IconCheck size={15} />
+            <span>
+              {lockBusy
+                ? tx('Locking to Grup…', 'Mengunci ke Grup…')
+                : tx('Lock to Grup', 'Kunci ke Grup')}
+            </span>
+          </button>
+          {lockErr && (
+            <div style={{ font: '600 12px/1.35 var(--g4-font-ui)', color: 'var(--g4-scarlet)' }}>
+              {lockErr}
+            </div>
+          )}
+          {lockedResult?.league?.invite_code && (
+            <div style={S.savedDraftTag}>
+              ✓ {tx(
+                `Locked to ${lockedResult.league.name} (#1 ${champion?.code} · ${lockedResult.score?.total ?? 0} pts)`,
+                `Terkunci ke grup ${lockedResult.league.name} (#1 ${champion?.code} · ${lockedResult.score?.total ?? 0} poin)`
+              )}{' '}
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/grup/${encodeURIComponent(lockedResult.league.invite_code)}?tab=table&predictor=${encodeURIComponent(activePredictor.slug)}`
+                  )
+                }
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--g4-win)',
+                  font: '800 11px/1.2 var(--g4-font-ui)',
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  padding: '0 4px',
+                }}
+              >
+                {tx('Open Klasemen Tebakan →', 'Lihat Klasemen Tebakan →')}
+              </button>
+            </div>
+          )}
           <button type="button" onClick={handleShare} style={S.primaryBtn}>
             <IconShare size={15} />
             <span>{shareFeedback || tx('Share Table Card & Link', 'Bagikan Kartu & Link Klasemen')}</span>
@@ -425,9 +572,9 @@ function TablePredictorScreen({ slug }) {
             onClick={() =>
               navigate(`/grup/baru?competition=${encodeURIComponent(activePredictor.linkedCompetition)}`)
             }
-            style={S.grupLaunchBtn}
+            style={{ ...S.ctrlPill, width: '100%', padding: '10px 14px', textAlign: 'center' }}
           >
-            {tx('Challenge Your WhatsApp Grup →', 'Adu Prediksi di Grup WhatsApp →')}
+            {tx('Create New WhatsApp Grup →', 'Buat Grup WhatsApp Baru →')}
           </button>
         </div>
       </div>

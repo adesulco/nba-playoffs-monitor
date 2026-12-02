@@ -35,6 +35,15 @@ function trackOnce(key, eventName, params) {
 // ============================================================================
 
 const BASE = '/api/pickem';
+const BILLING_BASE = '/api/billing';
+
+function resolveApiOrigin() {
+  if (typeof window === 'undefined') return '';
+  const isCap =
+    window.location?.protocol === 'capacitor:' ||
+    Boolean(window.Capacitor?.isNativePlatform?.());
+  return isCap ? 'https://www.gibol.co' : '';
+}
 
 // ── Read cache (doc 17 S2): short SWR window + in-flight dedupe for the GET
 // actions the screens poll. A pick/join/settings write invalidates the
@@ -85,7 +94,7 @@ function buildUrl(action, params = {}) {
     if (v == null || v === '') continue;
     usp.set(k, String(v));
   }
-  return `${BASE}?${usp.toString()}`;
+  return `${resolveApiOrigin()}${BASE}?${usp.toString()}`;
 }
 
 async function readJson(res) {
@@ -497,7 +506,7 @@ export async function opsEnterFixtures({ adminToken, fixtures, result }) {
  */
 export async function getBillingConfig() {
   try {
-    const { res, data } = await cachedGet('/api/billing?_action=config', { ttl: 60000 });
+    const { res, data } = await cachedGet(`${resolveApiOrigin()}${BILLING_BASE}?_action=config`, { ttl: 60000 });
     if (!res.ok || !data?.ok) return { ok: false, midtrans: false, stripe: false, manual: true };
     return data;
   } catch {
@@ -509,7 +518,7 @@ export async function createBillingOrder(payload) {
   const token = await readBearer();
   if (!token) return { ok: false, error: 'not_authenticated' };
   try {
-    const res = await fetch('/api/billing?_action=create-order', {
+    const res = await fetch(`${resolveApiOrigin()}${BILLING_BASE}?_action=create-order`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(payload),
@@ -698,7 +707,8 @@ export async function leaderboardNational({ league, board = 'points', limit = 50
 export async function sendMagicLink({ email, next = '/' }) {
   try {
     const safeNext = /^\/(?![\/\\])/.test(String(next || '')) ? next : '/';
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+    const origin = resolveApiOrigin() || window.location.origin;
+    const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
     const { error } = await supabase.auth.signInWithOtp({
       email: String(email).trim(),
       options: { emailRedirectTo: redirectTo, shouldCreateUser: true },
@@ -718,7 +728,8 @@ export async function sendMagicLink({ email, next = '/' }) {
 export async function signInWithGoogle({ next = '/' } = {}) {
   try {
     const safeNext = /^\/(?![\/\\])/.test(String(next || '')) ? next : '/';
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+    const origin = resolveApiOrigin() || window.location.origin;
+    const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
     trackEvent('pickem_oauth_start', { provider: 'google', next: safeNext });
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -838,5 +849,56 @@ export async function approveMember(payload) {
     return { ok: true, status: data?.status };
   } catch (err) {
     return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+/**
+ * upsertTablePrediction({ league_code?, league_id?, predictor_slug, club_order })
+ * Wave A4 — Locks a signed-in member's `/tools/:leagueSlug` table prediction
+ * into a Grup (`public.table_predictions`).
+ */
+export async function upsertTablePrediction(payload) {
+  const token = await readBearer();
+  if (!token) return { ok: false, error: 'not_authenticated' };
+  try {
+    const res = await fetch(buildUrl('upsert-table-prediction'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload || {}),
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data, 'could not save table prediction') };
+    }
+    invalidateReads('list-table-leaderboard', 'league-detail');
+    trackEvent('pickem_table_lock_grup', {
+      predictor: payload?.predictor_slug,
+      grup: payload?.league_code || payload?.league_id || '',
+    });
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+/**
+ * listTableLeaderboard({ code, predictor_slug? })
+ * Wave A4 — Reads a Grup's `Klasemen Tebakan` season table contest standings.
+ */
+export async function listTableLeaderboard({ code, predictor_slug } = {}) {
+  if (!code) return { ok: false, error: 'code required', entries: [] };
+  try {
+    const { res, data } = await cachedGet(
+      buildUrl('list-table-leaderboard', { code, predictor_slug })
+    );
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data, 'table leaderboard unavailable'), entries: [] };
+    }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err), entries: [] };
   }
 }

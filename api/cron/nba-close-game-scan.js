@@ -1,6 +1,9 @@
 import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 import { PLAYOFF_COMPETITION_ORDER } from '../_lib/pickem/registry.js';
-import { findDuePlayoffLockReminders } from '../_lib/pickem/playoff-lock-reminders.js';
+import {
+  findDuePlayoffLockReminders,
+  buildTopiPekanNotifications,
+} from '../_lib/pickem/playoff-lock-reminders.js';
 
 /**
  * NBA close-game push scanner — runs every 2 minutes during playoff days
@@ -111,6 +114,127 @@ export default async function handler(req, res) {
     lockReport.error = String(e?.message || e);
   }
 
+  // ─── 1b. Automated Post-Matchday Topi Pekan Winner Notifications ────
+  const topiReport = { due: 0, sent: 0, skippedDupe: 0, results: [] };
+  try {
+    if (!sb) sb = getSupabaseAdmin();
+    const since24hIso = new Date(Date.now() - 24 * 3600_000).toISOString();
+    const { data: recentFinals } = await sb
+      .from('fixtures')
+      .select('league')
+      .in('league', PLAYOFF_COMPETITION_ORDER)
+      .eq('status', 'final')
+      .gte('finalized_at', since24hIso)
+      .limit(50);
+
+    const activeComps = [...new Set((recentFinals || []).map((f) => f.league).filter(Boolean))];
+    if (activeComps.length > 0) {
+      const [{ data: activeLeagues }, { data: allFx }] = await Promise.all([
+        sb
+          .from('leagues')
+          .select('id, name, invite_code, competition')
+          .in('competition', activeComps)
+          .limit(200),
+        sb
+          .from('fixtures')
+          .select('id, league, matchday, status, home_score, away_score')
+          .in('league', activeComps)
+          .limit(1000),
+      ]);
+
+      const leagueIds = (activeLeagues || []).map((l) => l.id);
+      if (leagueIds.length > 0) {
+        const { data: lmRows } = await sb
+          .from('league_members')
+          .select('league_id, user_id, status')
+          .in('league_id', leagueIds);
+
+        const membersByLeague = new Map();
+        const allUserIds = new Set();
+        for (const m of lmRows || []) {
+          if (m.status !== 'active') continue;
+          if (!membersByLeague.has(m.league_id)) membersByLeague.set(m.league_id, []);
+          membersByLeague.get(m.league_id).push(m.user_id);
+          allUserIds.add(m.user_id);
+        }
+
+        if (allUserIds.size > 0) {
+          const userIdList = [...allUserIds];
+          const [{ data: predRows }, { data: profRows }] = await Promise.all([
+            sb
+              .from('predictions')
+              .select('user_id, fixture_id, league, matchday, picked_home, picked_away, awarded_points, created_at')
+              .in('league', activeComps)
+              .in('user_id', userIdList)
+              .limit(5000),
+            sb
+              .from('profiles')
+              .select('id, nickname')
+              .in('id', userIdList),
+          ]);
+
+          const fixturesByComp = new Map();
+          for (const fx of allFx || []) {
+            if (!fixturesByComp.has(fx.league)) fixturesByComp.set(fx.league, []);
+            fixturesByComp.get(fx.league).push(fx);
+          }
+          const predictionsByComp = new Map();
+          for (const pr of predRows || []) {
+            if (!predictionsByComp.has(pr.league)) predictionsByComp.set(pr.league, []);
+            predictionsByComp.get(pr.league).push(pr);
+          }
+          const nicknameById = new Map((profRows || []).map((p) => [p.id, p.nickname]));
+
+          const capPushes = buildTopiPekanNotifications({
+            leagues: activeLeagues || [],
+            membersByLeague,
+            fixturesByComp,
+            predictionsByComp,
+            nicknameById,
+          });
+          topiReport.due = capPushes.length;
+
+          for (const item of capPushes) {
+            const { error: logErr } = await sb.from('push_log').insert({
+              channel: item.channel,
+              game_id: item.game_id,
+              bucket: item.bucket,
+              payload: {
+                competition: item.competition,
+                league_id: item.league_id,
+                matchday: item.matchday,
+                points: item.points,
+                winners: item.winner_names,
+              },
+            });
+            if (logErr) {
+              if (logErr.code === '23505' || /duplicate key/i.test(logErr.message || '')) {
+                topiReport.skippedDupe++;
+                topiReport.results.push({ id: item.game_id, status: 'skipped_dupe' });
+                continue;
+              }
+              topiReport.results.push({ id: item.game_id, status: 'log_error', err: logErr.message });
+              continue;
+            }
+
+            const ok = await sendOneSignal({
+              headings: { id: item.heading_id, en: item.heading_en },
+              contents: { id: item.content_id, en: item.content_en },
+              url: item.url,
+              filterTag: { key: 'playoff_lock', relation: '=', value: 'on' },
+              topic: 'topi-pekan',
+              ttl: 21600,
+            });
+            if (ok) topiReport.sent++;
+            topiReport.results.push({ id: item.game_id, status: ok ? 'sent' : 'send_fail' });
+          }
+        }
+      }
+    }
+  } catch (e) {
+    topiReport.error = String(e?.message || e);
+  }
+
   // ─── 2. Fetch live NBA scoreboard ───────────────────────────────────
   let events = [];
   try {
@@ -128,6 +252,7 @@ export default async function handler(req, res) {
       sent: 0,
       skippedDupe: 0,
       playoffLocks: lockReport,
+      topiPekan: topiReport,
     });
   }
 
@@ -172,6 +297,7 @@ export default async function handler(req, res) {
       sent: 0,
       skippedDupe: 0,
       playoffLocks: lockReport,
+      topiPekan: topiReport,
     });
   }
 

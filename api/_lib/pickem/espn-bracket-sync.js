@@ -18,10 +18,11 @@ import { createClient } from '@supabase/supabase-js';
 import { getTopology, resolveNodeTeams } from '../../../src/pickem/playoffTopology.js';
 import { readOfficialTopologyState, writeOfficialTopologyState } from './topology-state.js';
 import { rescoreCompetitionBrackets } from './ops-playoff.js';
+import { aflMarginBand, nrlMarginBand } from './squiggle-afl.js';
 
 function normStage(stage) {
   const s = String(stage || '').trim().toLowerCase();
-  if (s === 'f' || s === 'final' || s === 'finals' || s === 'nba_finals') return 'final';
+  if (s === 'f' || s === 'final' || s === 'finals' || s === 'nba_finals' || s === 'gf') return 'final';
   if (s === 'sf' || s === 'semifinal' || s === 'semifinals') return 'sf';
   if (s === 'qf' || s === 'quarterfinal' || s === 'quarterfinals') return 'qf';
   if (s === 'r16' || s === 'round_of_16') return 'r16';
@@ -30,9 +31,59 @@ function normStage(stage) {
   return s;
 }
 
-function normNodeStage(stage) {
-  const s = normStage(stage);
-  return s === 'finals' ? 'final' : s;
+function candidateFixtureStages(topology, nodeStage) {
+  const raw = String(nodeStage || '').trim().toLowerCase();
+  const hasPrelimStage = Array.isArray(topology?.stages) && topology.stages.some((st) => st.key === 'pf');
+  if (hasPrelimStage) {
+    // Australian Top-8 Double-Chance Finals (AFL-FINALS-2027, NRL-FINALS-2027):
+    //   w1 (QF1/QF2/EF1/EF2) ← R16 / w1
+    //   sf (Semi-Finals)     ← QF / sf
+    //   pf (Prelim Finals)   ← SF / pf
+    //   gf (Grand Final)     ← final / gf
+    if (raw === 'w1') return ['r16', 'w1'];
+    if (raw === 'sf') return ['qf', 'sf'];
+    if (raw === 'pf') return ['sf', 'pf'];
+    if (raw === 'gf') return ['final', 'gf'];
+  }
+  if (raw === 'ff') return ['ff', 'sf', 'qf'];
+  if (raw === 'gf') return ['final', 'gf'];
+  const n = normStage(raw);
+  return [n === 'finals' ? 'final' : n];
+}
+
+function settleSingleElimNode(node, matches) {
+  if (!matches.length) return null;
+  const sorted = [...matches].sort(
+    (x, y) => Date.parse(x.kickoff_at || 0) - Date.parse(y.kickoff_at || 0)
+  );
+  const m = sorted[sorted.length - 1];
+  if (!m.outcome || (m.outcome !== 'H' && m.outcome !== 'A')) return null;
+  const winner = String(m.outcome === 'H' ? m.home_team : m.away_team).toUpperCase();
+  const hs = Number(m.home_score);
+  const as = Number(m.away_score);
+  const opts = Array.isArray(node.detailOptions) ? node.detailOptions : [];
+
+  let detail = null;
+  if (Number.isFinite(hs) && Number.isFinite(as)) {
+    if (opts.includes('1-12') && opts.includes('40+')) {
+      detail = aflMarginBand(hs, as);
+    } else if (opts.includes('1-6') && opts.includes('19+')) {
+      detail = nrlMarginBand(hs, as);
+    } else if (opts.includes('3-0') && opts.includes('3-2')) {
+      const winSets = Math.max(hs, as);
+      const loseSets = Math.min(hs, as);
+      const cand = [winSets, loseSets].join('-');
+      detail = opts.includes(cand) ? cand : null;
+    } else if (opts.includes('2-0') && opts.includes('2-1')) {
+      const winSets = Math.max(hs, as);
+      const loseSets = Math.min(hs, as);
+      const cand = [winSets, loseSets].join('-');
+      detail = opts.includes(cand) ? cand : null;
+    } else {
+      detail = hs === as ? 'PEN' : '90m';
+    }
+  }
+  return { winner, detail };
 }
 
 function pairKey(a, b) {
@@ -137,18 +188,23 @@ export function deriveOfficialNodesFromFixtures(competition, fixtures, currentOf
     const [codeA, codeB] = resolveNodeTeams(topology, state, node.id);
     if (!codeA || !codeB) continue;
 
-    const st = normNodeStage(node.stage);
-    const matches = byStagePair.get(`${st}:${pairKey(codeA, codeB)}`) || [];
+    const stageCandidates = candidateFixtureStages(topology, node.stage);
+    const pk = pairKey(codeA, codeB);
+    const matches = [];
+    for (const st of stageCandidates) {
+      const found = byStagePair.get(`${st}:${pk}`);
+      if (found?.length) matches.push(...found);
+    }
     if (!matches.length) continue;
 
     let settled = null;
     if (topology.shape === 'two-leg-ko') {
-      settled = settleTwoLegOrSingle(st, matches);
+      settled = settleTwoLegOrSingle(stageCandidates[0], matches);
     } else if (topology.shape === 'playoff-series') {
       const winsNeeded = node.detailOptions?.includes('7') ? 4 : 3;
       settled = settleBestOfNSeries(matches, winsNeeded);
     } else if (topology.shape === 'single-elim') {
-      settled = settleTwoLegOrSingle('final', matches);
+      settled = settleSingleElimNode(node, matches);
     }
 
     if (!settled) continue;

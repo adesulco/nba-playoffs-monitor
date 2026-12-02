@@ -178,6 +178,26 @@ export default function Ops4a() {
     loadOps();
   };
 
+  const handleLoadPresetSeeds = async () => {
+    if (busy || !data?.preset) return;
+    setBusy(true);
+    setErr(null);
+    const res = await opsPostPlayoff({
+      adminToken,
+      sub_action: 'load-preset-seeds',
+      competition: compKey,
+    });
+    setBusy(false);
+    if (!res?.ok) { setErr(res?.error || 'Failed'); return; }
+    flash(
+      tx(
+        `Loaded ${res.seed_order?.length || 0} seeds & ${res.fixtures_seeded ?? 0} opening matches!`,
+        `${res.seed_order?.length || 0} unggulan & ${res.fixtures_seeded ?? 0} laga pembuka dimuat!`
+      )
+    );
+    loadOps();
+  };
+
   const handleAddFixture = async (e) => {
     e.preventDefault();
     if (!fxHome.trim() || !fxAway.trim() || !fxKickoff) return;
@@ -436,6 +456,30 @@ export default function Ops4a() {
             {/* ── TAB 2: SEEDS & MATCH FIXTURES ────────────────────────────── */}
             {tab === 'seeds' && (
               <div style={S.stack}>
+                {data?.preset && (
+                  <div style={S.card}>
+                    <div style={S.eyebrow}>{tx('1-TAP OFFICIAL PRESET SEED LOADER', 'PEMUAT PAKET UNGGULAN & JADWAL RESMI · 1 TAP')}</div>
+                    <p style={S.hint}>
+                      {lang === 'id' ? data.preset.label?.id : data.preset.label?.en}
+                    </p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                      {(data.preset.seedOrder || []).map((code, idx) => (
+                        <span key={code} style={S.detailBtn}>
+                          #{idx + 1} {code}
+                        </span>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleLoadPresetSeeds}
+                      style={S.primaryBtn}
+                    >
+                      {tx('Load Official Seeds & Opening Matches →', 'Muat Unggulan & Laga Pembuka →')}
+                    </button>
+                  </div>
+                )}
+
                 {topology && (
                   <form onSubmit={handleSaveSeedOverride} style={S.card}>
                     <div style={S.eyebrow}>{tx('UPDATE DRAW SEED / TEAM NAME', 'UBAH TIM UNGGULAN BAGAN')}</div>

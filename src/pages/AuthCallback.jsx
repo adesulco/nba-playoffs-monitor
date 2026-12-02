@@ -10,7 +10,7 @@ import { claimGuestAndJoin } from '../pickem/claim.js';
 // Pick'em shell routes skip the favourites onboarding (doc 17 S1-5): a
 // first login from an invite or simulator must land straight on the grup or
 // bracket, never on a team picker.
-const PICKEM_ROUTE = /^\/($|\?|grup(\/|$)|pick\/|g\/|skor(\/|$)|gugur\/|main(\/|$)|bagan(\/|$)|simulasi(\/|$)|papan(\/|$)|aturan(\/|$)|profil(\/|$))/;
+const PICKEM_ROUTE = /^\/($|\?|grup(\/|$)|pick\/|g\/|p\/|tools(\/|$)|ops(\/|$)|masuk(\/|$)|skor(\/|$)|gugur\/|main(\/|$)|bagan(\/|$)|simulasi(\/|$)|papan(\/|$)|aturan(\/|$)|profil(\/|$))/;
 
 /**
  * /auth/callback — handles the magic-link redirect.

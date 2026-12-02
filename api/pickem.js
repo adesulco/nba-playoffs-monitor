@@ -76,8 +76,31 @@ import peerBracketHandler from './_lib/pickem/peer-bracket.js';
 import rolloverLeagueHandler from './_lib/pickem/rollover-league.js';
 import opsPlayoffHandler from './_lib/pickem/ops-playoff.js';
 import fixtureConsensusHandler from './_lib/pickem/fixture-consensus.js';
+import upsertTablePredictionHandler from './_lib/pickem/upsert-table-prediction.js';
+import listTableLeaderboardHandler from './_lib/pickem/list-table-leaderboard.js';
+
+const CAPACITOR_ORIGINS = new Set([
+  'https://www.gibol.co',
+  'capacitor://localhost',
+  'https://localhost',
+  'http://localhost',
+]);
+
+function applyNativeCors(req, res) {
+  const origin = req.headers?.origin || req.headers?.Origin || '';
+  if (origin && CAPACITOR_ORIGINS.has(origin) && typeof res.setHeader === 'function') {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, x-admin-token');
+    res.setHeader('Vary', 'Origin');
+  }
+}
 
 export default async function handler(req, res) {
+  applyNativeCors(req, res);
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
   const action = String(req.query?._action || req.query?.action || '').trim().toLowerCase();
   switch (action) {
     // Legacy NBA-series Pick'em (bracket + league + pick + score).
@@ -121,6 +144,8 @@ export default async function handler(req, res) {
     case 'rollover-league':        return rolloverLeagueHandler(req, res);
     case 'ops-playoff':            return opsPlayoffHandler(req, res);
     case 'fixture-consensus':      return fixtureConsensusHandler(req, res);
+    case 'upsert-table-prediction': return upsertTablePredictionHandler(req, res);
+    case 'list-table-leaderboard': return listTableLeaderboardHandler(req, res);
     default:
       return res.status(400).json({
         error: 'unknown_action',
@@ -134,6 +159,7 @@ export default async function handler(req, res) {
           'update-league-settings', 'league-detail', 'survivor-board', 'merge-guest',
           'approve-member', 'grant-entitlement', 'rollover-league', 'ops-playoff',
           'get-fixture', 'get-prediction', 'fixture-consensus', 'update-profile', 'leaderboard-national', 'enter-result',
+          'upsert-table-prediction', 'list-table-leaderboard',
         ],
       });
   }

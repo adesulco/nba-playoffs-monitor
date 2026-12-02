@@ -6,6 +6,19 @@ node_modules
 .DS_Store
 *.log
 
+# Capacitor 8 native iOS & Android shells — never needed in Vercel web builds.
+ios
+ios/
+ios/**
+android
+android/
+android/**
+release-out
+release-out/
+release-out/**
+capacitor.config.json
+MOBILE_BUILD.md
+
 # Archived historical ship notes & design handoffs — never needed in Vercel builds.
 docs/archive
 docs/archive/

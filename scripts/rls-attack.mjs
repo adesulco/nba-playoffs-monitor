@@ -125,6 +125,28 @@ async function main() {
       record(`anon reads ${v}`, true, (await anon.from(v).select('user_id').limit(1)).error);
       record(`user reads ${v}`, true, (await user.from(v).select('user_id').limit(1)).error);
     }
+
+    // 0028: table_predictions — anon blocked, direct user forge blocked, non-member read returns 0 rows.
+    record('anon reads table_predictions', true,
+      (await anon.from('table_predictions').select('id').limit(1)).error);
+    record('H5 forge table_predictions directly', true,
+      (await user.from('table_predictions').insert({
+        league_id: league.id,
+        user_id: uid,
+        predictor_slug: 'spl',
+        season: '2026/27',
+        club_order: ['LCS', 'TAM', 'GEY', 'BAL', 'HOU', 'TPG', 'YLI', 'JUR'],
+        champion_code: 'LCS',
+        awarded_points: 999,
+      })).error);
+    const { data: leakedTables, error: leakErr } = await user
+      .from('table_predictions')
+      .select('id')
+      .eq('league_id', league.id);
+    const leakFailed = leakErr || (Array.isArray(leakedTables) && leakedTables.length === 0);
+    record('H5 non-member reads grup table_predictions', true,
+      leakFailed ? { code: 'RLS', message: '0 non-member rows exposed' } : null);
+
     const tier = await user.rpc('pickem_tier', { p_picked_outcome: 'H', p_picked_home: 2, p_picked_away: 1, p_home_score: 2, p_away_score: 1 });
     record('control: pure helper pickem_tier callable', false, tier.error, `→ ${tier.data}`);
   } finally {
@@ -143,6 +165,7 @@ async function main() {
 
 async function cleanup(uid) {
   if (KEEP) { console.log(`[keep] test user ${uid} left in place`); return; }
+  await admin.from('table_predictions').delete().eq('user_id', uid);
   await admin.from('predictions').delete().eq('user_id', uid);
   await admin.from('streaks').delete().eq('user_id', uid);
   await admin.from('league_members').delete().eq('user_id', uid);

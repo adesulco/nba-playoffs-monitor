@@ -32,3 +32,27 @@ packages/content-engine/.env.local
 # Generated cost / eval reports — keep local, regenerate on demand
 packages/content-engine/eval/results/
 packages/content-engine/.cost-tracker.json
+
+# Capacitor 8 native build caches & signing secrets (never commit)
+release-out/
+ios/App/Pods/
+ios/App/build/
+ios/App/ExportOptions.plist
+ios/DerivedData/
+*.xcarchive
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+*keystore.properties
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.ipa
+*.aab
+*.apk
+*.p8
+*.pem
+*service-account*.json

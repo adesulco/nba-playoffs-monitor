@@ -535,7 +535,7 @@ export function getTopology(competitionKey, teamOverrides = null) {
   if (!base || !teamOverrides || typeof teamOverrides !== 'object') return base;
   const mergedTeams = { ...base.teams };
   for (const [code, meta] of Object.entries(teamOverrides)) {
-    if (!meta || typeof meta !== 'object') continue;
+    if (code.startsWith('__') || !meta || typeof meta !== 'object') continue;
     const cleanCode = String(meta.code || code).trim().toUpperCase().slice(0, 6);
     if (!cleanCode) continue;
     mergedTeams[cleanCode] = Object.freeze({
@@ -544,7 +544,42 @@ export function getTopology(competitionKey, teamOverrides = null) {
       seed: String(meta.seed ?? mergedTeams[cleanCode]?.seed ?? '').trim().slice(0, 12),
     });
   }
-  return { ...base, teams: mergedTeams };
+
+  // Optional ordered seed list (`__seedOrder: ['SYD','BRI',...]`) for Top-8
+  // (`qf1: #1v#4, qf2: #2v#3, ef1: #5v#8, ef2: #6v#7`) or Top-4 (`sf1: #1v#4, sf2: #2v#3`)
+  // brackets so Squiggle AFL ladder sync & `/ops` preset loaders can re-seed Round 1!
+  let nodes = base.nodes;
+  const seedOrder = Array.isArray(teamOverrides.__seedOrder)
+    ? teamOverrides.__seedOrder.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean)
+    : null;
+  if (seedOrder && seedOrder.length >= 4) {
+    seedOrder.forEach((code, idx) => {
+      const prev = mergedTeams[code];
+      mergedTeams[code] = Object.freeze({
+        code,
+        name: prev?.name || code,
+        seed: `#${idx + 1}`,
+      });
+    });
+    const mapByNode = seedOrder.length >= 8
+      ? {
+          qf1: [seedOrder[0], seedOrder[3]],
+          qf2: [seedOrder[1], seedOrder[2]],
+          ef1: [seedOrder[4], seedOrder[7]],
+          ef2: [seedOrder[5], seedOrder[6]],
+        }
+      : {
+          sf1: [seedOrder[0], seedOrder[3]],
+          sf2: [seedOrder[1], seedOrder[2]],
+        };
+    nodes = base.nodes.map((n) => {
+      const pair = mapByNode[n.id];
+      if (!pair || !n.a?.seed || !n.b?.seed) return n;
+      return { ...n, a: { seed: pair[0] }, b: { seed: pair[1] } };
+    });
+  }
+
+  return { ...base, teams: mergedTeams, nodes };
 }
 
 export function createEmptyTopologyState(topology) {

@@ -288,7 +288,8 @@
       "structure": "league",
       "rounds": {
         "unit": "MW",
-        "count": 5
+        "count": 5,
+        "startsAt": "2027-04-16T00:00:00Z"
       },
       "features": {
         "match": true,
@@ -311,16 +312,25 @@
         "mode": "rolling",
         "status": "upcoming",
         "seedMode": "create",
-        "tricodeOverrides": {},
+        "tricodeOverrides": {
+          "HOU": "HGU",
+          "HGU": "HGU",
+          "TAN": "TPU",
+          "TPG": "TPU",
+          "YLI": "YGL",
+          "BGR": "TAM",
+          "JUR": "JUR"
+        },
         "clubs": {
           "Lion City Sailors": "LCS",
           "BG Tampines Rovers": "TAM",
           "Albirex Niigata (S)": "ALB",
           "Geylang International": "GEY",
           "Balestier Khalsa": "BAL",
-          "Hougang United": "HOU",
+          "Hougang United": "HGU",
           "Tanjong Pagar United": "TPU",
-          "Young Lions": "YGL"
+          "Young Lions": "YGL",
+          "FC Jurong": "JUR"
         }
       },
       "teamsLeagueKey": "SPL-2026-27",

@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   leagueDetail,
   listFixtures,
@@ -22,7 +22,14 @@ import {
   approveMember,
   peerBracket,
   rolloverGrup,
+  listTableLeaderboard,
 } from './api.js';
+import {
+  TABLE_PREDICTOR_ORDER,
+  TABLE_PREDICTORS,
+  defaultPredictorForCompetition,
+} from './tablePredictor.js';
+import { formatWeeklyRecapWaText } from './weeklyRecap.js';
 import Countdown4a from './components/Countdown4a.jsx';
 import UpgradeSheet4a from './components/UpgradeSheet4a.jsx';
 import TopologyTree4a from './components/TopologyTree4a.jsx';
@@ -61,6 +68,7 @@ export default function GrupHome() {
 function GrupHomeInner() {
   const { code = '' } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { lang } = useApp();
   const { user } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
@@ -76,8 +84,14 @@ function GrupHomeInner() {
   const [approving, setApproving] = useState(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
 
-  // P1: Klasemen filter ('total' | 'bracket' | 'match')
-  const [boardTab, setBoardTab] = useState('total');
+  // P1 + Wave A4: Klasemen filter ('total' | 'bracket' | 'match' | 'table')
+  const [boardTab, setBoardTab] = useState(() =>
+    searchParams.get('tab') === 'table' ? 'table' : 'total'
+  );
+  const [tableSlug, setTableSlug] = useState(() => searchParams.get('predictor') || '');
+  const [tableBoard, setTableBoard] = useState(null);
+  const [tableLoading, setTableLoading] = useState(false);
+  const [recapCopied, setRecapCopied] = useState(false);
 
   // P2: Peer Bracket X-Ray ("Intip Bagan Teman")
   const [xrayUser, setXrayUser] = useState(null); // { user_id, display_name }
@@ -208,6 +222,23 @@ function GrupHomeInner() {
 
   const competition = league?.competition ? COMPETITIONS[league.competition] : null;
   const hasBracketMode = !!(competition?.hasBracket && competition?.topologyKey);
+  const activeTableSlug = tableSlug || defaultPredictorForCompetition(league?.competition);
+
+  useEffect(() => {
+    if (boardTab !== 'table' || !league?.invite_code) return undefined;
+    let cancelled = false;
+    setTableLoading(true);
+    (async () => {
+      const res = await listTableLeaderboard({
+        code: league.invite_code,
+        predictor_slug: activeTableSlug,
+      });
+      if (cancelled) return;
+      setTableLoading(false);
+      if (res?.ok) setTableBoard(res);
+    })();
+    return () => { cancelled = true; };
+  }, [boardTab, league?.invite_code, activeTableSlug]);
   const skin = useMemo(
     () => skinForCompetition(league?.competition, competition),
     [league?.competition, competition]
@@ -264,6 +295,35 @@ function GrupHomeInner() {
         : tx(`${names} — your picks are missing. ${inviteUrl}`, `${names} — pickmu belum masuk. ${inviteUrl}`);
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   }, [league, notPicked, nextFixture, inviteUrl, competition?.label, lang]);
+
+  const weeklyRecapText = useMemo(() => {
+    if (!league) return '';
+    return formatWeeklyRecapWaText({
+      leagueName: league.name,
+      competitionLabel: competition?.labelLong || league.competition || '',
+      inviteUrl,
+      topiPekan: league.weekly_recap?.topi_pekan || league.latest_round_cap || null,
+      sharpestTdm: league.weekly_recap?.sharpest_tdm || null,
+      underdogHits: league.weekly_recap?.underdog_hits || [],
+      leader: active[0] || null,
+      lang,
+    });
+  }, [league, competition?.labelLong, inviteUrl, active, lang]);
+
+  const weeklyRecapWaHref = useMemo(
+    () => (weeklyRecapText ? `https://wa.me/?text=${encodeURIComponent(weeklyRecapText)}` : ''),
+    [weeklyRecapText]
+  );
+
+  const handleCopyWeeklyRecap = useCallback(async () => {
+    if (!weeklyRecapText) return;
+    try {
+      await navigator.clipboard.writeText(weeklyRecapText);
+      setRecapCopied(true);
+      trackEvent('pickem_share', { card: 'weekly_wa_recap', via: 'copy' });
+      setTimeout(() => setRecapCopied(false), 2200);
+    } catch {}
+  }, [weeklyRecapText]);
 
   // Open Peer Bracket X-Ray
   const handleInspectMember = async (member) => {
@@ -540,77 +600,162 @@ function GrupHomeInner() {
           </div>
         )}
 
-        {/* Klasemen Header + Unified Total / Bagan / Laga Filter Pills */}
-        <div style={S.sectionRule}>
+        {/* Klasemen Header + Unified Total / Bagan / Laga / Klasemen Tebakan Filter Pills */}
+        <div style={{ ...S.sectionRule, flexWrap: 'wrap', gap: 6 }}>
           <span style={S.sectionTitle}>{tx('Standings', 'Klasemen')}</span>
-          {hasBracketMode ? (
-            <div style={S.boardTabs}>
-              {[
-                { key: 'total', en: 'Total', id: 'Total' },
-                { key: 'bracket', en: 'Bracket', id: 'Bagan' },
-                { key: 'match', en: 'Matches', id: 'Laga' },
-              ].map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setBoardTab(t.key)}
-                  style={{
-                    ...S.boardTabBtn,
-                    ...(boardTab === t.key
-                      ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' }
-                      : {}),
-                  }}
-                >
-                  {lang === 'id' ? t.id : t.en}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <span style={S.sectionMeta}>
-              {league.current_matchday
-                ? tx(`week ${league.current_matchday}`, `pekan ${league.current_matchday}`)
-                : ''}
-            </span>
-          )}
+          <div style={S.boardTabs}>
+            {(hasBracketMode
+              ? [
+                  { key: 'total', en: 'Total', id: 'Total' },
+                  { key: 'bracket', en: 'Bracket', id: 'Bagan' },
+                  { key: 'match', en: 'Matches', id: 'Laga' },
+                  { key: 'table', en: 'Table Contest', id: 'Klasemen Tebakan' },
+                ]
+              : [
+                  { key: 'total', en: 'Matches', id: 'Laga' },
+                  { key: 'table', en: 'Table Contest', id: 'Klasemen Tebakan' },
+                ]
+            ).map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setBoardTab(t.key)}
+                style={{
+                  ...S.boardTabBtn,
+                  ...(boardTab === t.key
+                    ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' }
+                    : {}),
+                }}
+              >
+                {lang === 'id' ? t.id : t.en}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div style={S.card}>
-          {active.length === 0 ? (
-            <p style={{ ...S.muted, padding: 18 }}>
-              {tx('No members yet.', 'Belum ada anggota.')}
-            </p>
-          ) : (
-            active.map((m, i) => {
-              const shownPts =
-                boardTab === 'bracket'
-                  ? (m.bracket_points ?? 0)
-                  : boardTab === 'match'
-                    ? (m.match_points ?? 0)
-                    : m.points;
-              const capSuffix = (m.round_caps ?? 0) > 0
-                ? ` · 🧢${m.round_caps > 1 ? `×${m.round_caps}` : ''}`
-                : '';
-              const nameWithChamp =
-                (league.can_reveal_brackets && m.champion_pick
-                  ? `${m.display_name} · ★${m.champion_pick.code}`
-                  : m.display_name) + capSuffix;
-              return (
-                <LeaderboardRow
-                  key={m.user_id}
-                  rank={i + 1}
-                  name={nameWithChamp}
-                  avatarColor={avatarColor(m.user_id)}
-                  points={shownPts}
-                  nyaris={boardTab !== 'bracket' ? m.nyaris_count : undefined}
-                  isYou={!!user && m.user_id === user.id}
-                  hasNotPicked={!m.picked_current_matchday}
-                  onClick={hasBracketMode ? () => handleInspectMember(m) : undefined}
-                  last={i === active.length - 1}
-                />
-              );
-            })
-          )}
-        </div>
+        {boardTab === 'table' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+              {TABLE_PREDICTOR_ORDER.map((slug) => {
+                const p = TABLE_PREDICTORS[slug];
+                const isOn = slug === activeTableSlug;
+                return (
+                  <button
+                    key={slug}
+                    type="button"
+                    onClick={() => setTableSlug(slug)}
+                    style={{
+                      ...S.boardTabBtn,
+                      border: '1px solid var(--g4-border)',
+                      borderRadius: 999,
+                      padding: '5px 10px',
+                      whiteSpace: 'nowrap',
+                      ...(isOn ? { background: p.accent, color: '#fff', borderColor: p.accent } : {}),
+                    }}
+                  >
+                    {p.region} · {slug === 'super-league' ? 'Super League' : slug === 'premier-league' ? 'EPL' : slug.toUpperCase()}
+                  </button>
+                );
+              })}
+            </div>
+
+            {Array.isArray(tableBoard?.champion_consensus) && tableBoard.champion_consensus.length > 0 && (
+              <div style={S.consensusCard}>
+                <div style={S.nextEyebrow}>
+                  {tx('GRUP #1 TABLE CONSENSUS', 'JAGOAN #1 KLASEMEN GRUP')}
+                </div>
+                <div style={S.consensusPills}>
+                  {tableBoard.champion_consensus.map((c) => (
+                    <span key={c.code} style={S.consensusChip}>
+                      <strong>{c.name}</strong> · {c.count}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div style={S.card}>
+              {tableLoading ? (
+                <p style={{ ...S.muted, padding: 18 }}>
+                  {tx('Loading table standings…', 'Memuat klasemen tebakan…')}
+                </p>
+              ) : !tableBoard?.entries?.length ? (
+                <div style={{ padding: '14px 14px 4px' }}>
+                  <div style={S.nextEyebrow}>
+                    {tx('SEASON TABLE CONTEST', 'KLASEMEN TEBAKAN MUSIM')}
+                  </div>
+                  <p style={{ ...S.muted, padding: '6px 0 10px', textAlign: 'left' }}>
+                    {tx(
+                      'No member has locked a season table prediction yet. Be the first in this grup!',
+                      'Belum ada anggota grup yang mengunci tebakan klasemen. Jadi yang pertama di grupmu!'
+                    )}
+                  </p>
+                </div>
+              ) : (
+                tableBoard.entries.map((entry, idx) => (
+                  <LeaderboardRow
+                    key={entry.user_id}
+                    rank={idx + 1}
+                    name={`${entry.display_name} · ★${entry.champion_code} (±${entry.total_distance})`}
+                    avatarColor={avatarColor(entry.user_id)}
+                    points={entry.points}
+                    isYou={!!user && entry.user_id === user.id}
+                    last={idx === tableBoard.entries.length - 1}
+                  />
+                ))
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/tools/${encodeURIComponent(activeTableSlug)}?grup=${encodeURIComponent(league.invite_code)}`
+                  )
+                }
+                style={S.pickCta}
+              >
+                {tx('Build / Update Your Table Prediction →', 'Susun / Ubah Klasemen Tebakanmu →')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={S.card}>
+            {active.length === 0 ? (
+              <p style={{ ...S.muted, padding: 18 }}>
+                {tx('No members yet.', 'Belum ada anggota.')}
+              </p>
+            ) : (
+              active.map((m, i) => {
+                const shownPts =
+                  boardTab === 'bracket'
+                    ? (m.bracket_points ?? 0)
+                    : boardTab === 'match'
+                      ? (m.match_points ?? 0)
+                      : m.points;
+                const capSuffix = (m.round_caps ?? 0) > 0
+                  ? ` · 🧢${m.round_caps > 1 ? `×${m.round_caps}` : ''}`
+                  : '';
+                const nameWithChamp =
+                  (league.can_reveal_brackets && m.champion_pick
+                    ? `${m.display_name} · ★${m.champion_pick.code}`
+                    : m.display_name) + capSuffix;
+                return (
+                  <LeaderboardRow
+                    key={m.user_id}
+                    rank={i + 1}
+                    name={nameWithChamp}
+                    avatarColor={avatarColor(m.user_id)}
+                    points={shownPts}
+                    nyaris={boardTab !== 'bracket' ? m.nyaris_count : undefined}
+                    isYou={!!user && m.user_id === user.id}
+                    hasNotPicked={!m.picked_current_matchday}
+                    onClick={hasBracketMode ? () => handleInspectMember(m) : undefined}
+                    last={i === active.length - 1}
+                  />
+                );
+              })
+            )}
+          </div>
+        )}
         {hasBracketMode && (
           <p style={S.tapHint}>
             {league.can_reveal_brackets
@@ -835,7 +980,57 @@ function GrupHomeInner() {
           </div>
         )}
 
-        {/* Share Standings & Rules */}
+        {/* Share Standings, Rekap Pekan WA & Rules */}
+        {active.length > 0 && (
+          <div style={S.consensusCard}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span style={S.nextEyebrow}>
+                {tx('WEEKLY WHATSAPP GRUP DIGEST', 'REKAP PEKAN GRUP WHATSAPP')}
+              </span>
+              <span style={{ font: '600 10px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)' }}>
+                {[
+                  league.latest_round_cap ? '🧢 Topi Pekan' : null,
+                  league.weekly_recap?.sharpest_tdm ? `🎯 TDM ±${league.weekly_recap.sharpest_tdm.margin_distance_avg}` : null,
+                  league.weekly_recap?.underdog_hits?.length ? `⚡ ×1,5 (${league.weekly_recap.underdog_hits.length})` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || tx('1-Tap Grup Summary', 'Ringkasan 1-Tap')}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
+              <a
+                href={weeklyRecapWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  ...S.copyPill,
+                  flex: 1,
+                  justifyContent: 'center',
+                  textDecoration: 'none',
+                  background: '#15803D',
+                  color: '#fff',
+                }}
+                onClick={() => trackEvent('pickem_share', { card: 'weekly_wa_recap', via: 'wa' })}
+              >
+                <IconWhatsApp size={14} /> {tx('Rekap Pekan WA', 'Rekap Pekan WA')}
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyWeeklyRecap}
+                style={{
+                  ...S.copyPill,
+                  background: 'transparent',
+                  color: 'var(--g4-text)',
+                  border: '1.5px solid var(--g4-text)',
+                }}
+              >
+                {recapCopied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                {recapCopied ? tx('Copied', 'Tersalin') : tx('Copy', 'Salin')}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button
             type="button"

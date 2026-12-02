@@ -22,6 +22,7 @@ import { isAdminRequest } from '../adminToken.js';
 import { isCompetitionKey, COMPETITIONS } from './registry.js';
 import { parseBody } from './league-config.js';
 import scoreFixtureHandler from './score-fixture.js';
+import { syncTopologyFromFixtures } from './espn-bracket-sync.js';
 
 function fixtureId(f) {
   const hash = createHash('sha1')
@@ -87,6 +88,31 @@ export default async function handler(req, res) {
     await scoreFixtureHandler({ ...req, method: 'POST', body: body.result }, fakeRes);
     if (captured.statusCode !== 200) return res.status(captured.statusCode).json(captured.payload);
     out.result = captured.payload;
+
+    // Best-effort topology sync so scoring an NRL/Proliga/AFL/M8 fixture via /ops
+    // advances official bracket nodes & rescores brackets automatically.
+    try {
+      const fxId = body.result?.fixture_id;
+      const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://egzacjfbmgbcwhtvqixc.supabase.co';
+      const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (fxId && serviceRole) {
+        const admin = getSupabaseAdmin();
+        const { data: fxRow } = await admin
+          .from('fixtures')
+          .select('id, league, season')
+          .eq('id', fxId)
+          .maybeSingle();
+        if (fxRow?.league) {
+          out.topology_sync = await syncTopologyFromFixtures({
+            supabaseUrl,
+            serviceRole,
+            competition: fxRow.league,
+            season: fxRow.season || COMPETITIONS[fxRow.league]?.season || '2027',
+            fixtures: [],
+          });
+        }
+      }
+    } catch {}
   }
 
   return res.status(200).json(out);

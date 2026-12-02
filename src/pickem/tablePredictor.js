@@ -267,6 +267,19 @@ export function getTablePredictor(slug) {
   return TABLE_PREDICTORS[String(slug || '').trim().toLowerCase()] || null;
 }
 
+/**
+ * Resolve the natural default `/tools/:leagueSlug` table predictor for a Grup's
+ * active competition (`LIGA1-*` → `super-league`, `SPL-*` → `spl`,
+ * `AFL-*`/`NRL-*` → `afl`, `EPL-*`/`UCL-*` → `premier-league`).
+ */
+export function defaultPredictorForCompetition(competitionKey) {
+  const k = String(competitionKey || '').trim().toUpperCase();
+  if (k.startsWith('SPL')) return 'spl';
+  if (k.startsWith('AFL') || k.startsWith('NRL')) return 'afl';
+  if (k.startsWith('EPL') || k.startsWith('UCL')) return 'premier-league';
+  return 'super-league';
+}
+
 export function defaultClubOrder(predictor) {
   if (!predictor?.clubs) return [];
   return predictor.clubs.map((c) => c.code);

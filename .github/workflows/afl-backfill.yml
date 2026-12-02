@@ -1,0 +1,81 @@
+name: AFL Finals Squiggle backfill + score
+
+# Wave A3 — Automated Australia AFL Finals (`AFL-FINALS-2027`) feed ingestion,
+# match scoring (`pickem_score_fixture`), and Top-8 `doubleChance` bracket sync
+# via Squiggle public API (`https://api.squiggle.com.au/`, User-Agent: `Gibol.co (masuk@gibol.co)`).
+
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: 'AFL season year (default 2027)'
+        required: false
+        default: '2027'
+        type: string
+      competition:
+        description: 'Competition key (default AFL-FINALS-2027)'
+        required: false
+        default: 'AFL-FINALS-2027'
+        type: string
+  schedule:
+    # Every 2 hours during August–October (final ladder run-in + 4-week AFL Finals Series).
+    - cron: '25 */2 * 8-10 *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: afl-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Backfill + score AFL Finals
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://egzacjfbmgbcwhtvqixc.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          YEAR: ${{ github.event.inputs.year || '2027' }}
+          COMPETITION: ${{ github.event.inputs.competition || 'AFL-FINALS-2027' }}
+          IDLE_FLAG: ${{ github.event_name == 'schedule' && '--skip-if-idle' || '' }}
+          BACKFILL_SUMMARY: ${{ runner.temp }}/afl-backfill-summary.json
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "FATAL: SUPABASE_SERVICE_ROLE_KEY secret is not set"
+            exit 1
+          fi
+          node scripts/backfill-fixtures-afl.mjs --competition "$COMPETITION" --year "$YEAR" ${IDLE_FLAG:+"$IDLE_FLAG"}
+
+      - name: Verify feed mapping
+        env:
+          SUMMARY: ${{ runner.temp }}/afl-backfill-summary.json
+        run: |
+          if [ ! -f "$SUMMARY" ]; then
+            echo "::error::AFL backfill wrote no summary file"
+            exit 1
+          fi
+          jq . "$SUMMARY"
+          if [ "$(jq -r '.idle' "$SUMMARY")" = "true" ]; then
+            echo "idle run — nothing to verify"
+            exit 0
+          fi
+          past=$(jq -r '.dbPastNonFinal' "$SUMMARY")
+          matched=$(jq -r '.matched' "$SUMMARY")
+          if [ "$past" -gt 0 ] && [ "$matched" -eq 0 ]; then
+            echo "::error::$past past non-final AFL fixture(s) in db but 0 Squiggle games matched"
+            exit 1
+          fi
+          echo "ok: $matched matched, $past past non-final"

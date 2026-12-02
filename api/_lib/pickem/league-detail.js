@@ -11,6 +11,8 @@ import {
 } from '../../../src/pickem/playoffTopology.js';
 import { readOfficialTopologyState } from './topology-state.js';
 import { computeGrupRoundAwards, compareGrupMembers } from './superbru-awards.js';
+import { computeFixtureConsensus } from './fixture-consensus.js';
+import { COMPETITIONS } from '../../../src/pickem/competitions.js';
 
 function phaseFromSeason(seasonStr) {
   const s = String(seasonStr || '');
@@ -95,6 +97,8 @@ export default async function handler(req, res) {
   const nyarisById = new Map();
   const bestBracketByUser = new Map();
   let roundAwards = { byUser: new Map(), round_history: [], latest_round_cap: null };
+  let finalizedFixturesAll = [];
+  let memberPredictionsAll = [];
 
   if (memberIds.length) {
     const queries = [
@@ -111,14 +115,14 @@ export default async function handler(req, res) {
       league.competition
         ? admin
             .from('fixtures')
-            .select('id, matchday, status, home_score, away_score')
+            .select('id, matchday, status, home_team, away_team, home_score, away_score, outcome')
             .eq('league', league.competition)
             .limit(1000)
         : Promise.resolve({ data: [] }),
       league.competition
         ? admin
             .from('predictions')
-            .select('user_id, fixture_id, matchday, picked_home, picked_away, awarded_points, created_at')
+            .select('user_id, fixture_id, matchday, picked_outcome, picked_home, picked_away, awarded_points, created_at')
             .eq('league', league.competition)
             .in('user_id', memberIds)
             .limit(5000)
@@ -129,6 +133,8 @@ export default async function handler(req, res) {
     for (const r of boardRows || []) nyarisById.set(r.user_id, Number(r.nyaris_count) || 0);
 
     roundAwards = computeGrupRoundAwards(compPredictions || [], compFixtures || [], activeMemberIds);
+    finalizedFixturesAll = (compFixtures || []).filter((f) => f && f.status === 'final' && f.outcome);
+    memberPredictionsAll = compPredictions || [];
 
     const bList = bracketRows || [];
     if (bList.length) {
@@ -242,6 +248,75 @@ export default async function handler(req, res) {
       }
     : null;
 
+  // Wave A5: Sharpest TDM margin predictor + `< 25%` `⚡ ×1.5` Underdog hits for Rekap Pekan WA.
+  const activeRows = rows.filter((r) => r.status === 'active');
+  const tdmCandidates = activeRows
+    .filter((r) => r.margin_distance_avg != null)
+    .sort((a, b) => a.margin_distance_avg - b.margin_distance_avg || b.points - a.points);
+  const sharpestTdm = tdmCandidates[0]
+    ? {
+        user_id: tdmCandidates[0].user_id,
+        display_name: tdmCandidates[0].display_name,
+        margin_distance_avg: tdmCandidates[0].margin_distance_avg,
+      }
+    : null;
+
+  const recapMatchday =
+    latestRoundCap?.matchday ??
+    (finalizedFixturesAll.length > 0
+      ? Math.max(...finalizedFixturesAll.map((f) => Number(f.matchday) || 0))
+      : null);
+
+  const underdogHits = [];
+  if (recapMatchday != null && finalizedFixturesAll.length > 0 && activeMemberIds.length > 0) {
+    const targetFinals = finalizedFixturesAll.filter(
+      (f) => Number(f.matchday) === Number(recapMatchday)
+    );
+    const targetIds = targetFinals.map((f) => f.id);
+    if (targetIds.length > 0) {
+      const { data: crowdPreds } = await admin
+        .from('predictions')
+        .select('fixture_id, picked_outcome')
+        .in('fixture_id', targetIds)
+        .limit(5000);
+      const predsByFx = new Map();
+      for (const cp of crowdPreds || []) {
+        if (!predsByFx.has(cp.fixture_id)) predsByFx.set(cp.fixture_id, []);
+        predsByFx.get(cp.fixture_id).push(cp);
+      }
+      const compMeta = COMPETITIONS[league.competition];
+      const allowDraw = !compMeta || compMeta.sport === 'football';
+      const activeSet = new Set(activeMemberIds);
+
+      for (const fx of targetFinals) {
+        const cons = computeFixtureConsensus(predsByFx.get(fx.id) || [], { allowDraw });
+        const winOut = cons.outcomes?.[fx.outcome];
+        if (!winOut?.is_underdog) continue;
+        const pickedTeam =
+          fx.outcome === 'H' ? fx.home_team : fx.outcome === 'A' ? fx.away_team : 'SERI';
+        for (const mp of memberPredictionsAll) {
+          if (mp.fixture_id === fx.id && mp.picked_outcome === fx.outcome && activeSet.has(mp.user_id)) {
+            underdogHits.push({
+              user_id: mp.user_id,
+              display_name: nicknameById.get(mp.user_id) || `Pemain ${String(mp.user_id).slice(0, 4)}`,
+              fixture_id: fx.id,
+              match_label: `${fx.home_team} vs ${fx.away_team}`,
+              picked_team: pickedTeam,
+              pct: winOut.pct,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  const weeklyRecap = {
+    matchday: recapMatchday,
+    topi_pekan: latestRoundCap,
+    sharpest_tdm: sharpestTdm,
+    underdog_hits: underdogHits,
+  };
+
   let exposeCode = !!code || !!slug;
   const authHeader = req.headers.authorization || req.headers.Authorization;
   if (!exposeCode && authHeader) {
@@ -266,6 +341,7 @@ export default async function handler(req, res) {
       bracket_lock_at: topology?.lockAt || null,
       champion_consensus: championConsensus,
       latest_round_cap: latestRoundCap,
+      weekly_recap: weeklyRecap,
       trophies,
       sponsor,
     },

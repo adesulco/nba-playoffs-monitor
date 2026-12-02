@@ -18,6 +18,7 @@
  *       flips `leagues.tier`, AND approves all waiting (`pending`) members in 1 tap!
  */
 
+import { createHash } from 'node:crypto';
 import { getSupabaseAdmin } from '../supabaseAdmin.js';
 import { isAdminRequest } from '../adminToken.js';
 import { parseBody } from './league-config.js';
@@ -31,6 +32,75 @@ import {
   readOfficialTopologyState,
   writeOfficialTopologyState,
 } from './topology-state.js';
+
+export const OPS_PRESET_SEEDS = Object.freeze({
+  'PROLIGA-FF-2027': Object.freeze({
+    competition: 'PROLIGA-FF-2027',
+    season: '2027',
+    teamsLeagueKey: 'PROLIGA-2027',
+    label: {
+      en: 'Proliga 2027 Final Four Official Preset (#1–#4 + Bo5 Ties)',
+      id: 'Paket Resmi Final Four Proliga 2027 (#1–#4 + Jadwal Bo5)',
+    },
+    seedOrder: Object.freeze(['LAV', 'BHY', 'SBS', 'BSB']),
+    teams: Object.freeze({
+      LAV: { code: 'LAV', name: 'Jakarta LavAni', seed: '#1' },
+      BHY: { code: 'BHY', name: 'Jakarta Bhayangkara Presisi', seed: '#2' },
+      SBS: { code: 'SBS', name: 'Surabaya Samator', seed: '#3' },
+      BSB: { code: 'BSB', name: 'Palembang Bank SumselBabel', seed: '#4' },
+    }),
+    buildOpeningFixtures(order) {
+      const [s1, s2, s3, s4] = order;
+      return [
+        { stage: 'ff', matchday: 1, home_team: s1, away_team: s4, kickoff_at: '2027-04-24T11:30:00.000Z' },
+        { stage: 'ff', matchday: 1, home_team: s2, away_team: s3, kickoff_at: '2027-04-25T11:30:00.000Z' },
+      ];
+    },
+  }),
+  'NRL-FINALS-2027': Object.freeze({
+    competition: 'NRL-FINALS-2027',
+    season: '2027',
+    teamsLeagueKey: 'NRL-2027',
+    label: {
+      en: 'NRL 2027 Top-8 Finals Preset (Double Chance QF/EF Week 1)',
+      id: 'Paket Resmi Top-8 Finals NRL 2027 (Double Chance QF/EF Pekan 1)',
+    },
+    seedOrder: Object.freeze(['MEL', 'PEN', 'SYR', 'BRN', 'CRO', 'MAN', 'CBY', 'NQL']),
+    teams: Object.freeze({
+      MEL: { code: 'MEL', name: 'Melbourne Storm', seed: '#1' },
+      PEN: { code: 'PEN', name: 'Penrith Panthers', seed: '#2' },
+      SYR: { code: 'SYR', name: 'Sydney Roosters', seed: '#3' },
+      BRN: { code: 'BRN', name: 'Brisbane Broncos', seed: '#4' },
+      CRO: { code: 'CRO', name: 'Cronulla Sharks', seed: '#5' },
+      MAN: { code: 'MAN', name: 'Manly Sea Eagles', seed: '#6' },
+      CBY: { code: 'CBY', name: 'Canterbury Bulldogs', seed: '#7' },
+      NQL: { code: 'NQL', name: 'North Qld Cowboys', seed: '#8' },
+    }),
+    buildOpeningFixtures(order) {
+      const [s1, s2, s3, s4, s5, s6, s7, s8] = order;
+      return [
+        { stage: 'R16', matchday: 1, home_team: s1, away_team: s4, kickoff_at: '2027-09-10T09:50:00.000Z' },
+        { stage: 'R16', matchday: 1, home_team: s5, away_team: s8, kickoff_at: '2027-09-11T06:05:00.000Z' },
+        { stage: 'R16', matchday: 1, home_team: s2, away_team: s3, kickoff_at: '2027-09-11T09:50:00.000Z' },
+        { stage: 'R16', matchday: 1, home_team: s6, away_team: s7, kickoff_at: '2027-09-12T06:05:00.000Z' },
+      ];
+    },
+  }),
+});
+
+function deterministicPresetFixtureUuid(league, stage, home, away, datePart) {
+  const hash = createHash('sha1')
+    .update(`gibol-ops-fixture:${league}:${stage}:${home}:${away}:${datePart}`)
+    .digest('hex');
+  const variant = ((parseInt(hash[16], 16) & 0x3) | 0x8).toString(16);
+  return [
+    hash.slice(0, 8),
+    hash.slice(8, 12),
+    '5' + hash.slice(13, 16),
+    variant + hash.slice(17, 20),
+    hash.slice(20, 32),
+  ].join('-');
+}
 
 function phaseFromSeason(seasonStr) {
   const s = String(seasonStr || '');
@@ -130,10 +200,19 @@ export default async function handler(req, res) {
     ]);
 
     const bRows = brackets || [];
+    const presetMeta = OPS_PRESET_SEEDS[competition]
+      ? {
+          competition,
+          label: OPS_PRESET_SEEDS[competition].label,
+          seedOrder: OPS_PRESET_SEEDS[competition].seedOrder,
+          teams: OPS_PRESET_SEEDS[competition].teams,
+        }
+      : null;
     return res.status(200).json({
       ok: true,
       competition,
       official,
+      preset: presetMeta,
       stats: {
         total_brackets: bRows.length,
         locked_brackets: bRows.filter((b) => b.status === 'locked').length,
@@ -309,6 +388,112 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       official: nextOfficial,
+      ...scoring,
+    });
+  }
+
+  // ── 1-Tap Preset Seed & Opening Fixture Loader (`PROLIGA-FF-2027`, `NRL-FINALS-2027`) ──
+  if (body.sub_action === 'load-preset-seeds') {
+    const competition = String(body.competition || '').trim();
+    const preset = OPS_PRESET_SEEDS[competition];
+    if (!preset) {
+      return res.status(400).json({ error: `No preset seed loader defined for '${competition}'` });
+    }
+
+    const customOrder = Array.isArray(body.seed_order)
+      ? body.seed_order.map((c) => String(c || '').trim().toUpperCase()).filter((c) => preset.teams[c])
+      : [];
+    const finalOrder = customOrder.length === preset.seedOrder.length
+      ? customOrder
+      : [...preset.seedOrder];
+
+    // 1. Seed any missing club tricodes into public.teams (preserving existing global tricodes).
+    const { data: existingTeams } = await admin
+      .from('teams')
+      .select('tricode')
+      .in('tricode', finalOrder);
+    const existingSet = new Set((existingTeams || []).map((r) => r.tricode));
+    const missingTeamRows = finalOrder
+      .filter((code) => !existingSet.has(code))
+      .map((code) => ({
+        tricode: code,
+        name: preset.teams[code].name,
+        city: preset.teams[code].name,
+        league: preset.teamsLeagueKey,
+      }));
+    if (missingTeamRows.length > 0) {
+      const { error: teamErr } = await admin
+        .from('teams')
+        .upsert(missingTeamRows, { onConflict: 'tricode', ignoreDuplicates: true });
+      if (teamErr) return res.status(500).json({ error: teamErr.message });
+    }
+
+    // 2. Update official topology state (`__seedOrder` + team metadata) and rescore brackets.
+    const cur = await readOfficialTopologyState(admin, competition);
+    const teamOverrides = {
+      ...(cur.teamOverrides || {}),
+      __seedOrder: finalOrder,
+    };
+    finalOrder.forEach((code, idx) => {
+      teamOverrides[code] = {
+        code,
+        name: preset.teams[code]?.name || code,
+        seed: `#${idx + 1}`,
+      };
+    });
+    const nextOfficial = {
+      nodes: cur.nodes || {},
+      groups: cur.groups || {},
+      teamOverrides,
+    };
+    const saved = await writeOfficialTopologyState(admin, competition, preset.season, nextOfficial);
+    if (!saved.ok) return res.status(500).json({ error: saved.error });
+
+    // 3. Upsert opening-round scheduled fixtures (never overwrite already-finalized matches).
+    const candidateFixtures = preset.buildOpeningFixtures(finalOrder).map((fx) => {
+      const id = deterministicPresetFixtureUuid(
+        competition,
+        fx.stage,
+        fx.home_team,
+        fx.away_team,
+        fx.kickoff_at.slice(0, 10)
+      );
+      return {
+        id,
+        league: competition,
+        season: preset.season,
+        stage: fx.stage,
+        matchday: fx.matchday,
+        home_team: fx.home_team,
+        away_team: fx.away_team,
+        kickoff_at: fx.kickoff_at,
+        lock_at: fx.kickoff_at,
+        status: 'scheduled',
+      };
+    });
+
+    const { data: existingFixtures } = await admin
+      .from('fixtures')
+      .select('id, status')
+      .in('id', candidateFixtures.map((f) => f.id));
+    const finalizedIds = new Set(
+      (existingFixtures || []).filter((f) => f.status === 'final').map((f) => f.id)
+    );
+    const upsertRows = candidateFixtures.filter((f) => !finalizedIds.has(f.id));
+    if (upsertRows.length > 0) {
+      const { error: fxErr } = await admin
+        .from('fixtures')
+        .upsert(upsertRows, { onConflict: 'id' });
+      if (fxErr) return res.status(500).json({ error: fxErr.message });
+    }
+
+    const scoring = await rescoreCompetitionBrackets(admin, competition, nextOfficial);
+    return res.status(200).json({
+      ok: true,
+      competition,
+      seed_order: finalOrder,
+      teams_seeded: missingTeamRows.length,
+      fixtures_seeded: upsertRows.length,
       ...scoring,
     });
   }

@@ -1,12 +1,12 @@
-# Gibol — Playoff Pick'em v3 Status & Developer Handover
+# Gibol — Playoff Pick'em v3 & APAC Regional Platform Status (`v1.0.0`)
 
-**Finalized Date:** 2026-12-02 *(APAC Regional Revamp Waves 0–3 Shipped)*  
+**Finalized Date:** 2026-12-02 *(APAC Regional Revamp Waves 0–3 + Master Waves A0–A6 Shipped)*  
 **Live Production:** `https://www.gibol.co`  
-**Publisher & Studio Unit:** **KAS Studio** (`KAS-11` · South Jakarta, Indonesia · `admin.kasstudio.id`)  
-**Live Version:** `v0.93.0` (branch `main`, repo `https://github.com/adesulco/nba-playoffs-monitor.git`)  
+**Publisher & Studio Unit:** **KAS Studio** (`KAS-11` · `id.kasstudio.gibol` · South Jakarta, Indonesia · `admin.kasstudio.id`)  
+**Live Version:** `v1.0.0` (branch `main`, repo `https://github.com/adesulco/nba-playoffs-monitor.git`)  
 **Local Canonical Repo:** `/Users/user/Developer/2. KAS/KAS Studio/gibol`  
 **Local Docs Mirror:** `/Users/user/Documents/4. Ventures/Gibol/GIBOL_PLAYOFF_PICKEM_STATUS_2026-12-01.md` *(Note: iCloud Documents move paused per 26 Nov 2026 FILING_RULES §9 freeze)*  
-**Supabase Project:** `egzacjfbmgbcwhtvqixc` (Postgres 17 · migrations `0024`, `0025`, `0026`, `0027` **applied & verified**)  
+**Supabase Project:** `egzacjfbmgbcwhtvqixc` (Postgres 17 · migrations `0024`–`0028` **applied & verified**, `28/28` RLS checks PASS)  
 **Vercel Project:** `nba-playoffs-monitor` (Hobby plan · **8/12 Node functions**, edge functions exempt)
 
 ---
@@ -85,6 +85,14 @@ DEV_API_PROXY=https://www.gibol.co npm run dev
 - **Wave 3 — Satori Share Cards (`/tools` & `Topi Pekan`) + Post-Lock Matchday Crowd Consensus (`18/18` suites):**
   - Wired dynamic `1200×630` `<SEO image={...} />` unfurl cards and `1080×1080` WhatsApp/IG Satori share cards for `/tools/:leagueSlug` standings predictions (`Tools4a.jsx`) and 1-tap `Topi Pekan` weekly winner shares (`GrupHome.jsx`, `share.test.js`).
   - Built anti-peek post-lock matchday crowd consensus (`api/_lib/pickem/fixture-consensus.js`, `api/pickem.js`, `src/pickem/api.js`, `PickSheet.jsx`) surfacing `Suara Publik` outcome splits, top picked scorelines/margins, and `< 25%` `⚡ ×1.5` Underdog badges once a fixture locks — keeping **8/12** Vercel Hobby Node functions.
+
+### Unified Master Waves A0–A6 (`v1.0.0`, `2026-12-02`)
+- **Wave A0 & A1 — Live `v0.93.0` QA, `KAS-11` Onboarding & RLS/Column Audit:** Committed the 4 `KAS-11` onboarding files in `kas-admin` (`2f53430`), applied `onboard_gibol_kas11` live on `kas-admin` Supabase (`oxciczkwxwcvjliamxsh`), verified HTTP 200 & clean UI across all `13/13` production routes on `https://www.gibol.co`, and passed `check-api-columns.mjs` + `rls-attack.mjs`.
+- **Wave A2 — Auth Callback & Multi-Currency Webhook Hardening:** Disabled Vercel auto-`bodyParser` on `api/billing.js` so Stripe `Stripe-Signature` HMAC-SHA256 verifies exact raw JSON payloads (supporting multi-`v1` key rotation and `±300s` replay protection) alongside Midtrans SHA-512 QRIS (`IDR` / `SGD` / `AUD` / `USD`). Expanded `PICKEM_ROUTE` in `AuthCallback.jsx` (`/tools`, `/p/:slug`, `/ops`) and added `scripts/verify-auth-billing-config.mjs`.
+- **Wave A3 — Automated APAC Data Feeds & `/ops` Preset Seed Loaders:** Shipped `scripts/backfill-fixtures-afl.mjs` + `.github/workflows/afl-backfill.yml` consuming Squiggle (`https://api.squiggle.com.au/?q=games;year=2027`, `User-Agent: Gibol.co (masuk@gibol.co)`) with automated `AFL-FINALS-2027` Top-8 `doubleChance` bracket sync (`espn-bracket-sync.js`); extended `scripts/backfill-fixtures-football.mjs` for `SPL-RUNIN-2027` (`HGU` tricode collision-safe); added 1-tap `/ops` preset seed & fixture loaders (`load-preset-seeds`) for `PROLIGA-FF-2027` and `NRL-FINALS-2027`.
+- **Wave A4 — Grup Season Table Contests (`/tools` Connected to Grup):** Created and live-applied `0028_table_predictions.sql` (`public.table_predictions`, `28/28` `rls-attack.mjs` PASS), added `upsert-table-prediction` & `list-table-leaderboard` under `api/_lib/pickem/` dispatched via `api/pickem.js` (0 new Vercel Node functions), and wired **Kunci ke Grup** on `Tools4a.jsx` + **`Klasemen Tebakan`** on `GrupHome.jsx`.
+- **Wave A5 — Regional Push & 1-Tap `Rekap Pekan WA` Digest:** Localized `playoff-lock-reminders.js` push copy in `WIB · SGT · AEST/AEDT`, wired automated post-matchday `Topi Pekan` (`🧢`) winner push notifications into `api/cron/nba-close-game-scan.js`, and added the 1-tap **Rekap Pekan WA** digest (`Topi Pekan` + sharpest `TDM` margin predictor + `< 25%` `⚡ ×1.5` Underdog hits) on `GrupHome.jsx`.
+- **Wave A6 — Capacitor 8 Native App Shell (`id.kasstudio.gibol` `v1.0.0`):** Wrapped Sistem 4a in Capacitor 8 (`capacitor.config.json`, `ios/`, `android/`, JDK 21 `scripts/release-android.sh`, `scripts/sync-capacitor-shell.mjs`, `MOBILE_BUILD.md`) with native WebView origin/CORS routing, `PrivacyInfo.xcprivacy` (`NSPrivacyTracking = false`), `AD_ID` stripped, and byte-identical `privacy.html` & `support.html` parity verified via `kas-admin` `verify:portfolio-privacy`.
 
 ---
 

@@ -1,0 +1,32 @@
+{
+  "appId": "id.kasstudio.gibol",
+  "appName": "Gibol",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile",
+    "backgroundColor": "#FAF7F2"
+  },
+  "android": {
+    "backgroundColor": "#FAF7F2",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "launchAutoHide": true,
+      "backgroundColor": "#141210",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#141210",
+      "overlaysWebView": false
+    }
+  }
+}

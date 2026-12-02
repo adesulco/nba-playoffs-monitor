@@ -19,6 +19,22 @@
  */
 
 import { getSupabaseAdmin } from '../supabaseAdmin.js';
+import { getTopology } from '../../../src/pickem/playoffTopology.js';
+
+function applyTopologyTeamNames(rows, league) {
+  const topology = getTopology(league);
+  if (!topology?.teams || !Array.isArray(rows)) return rows || [];
+  return rows.map((r) => {
+    const hMeta = topology.teams[r.home_team];
+    const aMeta = topology.teams[r.away_team];
+    if (!hMeta && !aMeta) return r;
+    return {
+      ...r,
+      home: hMeta ? { ...(r.home || {}), tricode: r.home_team, name: hMeta.name, city: hMeta.name, league } : r.home,
+      away: aMeta ? { ...(r.away || {}), tricode: r.away_team, name: aMeta.name, city: aMeta.name, league } : r.away,
+    };
+  });
+}
 
 const MAX_LIMIT = 500;
 const DEFAULT_LIMIT = 200;
@@ -83,5 +99,5 @@ export default async function handler(req, res) {
 
   // Edge cache 60s — fixtures change at matchday cadence; clients can re-poll.
   res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
-  return res.status(200).json({ ok: true, fixtures: data || [] });
+  return res.status(200).json({ ok: true, fixtures: applyTopologyTeamNames(data || [], league) });
 }
