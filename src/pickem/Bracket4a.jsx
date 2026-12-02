@@ -34,7 +34,7 @@ import { shareCard } from './share.js';
 import TopologyTree4a from './components/TopologyTree4a.jsx';
 import Countdown4a from './components/Countdown4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
-import SideRail4a from './components/SideRail4a.jsx';
+import KasFooter4a from './components/KasFooter4a.jsx';
 import { IconChevronLeft, IconLock, IconShare, IconCheck } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
@@ -232,11 +232,11 @@ function Bracket4aInner() {
   };
 
   return (
-    <div className="g4-shell g4-has-rail" style={S.shell}>
+    <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
         title={tx(
-          `${competition?.labelI18n?.en || 'Playoff'} Bracket — gibol.co`,
-          `Bagan ${competition?.labelI18n?.id || 'Playoff'} — gibol.co`
+          `${competition?.labelI18n?.en || 'Playoff'} Bracket — Gibol | KAS Studio`,
+          `Bagan ${competition?.labelI18n?.id || 'Playoff'} — Gibol | KAS Studio`
         )}
         description={tx(
           'Lock your playoff bracket and compete on your WhatsApp grup standings.',
@@ -244,7 +244,7 @@ function Bracket4aInner() {
         )}
       />
 
-      <header style={S.header}>
+      <header className="g4-mobile-only-header" style={S.header}>
         <div style={S.headerLeft}>
           <button
             type="button"
@@ -435,9 +435,10 @@ function Bracket4aInner() {
             </button>
           )}
         </div>
+
+        <KasFooter4a lang={lang} />
       </div>
 
-      <SideRail4a grups={grups} lang={lang} />
       <TabBar4a active="main" grupCode={grupInvite || grups[0]?.invite_code} lang={lang} />
     </div>
   );
@@ -513,8 +514,9 @@ const S = {
   },
   heroCard: {
     background: 'var(--g4-surface)',
-    border: '1.5px solid var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     borderRadius: 'var(--g4-radius-hero)',
+    boxShadow: 'var(--g4-shadow-card)',
     overflow: 'hidden',
   },
   heroStrip: {
@@ -522,26 +524,26 @@ const S = {
     justifyContent: 'space-between',
     alignItems: 'center',
     color: '#fff',
-    padding: '7px 14px',
-    font: '800 10px/1.2 var(--g4-font-display)',
-    letterSpacing: '0.5px',
+    padding: '8px 16px',
+    font: '600 10.5px/1.2 var(--g4-font-mono)',
+    letterSpacing: '0.06em',
   },
-  lockPill: { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' },
-  heroBody: { padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 },
+  lockPill: { background: 'var(--g4-ink-block)', color: 'var(--g4-on-ink)' },
+  heroBody: { padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 },
   h1: {
-    font: '800 19px/1.12 var(--g4-font-display)',
+    font: '700 21px/1.15 var(--g4-font-display)',
     letterSpacing: 'var(--g4-track-display)',
     margin: 0,
   },
   phaseRow: { display: 'flex', flexWrap: 'wrap', gap: 6 },
   phasePill: {
     appearance: 'none',
-    border: '1px solid var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     background: 'transparent',
     color: 'var(--g4-text)',
-    borderRadius: 'var(--g4-radius-pill)',
-    padding: '6px 10px',
-    font: '700 11px/1 var(--g4-font-ui)',
+    borderRadius: 8,
+    padding: '6px 11px',
+    font: '600 11.5px/1 var(--g4-font-ui)',
     cursor: 'pointer',
   },
   progressRow: {
@@ -551,13 +553,14 @@ const S = {
     borderTop: '1px solid var(--g4-border-soft)',
     paddingTop: 8,
   },
-  progressText: { font: '600 12px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)' },
-  maxPtsText: { font: '800 12px/1 var(--g4-font-display)', color: 'var(--g4-text)' },
+  progressText: { font: '500 12.5px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)' },
+  maxPtsText: { font: '600 12px/1 var(--g4-font-mono)', color: 'var(--g4-text)' },
   actionCard: {
     background: 'var(--g4-surface)',
-    border: '1.5px solid var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     borderRadius: 'var(--g4-radius-card)',
-    padding: '14px 16px',
+    padding: '16px 18px',
+    boxShadow: 'var(--g4-shadow-card)',
     display: 'flex',
     flexDirection: 'column',
     gap: 10,

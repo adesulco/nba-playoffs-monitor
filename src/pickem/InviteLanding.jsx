@@ -1,15 +1,12 @@
 /**
- * /g/:code & /p/:slug — Invite & Partner Landing · Sistem 4a (v1.0.1).
+ * /g/:code & /p/:slug — Gibol × KAS Studio Invite & Verified Partner Landing (v2.0.0).
  *
- * Exit test preserved: invite link → first confirmed pick in <=3 taps,
- * <=60 seconds, zero login wall, primary CTA above the fold at 390x844.
- *
- * Upgraded for both mobile and desktop (900px–1440px+):
- *   - Clean top bar with Logo, ID/EN switcher, and Edisi Malam toggle
- *   - Balanced 2-column desktop split (.g4-invite-grid):
- *       Left:  Invite card + Partner badge + Primary "Gabung grup — gratis" CTA
- *       Right: Live Grup Klasemen preview (LeaderboardRow) + 3-step guide
- *              for friends, coworkers, and family of all ages
+ * Preserves the <=3-tap zero-login-wall flow while delivering a true
+ * desktop-and-mobile-native layout:
+ *   - Desktop (>=900px): full WebMasthead4a + 1120px 2-column split
+ *     (Invite / Partner Card on left, Live Grup Standings + 3-Step Guide on right)
+ *   - Mobile (<900px): slim frosted header + above-the-fold 1-tap Join CTA
+ *   - KAS Studio Ecosystem Footer (`KAS-11`)
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -18,8 +15,18 @@ import { leagueDetail, listFixtures } from './api.js';
 import { COMPETITIONS } from './competitions.js';
 import { skinForCompetition } from './sportSkins.js';
 import Logo4a, { TAGLINE_SUPPORT } from './components/Logo4a.jsx';
+import { WebMasthead4a } from './components/TabBar4a.jsx';
+import KasFooter4a from './components/KasFooter4a.jsx';
 import { LeaderboardRow } from './components/primitives4a.jsx';
-import { IconMoon, IconSun } from './components/icons4a.jsx';
+import {
+  IconMoon,
+  IconSun,
+  IconShield,
+  IconSpark,
+  IconBracket,
+  IconTrophy,
+  SportIcon,
+} from './components/icons4a.jsx';
 import SEO from '../components/SEO.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
@@ -56,7 +63,6 @@ function InviteLandingInner() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      // Invite codes are case-SENSITIVE mixed case (e.g. "QyAumSpv").
       const res = await leagueDetail(slug ? { slug: slug.trim() } : { code: code.trim() });
       if (cancelled) return;
       if (res?.ok) {
@@ -121,31 +127,25 @@ function InviteLandingInner() {
     navigate(`/grup/${encodeURIComponent(effectiveCode)}`);
   }
 
-  const topBar = (
-    <header className="g4-invite-header" style={S.topBar}>
+  const mobileTopBar = (
+    <header className="g4-invite-mobile-bar" style={S.mobileBar}>
       <Link to="/" style={S.brandLink} aria-label={tx('Gibol home', 'Beranda Gibol')}>
-        <Logo4a size={14} />
-        <span style={S.brandText}>gibol.co</span>
+        <Logo4a size={13} />
       </Link>
       <div style={S.topControls}>
-        <button
-          type="button"
-          onClick={toggleLang}
-          aria-label={tx('Switch to Bahasa Indonesia', 'Ganti ke Bahasa Inggris')}
-          style={S.ctrlPill}
-        >
+        <button type="button" onClick={toggleLang} style={S.ctrlPill}>
           {lang === 'id' ? 'ID' : 'EN'}
         </button>
         <button
           type="button"
           onClick={handleToggleTheme}
-          aria-label={tx('Toggle dark mode', 'Ganti mode gelap/terang')}
+          aria-label={tx('Toggle theme', 'Ganti tema')}
           style={S.iconPill}
         >
           {isNight ? <IconSun size={14} /> : <IconMoon size={14} />}
         </button>
         <Link to="/" style={S.explorePill}>
-          {tx('Home', 'Beranda')}
+          {tx('Arena', 'Arena')}
         </Link>
       </div>
     </header>
@@ -153,9 +153,9 @@ function InviteLandingInner() {
 
   if (loading) {
     return (
-      <PageShell topBar={topBar}>
-        <div style={{ ...S.card, maxWidth: 440, textAlign: 'center' }}>
-          <Logo4a size={24} />
+      <PageShell grupCode={effectiveCode} mobileTopBar={mobileTopBar} lang={lang}>
+        <div style={{ ...S.card, maxWidth: 460, textAlign: 'center' }}>
+          <Logo4a size={18} />
           <p style={S.muted}>{tx('Opening your grup invite…', 'Membuka undangan grup…')}</p>
         </div>
       </PageShell>
@@ -164,20 +164,20 @@ function InviteLandingInner() {
 
   if (error || !league) {
     return (
-      <PageShell topBar={topBar}>
+      <PageShell grupCode={effectiveCode} mobileTopBar={mobileTopBar} lang={lang}>
         <SEO title="Undangan grup — gibol.co" description="Undangan grup Pick'em gibol.co" noindex />
-        <div style={{ ...S.card, maxWidth: 440, textAlign: 'center' }}>
+        <div style={{ ...S.card, maxWidth: 460, textAlign: 'center' }}>
           <div style={S.cardTitle}>
-            {tx('This invite link is no longer valid', 'Link undangan ini sudah tidak berlaku')}
+            {tx('This invite link is no longer active', 'Link undangan ini sudah tidak berlaku')}
           </div>
           <p style={{ ...S.muted, marginTop: 8 }}>
             {tx(
-              'Ask the person who invited you for an updated link, or start a new grup for free.',
-              'Minta link terbaru ke teman yang mengundangmu, atau buat grup baru secara gratis.'
+              'Ask the person who invited you for an updated link, or explore the Gibol arena.',
+              'Minta link terbaru ke teman yang mengundangmu, atau jelajahi arena Gibol.'
             )}
           </p>
           <Link to="/" style={{ ...S.cta, textDecoration: 'none', display: 'block', marginTop: 18 }}>
-            {tx('Explore Gibol →', 'Jelajahi Gibol →')}
+            {tx('Open Gibol Arena →', 'Buka Arena Gibol →')}
           </Link>
         </div>
       </PageShell>
@@ -185,7 +185,7 @@ function InviteLandingInner() {
   }
 
   const memberCount = league.member_count ?? activeMembers.length;
-  const shownAvatars = activeMembers.slice(0, 4);
+  const shownAvatars = activeMembers.slice(0, 5);
   const overflow = Math.max(0, memberCount - shownAvatars.length);
   const topStandings = activeMembers.slice(0, 5);
   const compLabelLong = lang === 'id'
@@ -193,9 +193,9 @@ function InviteLandingInner() {
     : competition?.labelLongI18n?.en || competition?.labelLong || league.competition;
 
   return (
-    <PageShell topBar={topBar}>
+    <PageShell grupCode={effectiveCode} mobileTopBar={mobileTopBar} lang={lang}>
       <SEO
-        title={`${league.name} — undangan grup Pick'em | gibol.co`}
+        title={`${league.name} — undangan grup | Gibol · KAS Studio`}
         description={
           inviter
             ? `${inviter} mengundang kamu ke ${league.name}. Gratis — murni adu gengsi.`
@@ -204,55 +204,63 @@ function InviteLandingInner() {
       />
 
       <div className="g4-invite-grid">
-        {/* PRIMARY COLUMN: Invite Card + Immediate 1-Tap Join CTA */}
+        {/* LEFT COLUMN: Architectural Invite Card + 1-Tap Join CTA */}
         <div style={S.primaryCol}>
           <div
             style={{
               ...S.card,
-              ...(sponsor?.accent_color ? { borderTopWidth: 6, borderTopColor: sponsor.accent_color } : null),
+              ...(sponsor?.accent_color
+                ? { borderTop: `4px solid ${sponsor.accent_color}` }
+                : { borderTop: `3px solid ${skin.accentHex}` }),
             }}
           >
             {sponsor?.brand_name && (
-              <div style={S.sponsorBox}>
-                <span
-                  style={{
-                    ...S.sponsorBadge,
-                    background: sponsor.accent_color || 'var(--g4-scarlet)',
-                  }}
-                >
-                  ✓ {tx('VERIFIED PARTNER', 'GRUP PARTNER RESMI')} · {sponsor.brand_name}
-                </span>
+              <div style={S.sponsorBanner}>
+                <div style={S.sponsorBadgeRow}>
+                  <span
+                    style={{
+                      ...S.sponsorBadge,
+                      background: sponsor.accent_color || 'var(--g4-scarlet)',
+                    }}
+                  >
+                    <IconShield size={12} />
+                    <span>{tx('VERIFIED PARTNER POOL', 'GRUP PARTNER RESMI')} · {sponsor.brand_name}</span>
+                  </span>
+                </div>
                 {sponsor.tagline && (
                   <div style={S.sponsorTagline}>{sponsor.tagline}</div>
                 )}
                 {sponsor.prize_summary && (
-                  <div style={S.sponsorPrize}>
-                    🎁 {tx('Merch & Voucher:', 'Apresiasi Merch / Voucher:')} {sponsor.prize_summary}
+                  <div style={S.sponsorReward}>
+                    <IconTrophy size={14} style={{ color: 'var(--g4-gold)' }} />
+                    <span>
+                      <strong>{tx('Community Appreciation:', 'Apresiasi Komunitas:')}</strong> {sponsor.prize_summary}
+                    </span>
                   </div>
                 )}
               </div>
             )}
 
-            <div style={S.trustStrip}>
-              <span style={S.trustPillFree}>{tx('100% FREE', '100% GRATIS')}</span>
-              <span style={S.trustPillOutline}>{tx('NO LOGIN WALL', 'TANPA DAFTAR DULU')}</span>
-              <span style={{ ...S.sportPill, background: skin.accentHex }}>
-                {skin.emoji} {skin.label.toUpperCase()}
+            <div style={S.metaTagsRow}>
+              <span style={{ ...S.sportTag, color: skin.accentHex, background: `${skin.accentHex}14` }}>
+                <SportIcon sport={skin.key} size={13} />
+                <span>{skin.label.toUpperCase()}</span>
               </span>
+              <span style={S.freeTag}>{tx('100% FREE · NO LOGIN FIRST', '100% GRATIS · TANPA AKUN DULU')}</span>
             </div>
 
             {shownAvatars.length > 0 && (
-              <div style={S.avatarStack}>
+              <div style={S.avatarRow}>
                 {shownAvatars.map((m, i) => (
                   <span
                     key={m.user_id}
                     style={{
                       ...S.avatar,
                       background: avatarColor(m.user_id),
-                      marginLeft: i === 0 ? 0 : -10,
+                      marginLeft: i === 0 ? 0 : -9,
                     }}
                   >
-                    {(m.display_name || '?').charAt(0).toUpperCase()}
+                    {(m.display_name || 'P').charAt(0).toUpperCase()}
                   </span>
                 ))}
                 {overflow > 0 && (
@@ -260,7 +268,7 @@ function InviteLandingInner() {
                     style={{
                       ...S.avatar,
                       background: 'var(--g4-ink-block)',
-                      marginLeft: -10,
+                      marginLeft: -9,
                       fontSize: 11,
                     }}
                   >
@@ -272,19 +280,19 @@ function InviteLandingInner() {
 
             <div style={S.invitedBy}>
               {inviter
-                ? tx(`${inviter} is inviting you to join`, `${inviter} mengundang kamu ke grup`)
-                : tx('You are invited to join', 'Kamu diundang bergabung ke grup')}
+                ? tx(`${inviter} invited you to join`, `${inviter} mengundang kamu bergabung ke`)
+                : tx('Private grup invitation', 'Undangan grup prediksi')}
             </div>
 
             <h1 style={S.grupName}>{league.name}</h1>
 
-            <div style={S.meta}>
+            <div style={S.compMeta}>
               {tx(
                 `${memberCount} ${memberCount === 1 ? 'player' : 'players'} · ${compLabelLong}`,
                 `${memberCount} anggota · ${compLabelLong}`
               )}
               {league.current_matchday
-                ? tx(` · Round ${league.current_matchday}`, ` · Babak ${league.current_matchday}`)
+                ? tx(` · Matchday ${league.current_matchday}`, ` · Pekan ${league.current_matchday}`)
                 : ''}
             </div>
 
@@ -298,45 +306,45 @@ function InviteLandingInner() {
                 onClick={() => navigate(`/grup/${encodeURIComponent(effectiveCode)}`)}
                 style={S.cta}
               >
-                {tx('You’re in — open grup standings →', 'Kamu sudah gabung — buka klasemen grup →')}
+                {tx('Open Grup Standings →', 'Buka Klasemen Grup →')}
               </button>
             ) : (
               <button type="button" onClick={handleJoin} style={S.cta}>
-                {tx('Join grup & start picking — free →', 'Gabung grup & mulai tebak — gratis →')}
+                {tx('Join Grup & Make First Pick →', 'Gabung Grup & Mulai Prediksi →')}
               </button>
             )}
 
-            <p style={S.prestigeNote}>
+            <div style={S.nextMatchStrip}>
               {nextFixture ? (
                 <>
-                  <strong>{tx('First match ready:', 'Laga pertama siap dipilih:')}</strong>{' '}
-                  {nextFixture.home_team} vs {nextFixture.away_team}
+                  <span style={S.nextLabel}>{tx('NEXT OPEN MATCH', 'LAGA TERDEKAT')}</span>
+                  <strong>{nextFixture.home_team} vs {nextFixture.away_team}</strong>
                 </>
               ) : (
-                <>
+                <span>
                   {tx(
-                    'Win and get bragging rights all week. Lose and become the grup joke.',
-                    'Menang, dibanggakan seminggu. Kalah, jadi bahan bercandaan grup.'
+                    'Win the week for bragging rights. Zero ads, pure competition.',
+                    'Menang pekan ini, raih Topi Pekan grup. Tanpa iklan, murni adu gengsi.'
                   )}{' '}
                   · {TAGLINE_SUPPORT}
-                </>
+                </span>
               )}
-            </p>
+            </div>
           </div>
         </div>
 
-        {/* SECONDARY COLUMN: Live Grup Standings Preview + Friendly 3-Step Guide */}
+        {/* RIGHT COLUMN: Live Grup Standings + 3-Step Guide */}
         <div style={S.secondaryCol}>
-          <section style={S.sideCard} aria-label={tx('Live grup standings', 'Klasemen grup saat ini')}>
+          <section style={S.sideCard} aria-label={tx('Grup leaderboard', 'Klasemen grup')}>
             <div style={S.sideHead}>
-              <span style={S.sideEyebrow}>{tx('LIVE GRUP STANDINGS', 'KLASEMEN GRUP SAAT INI')}</span>
+              <span style={S.sideEyebrow}>{tx('LIVE GRUP LEADERBOARD', 'KLASEMEN GRUP SAAT INI')}</span>
               <span style={S.sideCount}>
-                {tx(`${memberCount} in grup`, `${memberCount} anggota`)}
+                {tx(`${memberCount} active`, `${memberCount} anggota`)}
               </span>
             </div>
 
             {topStandings.length > 0 ? (
-              <div style={{ margin: '0 -14px' }}>
+              <div style={{ margin: '0 -16px' }}>
                 {topStandings.map((m, idx) => (
                   <LeaderboardRow
                     key={m.user_id}
@@ -353,48 +361,48 @@ function InviteLandingInner() {
             ) : (
               <p style={S.emptyStandings}>
                 {tx(
-                  'Be the very first player on the board in this grup!',
-                  'Jadilah pemain pertama yang mencetak poin di grup ini!'
+                  'Be the first member on the leaderboard in this grup.',
+                  'Jadilah anggota pertama yang mencetak poin di klasemen grup ini.'
                 )}
               </p>
             )}
           </section>
 
-          <section style={S.sideCard} aria-label={tx('How to play', 'Cara ikutan')}>
-            <div style={S.sideEyebrow}>{tx('HOW IT WORKS · 3 EASY STEPS', 'CARA IKUTAN · 3 LANGKAH MUDAH')}</div>
+          <section style={S.sideCard} aria-label={tx('How joining works', 'Cara bergabung')}>
+            <div style={S.sideEyebrow}>{tx('HOW JOINING WORKS', 'CARA IKUTAN GRUP')}</div>
             <div style={S.stepList}>
               <div style={S.stepRow}>
-                <span style={S.stepBadge}>1</span>
+                <span style={S.stepIconBox}><IconSpark size={14} /></span>
                 <div>
-                  <div style={S.stepTitle}>{tx('Tap Join & Pick Right Away', 'Klik Gabung & Langsung Pilih')}</div>
+                  <div style={S.stepTitle}>{tx('Pick Immediately — No Login Wall', 'Langsung Pilih Tanpa Daftar Dulu')}</div>
                   <div style={S.stepDesc}>
                     {tx(
-                      'Pick match winners or tournament brackets immediately — no account needed first.',
-                      'Pilih pemenang laga atau bagan juara seketika — tanpa perlu buat akun dulu.'
+                      'Tap Join to lock your first match or bracket pick right away.',
+                      'Klik tombol Gabung untuk langsung memilih pemenang laga atau bagan turnamen.'
                     )}
                   </div>
                 </div>
               </div>
               <div style={S.stepRow}>
-                <span style={S.stepBadge}>2</span>
+                <span style={S.stepIconBox}><IconBracket size={14} /></span>
                 <div>
-                  <div style={S.stepTitle}>{tx('Save to Your Grup', 'Simpan ke Klasemen Grup')}</div>
+                  <div style={S.stepTitle}>{tx('Claim Your Seat in 1 Click', 'Klaim Kursi Grup Sekali Klik')}</div>
                   <div style={S.stepDesc}>
                     {tx(
-                      'Verify once with email or Google so your points stay locked on the board.',
-                      'Verifikasi sekali lewat email atau Google agar poinmu tercatat resmi di grup.'
+                      'Confirm with Google or email magic link so your points stay synced.',
+                      'Konfirmasi lewat Google atau tautan email agar poinmu tercatat otomatis di grup.'
                     )}
                   </div>
                 </div>
               </div>
               <div style={S.stepRow}>
-                <span style={S.stepBadge}>3</span>
+                <span style={S.stepIconBox}><IconTrophy size={14} /></span>
                 <div>
-                  <div style={S.stepTitle}>{tx('Pure Bragging Rights', '100% Gratis, Murni Gengsi')}</div>
+                  <div style={S.stepTitle}>{tx('Compete All Tournament Long', 'Adu Poin Sepanjang Musim')}</div>
                   <div style={S.stepDesc}>
                     {tx(
-                      'Earn bonus points for exact scores & underdogs, then share weekly WA recaps.',
-                      'Raih poin ekstra dari Tebak Skor & kejutan, lalu bagikan rekap pekan ke WA.'
+                      'Track live provisional scores, weekly Topi Pekan caps, and WhatsApp recaps.',
+                      'Pantau poin sementara secara live, raih Topi Pekan, dan bagikan rekap ke WhatsApp.'
                     )}
                   </div>
                 </div>
@@ -403,27 +411,21 @@ function InviteLandingInner() {
           </section>
         </div>
       </div>
-
-      <footer style={S.pageFooter}>
-        <Link to="/aturan" style={S.footLink}>{tx('Scoring Rules', 'Aturan Poin')}</Link>
-        <span>·</span>
-        <Link to="/tools" style={S.footLink}>{tx('Free Predictors', 'Alat Prediksi')}</Link>
-        <span>·</span>
-        <a href="/privacy.html" style={S.footLink}>{tx('Privacy', 'Privasi')}</a>
-        <span>·</span>
-        <a href="/support.html" style={S.footLink}>{tx('Support', 'Bantuan')}</a>
-        <span>·</span>
-        <span>KAS Studio</span>
-      </footer>
     </PageShell>
   );
 }
 
-function PageShell({ topBar, children }) {
+function PageShell({ grupCode, mobileTopBar, lang, children }) {
   return (
     <div className="g4-invite-page" style={S.page}>
-      {topBar}
-      <div style={S.centerWrap}>{children}</div>
+      <WebMasthead4a grupCode={grupCode} />
+      {mobileTopBar}
+      <div style={S.centerWrap}>
+        {children}
+        <div style={{ width: '100%', maxWidth: 1120 }}>
+          <KasFooter4a lang={lang} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -437,31 +439,26 @@ const S = {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    padding: '0 16px 36px',
+    padding: '0 16px 40px',
     boxSizing: 'border-box',
   },
-  topBar: {
+  mobileBar: {
     width: '100%',
-    maxWidth: 560,
+    maxWidth: 640,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    padding: '14px 0 12px',
-    borderBottom: 'var(--g4-rule-strong) solid var(--g4-text)',
-    marginBottom: 20,
+    padding: '12px 0',
+    borderBottom: '1px solid var(--g4-border)',
+    marginBottom: 18,
     boxSizing: 'border-box',
   },
   brandLink: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: 9,
     textDecoration: 'none',
     color: 'var(--g4-text)',
-  },
-  brandText: {
-    font: '800 15px/1 var(--g4-font-display)',
-    letterSpacing: '-0.3px',
   },
   topControls: {
     display: 'inline-flex',
@@ -470,20 +467,20 @@ const S = {
   },
   ctrlPill: {
     appearance: 'none',
-    border: '1.5px solid var(--g4-text)',
-    background: 'transparent',
+    border: '1px solid var(--g4-border-strong)',
+    background: 'var(--g4-surface)',
     color: 'var(--g4-text)',
-    borderRadius: 'var(--g4-radius-pill)',
-    padding: '5px 9px',
-    font: '800 10px/1 var(--g4-font-ui)',
+    borderRadius: 7,
+    padding: '5px 8px',
+    font: '600 10.5px/1 var(--g4-font-mono)',
     cursor: 'pointer',
   },
   iconPill: {
     appearance: 'none',
-    border: '1.5px solid var(--g4-text)',
-    background: 'transparent',
+    border: '1px solid var(--g4-border-strong)',
+    background: 'var(--g4-surface)',
     color: 'var(--g4-text)',
-    borderRadius: '50%',
+    borderRadius: 7,
     width: 28,
     height: 28,
     display: 'inline-flex',
@@ -493,12 +490,12 @@ const S = {
     cursor: 'pointer',
   },
   explorePill: {
-    border: '1.5px solid var(--g4-border)',
+    border: '1px solid var(--g4-border)',
     background: 'var(--g4-surface)',
     color: 'var(--g4-text)',
-    borderRadius: 'var(--g4-radius-pill)',
-    padding: '5px 10px',
-    font: '700 11px/1 var(--g4-font-ui)',
+    borderRadius: 7,
+    padding: '6px 10px',
+    font: '600 11.5px/1 var(--g4-font-ui)',
     textDecoration: 'none',
   },
   centerWrap: {
@@ -508,7 +505,7 @@ const S = {
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingTop: 8,
+    paddingTop: 6,
   },
   primaryCol: {
     display: 'flex',
@@ -523,212 +520,214 @@ const S = {
   },
   card: {
     background: 'var(--g4-surface)',
-    border: '2px solid var(--g4-text)',
-    borderRadius: 20,
-    padding: '22px 20px',
+    backgroundImage: 'var(--g4-dot-grid)',
+    backgroundSize: '20px 20px',
+    border: '1px solid var(--g4-border-strong)',
+    borderRadius: 18,
+    padding: '24px 22px',
     width: '100%',
     boxSizing: 'border-box',
-    textAlign: 'center',
+    boxShadow: 'var(--g4-shadow-elev)',
   },
-  sponsorBox: {
-    marginBottom: 14,
-    paddingBottom: 12,
-    borderBottom: '1px solid var(--g4-border-soft)',
+  sponsorBanner: {
+    marginBottom: 16,
+    paddingBottom: 14,
+    borderBottom: '1px solid var(--g4-border)',
+  },
+  sponsorBadgeRow: {
+    display: 'flex',
+    alignItems: 'center',
   },
   sponsorBadge: {
-    display: 'inline-block',
-    color: '#fff',
-    font: '700 10px/1 var(--g4-font-ui)',
-    letterSpacing: '0.5px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    color: '#FFFFFF',
+    font: '600 10.5px/1 var(--g4-font-mono)',
+    letterSpacing: '0.06em',
     padding: '5px 10px',
-    borderRadius: 999,
-    textTransform: 'uppercase',
+    borderRadius: 6,
   },
   sponsorTagline: {
-    font: '600 12px/1.35 var(--g4-font-ui)',
+    font: '600 13px/1.4 var(--g4-font-ui)',
     color: 'var(--g4-text)',
     marginTop: 8,
   },
-  sponsorPrize: {
+  sponsorReward: {
     marginTop: 8,
-    padding: '8px 10px',
-    borderRadius: 10,
+    padding: '9px 11px',
+    borderRadius: 9,
     background: 'var(--g4-bg)',
-    border: '1px solid var(--g4-border-soft)',
-    font: '600 11px/1.35 var(--g4-font-ui)',
+    border: '1px solid var(--g4-border)',
+    font: '500 12px/1.4 var(--g4-font-ui)',
     color: 'var(--g4-text)',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
   },
-  trustStrip: {
+  metaTagsRow: {
     display: 'flex',
     flexWrap: 'wrap',
-    gap: 6,
-    justifyContent: 'center',
-    marginBottom: 14,
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 16,
   },
-  trustPillFree: {
-    background: 'var(--g4-win-bg)',
+  sportTag: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    font: '700 10.5px/1 var(--g4-font-mono)',
+    letterSpacing: '0.06em',
+    padding: '5px 9px',
+    borderRadius: 6,
+  },
+  freeTag: {
+    font: '600 10px/1 var(--g4-font-mono)',
+    letterSpacing: '0.06em',
     color: 'var(--g4-win)',
-    font: '800 10px/1 var(--g4-font-ui)',
+    background: 'var(--g4-win-bg)',
     padding: '5px 9px',
-    borderRadius: 'var(--g4-radius-pill)',
-    letterSpacing: '0.3px',
+    borderRadius: 6,
   },
-  trustPillOutline: {
-    background: 'var(--g4-bg)',
-    color: 'var(--g4-text)',
-    border: '1px solid var(--g4-border)',
-    font: '700 10px/1 var(--g4-font-ui)',
-    padding: '5px 9px',
-    borderRadius: 'var(--g4-radius-pill)',
-  },
-  sportPill: {
-    color: '#fff',
-    font: '700 10px/1 var(--g4-font-ui)',
-    padding: '5px 10px',
-    borderRadius: 'var(--g4-radius-pill)',
-  },
-  avatarStack: {
+  avatarRow: {
     display: 'flex',
-    justifyContent: 'center',
-    marginBottom: 12,
+    alignItems: 'center',
+    marginBottom: 14,
   },
   avatar: {
     width: 36,
     height: 36,
     borderRadius: '50%',
     border: '2px solid var(--g4-surface)',
-    color: '#fff',
+    color: '#FFFFFF',
     font: '700 13px/1 var(--g4-font-ui)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 'none',
+    flexShrink: 0,
   },
   invitedBy: {
     font: '500 13px/1.4 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
   },
   grupName: {
-    font: '800 28px/1.06 var(--g4-font-display)',
-    letterSpacing: 'var(--g4-track-display)',
+    font: '700 30px/1.1 var(--g4-font-display)',
+    letterSpacing: '-0.03em',
     color: 'var(--g4-text)',
     margin: '4px 0 0',
   },
-  meta: {
-    font: '600 12px/1.45 var(--g4-font-ui)',
+  compMeta: {
+    font: '500 13px/1.45 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
     marginTop: 6,
   },
   grupDesc: {
-    font: '500 12px/1.45 var(--g4-font-ui)',
+    font: '400 13px/1.5 var(--g4-font-ui)',
     color: 'var(--g4-text)',
     background: 'var(--g4-bg)',
+    border: '1px solid var(--g4-border-soft)',
     borderRadius: 10,
-    padding: '8px 12px',
-    margin: '12px 0 0',
+    padding: '10px 12px',
+    margin: '14px 0 0',
   },
   cardTitle: {
-    font: '800 20px/1.15 var(--g4-font-display)',
-    letterSpacing: 'var(--g4-track-display)',
+    font: '700 20px/1.2 var(--g4-font-display)',
+    letterSpacing: '-0.02em',
     color: 'var(--g4-text)',
   },
   cta: {
     appearance: 'none',
     border: 'none',
-    marginTop: 18,
+    marginTop: 20,
     width: '100%',
     background: 'var(--g4-scarlet)',
-    color: '#fff',
-    borderRadius: 'var(--g4-radius-cta-lg)',
+    color: '#FFFFFF',
+    borderRadius: 11,
     padding: '15px 18px',
-    font: '700 15px/1.15 var(--g4-font-ui)',
+    font: '600 15px/1.15 var(--g4-font-ui)',
     cursor: 'pointer',
     boxSizing: 'border-box',
+    textAlign: 'center',
   },
-  prestigeNote: {
-    margin: '12px 0 0',
+  nextMatchStrip: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTop: '1px solid var(--g4-border-soft)',
     font: '500 12px/1.5 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  nextLabel: {
+    font: '600 10px/1 var(--g4-font-mono)',
+    letterSpacing: '0.07em',
+    color: 'var(--g4-accent)',
   },
   sideCard: {
     background: 'var(--g4-surface)',
-    border: '1.5px solid var(--g4-border)',
+    border: '1px solid var(--g4-border)',
     borderRadius: 'var(--g4-radius-card)',
-    padding: '14px',
+    padding: '16px',
     width: '100%',
     boxSizing: 'border-box',
-    textAlign: 'left',
+    boxShadow: 'var(--g4-shadow-card)',
   },
   sideHead: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   sideEyebrow: {
-    font: '800 10px/1.2 var(--g4-font-ui)',
-    letterSpacing: '0.6px',
-    color: 'var(--g4-text-muted)',
+    font: '600 10.5px/1.2 var(--g4-font-mono)',
+    letterSpacing: '0.09em',
+    color: 'var(--g4-muted)',
   },
   sideCount: {
-    font: '700 11px/1 var(--g4-font-ui)',
-    color: 'var(--g4-text)',
+    font: '600 11px/1 var(--g4-font-mono)',
+    color: 'var(--g4-text-muted)',
   },
   emptyStandings: {
-    font: '500 12px/1.45 var(--g4-font-ui)',
+    font: '400 13px/1.5 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
     margin: '6px 0 2px',
   },
   stepList: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 10,
-    marginTop: 10,
+    gap: 12,
+    marginTop: 12,
   },
   stepRow: {
     display: 'flex',
     alignItems: 'flex-start',
     gap: 10,
   },
-  stepBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: '50%',
-    background: 'var(--g4-ink-block)',
-    color: 'var(--g4-paper)',
-    font: '800 11px/1 var(--g4-font-display)',
+  stepIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    background: 'var(--g4-surface-2)',
+    color: 'var(--g4-text)',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 'none',
+    flexShrink: 0,
     marginTop: 1,
   },
   stepTitle: {
-    font: '700 13px/1.25 var(--g4-font-ui)',
+    font: '600 13.5px/1.25 var(--g4-font-ui)',
     color: 'var(--g4-text)',
   },
   stepDesc: {
-    font: '500 11px/1.45 var(--g4-font-ui)',
+    font: '400 12px/1.45 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
     marginTop: 2,
   },
-  pageFooter: {
-    marginTop: 24,
-    display: 'flex',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    font: '600 11px/1.4 var(--g4-font-ui)',
-    color: 'var(--g4-text-muted)',
-  },
-  footLink: {
-    color: 'var(--g4-text)',
-    textDecoration: 'none',
-    fontWeight: 700,
-  },
   muted: {
-    font: '500 13px/1.5 var(--g4-font-ui)',
+    font: '500 13.5px/1.5 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
     marginTop: 14,
   },

@@ -27,6 +27,7 @@ export async function submitKasBrandInquiry(input) {
     fullName: String(input.fullName || '').trim(),
     workEmail: String(input.workEmail || '').trim().toLowerCase(),
     storeAccountEmail: input.storeAccountEmail ? String(input.storeAccountEmail).trim().toLowerCase() : undefined,
+    separateStoreEmail: Boolean(input.separateStoreEmail),
     deviceNote: input.deviceNote ? String(input.deviceNote).trim() : undefined,
     marketingOptIn: Boolean(input.marketingOptIn),
     privacyConsentVersion: KAS_GAME_BRAND_CONFIG.privacyConsentVersion,

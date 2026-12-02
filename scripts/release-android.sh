@@ -54,8 +54,9 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   exit 0
 fi
 
+APP_VER="$(node -p "require('./package.json').version")"
 cd "$ROOT_DIR/android"
 ./gradlew bundleRelease
 mkdir -p "$ROOT_DIR/release-out/android"
-cp app/build/outputs/bundle/release/app-release.aab "$ROOT_DIR/release-out/android/gibol-v1.0.0.aab"
-echo "[gibol-android] ✓ Built release-out/android/gibol-v1.0.0.aab"
+cp app/build/outputs/bundle/release/app-release.aab "$ROOT_DIR/release-out/android/gibol-v${APP_VER}.aab"
+echo "[gibol-android] ✓ Built release-out/android/gibol-v${APP_VER}.aab"

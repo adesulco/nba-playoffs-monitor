@@ -8454,7 +8454,7 @@
 //     functions; cleared lint 0011 & lint 0028; 25/25 rls-attack.mjs passed).
 //   - Localized Ops4a back button aria-label (`Kembali` / `Back`).
 //   - Feature-frozen for Dec 2026 internal dogfooding ahead of Jan 14 M8 Beta.
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '2.0.0';
 
 // Short ISO date. Vite replaces import.meta.env.VITE_BUILD_DATE at build
 // time if set (see vercel.json / build command); otherwise falls back to

@@ -1,19 +1,11 @@
 /**
- * Inline SVG icon set — R1-6 (v0.82.0).
+ * Gibol × KAS Studio — Architectural Vector Icon & Sport Glyph Suite (v2.0.0).
  *
- * Phosphor-bold style to match the rounded language: 24×24 grid, 2.5px
- * strokes, round caps and joins. Inline components, NOT an icon
- * dependency (hard constraint: no icon libraries) — and not the unicode
- * placeholders (▲●▶■) the design canvas used, which were explicitly
- * "not shipping".
- *
- * All icons inherit `currentColor` and take a `size` prop, so a tab bar
- * only has to set colour on the wrapper. `aria-hidden` by default since
- * icons here always sit beside a text label; pass a `title` for a
- * standalone icon button.
+ * Crisp 24×24 / 2px-stroke vector icons across navigation, scoring mechanics,
+ * and every supported sport — replacing raw system emojis everywhere in UI chrome.
  */
 
-function Svg({ size = 24, title, children, ...rest }) {
+function Svg({ size = 20, strokeWidth = 2, title, children, ...rest }) {
   return (
     <svg
       width={size}
@@ -21,12 +13,13 @@ function Svg({ size = 24, title, children, ...rest }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.5"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden={title ? undefined : 'true'}
       role={title ? 'img' : undefined}
       focusable="false"
+      style={{ flexShrink: 0 }}
       {...rest}
     >
       {title ? <title>{title}</title> : null}
@@ -35,60 +28,172 @@ function Svg({ size = 24, title, children, ...rest }) {
   );
 }
 
-/* ─── Tab bar (replaces ▲ ● ▶ ■) ──────────────────────────────────── */
+/* ─── Primary Navigation ──────────────────────────────────────────── */
 
-/** Main — house. */
+/** Arena / Home — stadium pitch crest. */
 export function IconMain(props) {
   return (
     <Svg {...props}>
-      <path d="M3.5 10.5 12 3.5l8.5 7" />
-      <path d="M5.5 9.5V20h13V9.5" />
-      <path d="M9.5 20v-5.5h5V20" />
+      <rect x="3" y="4.5" width="18" height="15" rx="3" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 4.5v4.5M12 15v4.5" />
     </Svg>
   );
 }
 
-/** Grup — people. */
+/** Grup — private community / players. */
 export function IconGrup(props) {
   return (
     <Svg {...props}>
-      <circle cx="9" cy="8" r="3.5" />
-      <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" />
-      <path d="M16 5.2a3.5 3.5 0 0 1 0 6.6" />
-      <path d="M18.5 20c0-2.4-.9-4.2-2.3-5.3" />
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3 19.5c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5" />
+      <path d="M16.2 5.8a3.2 3.2 0 0 1 0 5.8" />
+      <path d="M21 19.5c0-2.5-1.4-4.4-3.6-5.1" />
     </Svg>
   );
 }
 
-/** Skor — scoreboard / live. */
+/** Skor — live broadcast scoreboard. */
 export function IconSkor(props) {
   return (
     <Svg {...props}>
-      <rect x="2.5" y="4.5" width="19" height="15" rx="3" />
-      <path d="M12 7.5v9" />
-      <path d="M6 10.5h2.5M6 13.5h2.5M15.5 10.5H18M15.5 13.5H18" />
+      <rect x="2.5" y="5" width="19" height="14" rx="2.8" />
+      <path d="M12 8v8" />
+      <path d="M6.5 10.5h2.5M6.5 13.5h2.5M15 10.5h2.5M15 13.5h2.5" />
     </Svg>
   );
 }
 
-/** Kabar — newspaper. */
+/** Kabar / Rules — editorial sheet. */
 export function IconKabar(props) {
   return (
     <Svg {...props}>
-      <path d="M4 5.5h11a1.5 1.5 0 0 1 1.5 1.5v11H5.5A1.5 1.5 0 0 1 4 16.5z" />
-      <path d="M16.5 9H19a1 1 0 0 1 1 1v6.5a1.5 1.5 0 0 1-1.5 1.5" />
-      <path d="M7 9h5M7 12h5M7 15h3" />
+      <rect x="4" y="3.5" width="16" height="17" rx="2.5" />
+      <path d="M8 8.5h8M8 12h8M8 15.5h5" />
     </Svg>
   );
 }
 
-/* ─── Mechanics ───────────────────────────────────────────────────── */
+/** Bracket — tournament knockout tree. */
+export function IconBracket(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 6h5v5H4M4 13h5v5H4" />
+      <path d="M9 8.5h4v7H9" />
+      <path d="M13 12h7" />
+      <circle cx="19.5" cy="12" r="1.5" fill="currentColor" />
+    </Svg>
+  );
+}
 
-/**
- * Star — the ★ ×2 multiplier. This IS the existing jagoan mechanic
- * (schema and scoring math untouched); only the presentation is new.
- * `filled` renders the selected state.
- */
+/** Table — league standings rankings. */
+export function IconTable(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 7h16M4 12h16M4 17h10" />
+      <circle cx="18.5" cy="17" r="1.5" fill="currentColor" />
+    </Svg>
+  );
+}
+
+/** Trophy — championship / Papan Nasional. */
+export function IconTrophy(props) {
+  return (
+    <Svg {...props}>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0V4z" />
+      <path d="M8 6H5.5a2 2 0 0 0 0 4H8M16 6h2.5a2 2 0 0 1 0 4H16" />
+      <path d="M12 13v4M8.5 20h7M10 17h4" />
+    </Svg>
+  );
+}
+
+/** Spark / Bolt — instant simulation & underdog multiplier. */
+export function IconSpark(props) {
+  return (
+    <Svg {...props}>
+      <path d="M13 2.5L5.5 13.5h6l-1 8 8-11h-6l.5-8z" />
+    </Svg>
+  );
+}
+
+/** Shield — KAS Studio trust & verified partner badge. */
+export function IconShield(props) {
+  return (
+    <Svg {...props}>
+      <path d="M12 3l7.5 3.2v5.4c0 4.8-3.1 8.2-7.5 9.9-4.4-1.7-7.5-5.1-7.5-9.9V6.2L12 3z" />
+      <path d="M9 12.2l2 2 4.2-4.2" />
+    </Svg>
+  );
+}
+
+/* ─── Sport Vector Glyphs (Replaces Raw System Emojis) ────────────── */
+
+export function SportIcon({ sport = 'bola', size = 15, ...rest }) {
+  const key = String(sport || 'bola').toLowerCase();
+  switch (key) {
+    case 'basket':
+    case 'nba':
+      return (
+        <Svg size={size} {...rest}>
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M3.6 12h16.8M12 3.6v16.8" />
+          <path d="M6.2 6.2c2.8 2.4 2.8 9.2 0 11.6M17.8 6.2c-2.8 2.4-2.8 9.2 0 11.6" />
+        </Svg>
+      );
+    case 'badminton':
+      return (
+        <Svg size={size} {...rest}>
+          <circle cx="7.5" cy="16.5" r="3" />
+          <path d="M9.8 14.2L19 5M9.2 13.5L14.5 4.5M10.5 14.8L19.5 9.5" />
+        </Svg>
+      );
+    case 'mlbb':
+    case 'esports':
+      return (
+        <Svg size={size} {...rest}>
+          <rect x="3" y="7" width="18" height="10.5" rx="4.5" />
+          <path d="M7.5 12.2h3M9 10.7v3" />
+          <circle cx="15.2" cy="11.2" r="0.9" fill="currentColor" />
+          <circle cx="17.2" cy="13.2" r="0.9" fill="currentColor" />
+        </Svg>
+      );
+    case 'voli':
+    case 'volleyball':
+      return (
+        <Svg size={size} {...rest}>
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 3.5c2.5 3.2 2.5 6.8 0 8.5M19.4 16.2c-3.8-.5-6.4-2.2-7.4-4.2M4.6 16.2c2.2-3 4.8-4.5 7.4-4.2" />
+        </Svg>
+      );
+    case 'footy':
+    case 'afl':
+    case 'nrl':
+      return (
+        <Svg size={size} {...rest}>
+          <ellipse cx="12" cy="12" rx="8.8" ry="5.6" transform="rotate(-35 12 12)" />
+          <path d="M9.5 14.5l5-5M10.2 11.2l2.6 2.6M11.6 9.8l2.6 2.6" />
+        </Svg>
+      );
+    case 'motogp':
+      return (
+        <Svg size={size} {...rest}>
+          <path d="M5 4v16M5 5h13l-2.8 4.5L18 14H5" />
+        </Svg>
+      );
+    case 'bola':
+    default:
+      return (
+        <Svg size={size} {...rest}>
+          <circle cx="12" cy="12" r="8.5" />
+          <polygon points="12,8.2 15.2,10.5 14,14.2 10,14.2 8.8,10.5" />
+          <path d="M12 3.5v4.7M19.8 9.2l-4.6 1.3M16.8 18.8l-2.8-4.6M7.2 18.8l2.8-4.6M4.2 9.2l4.6 1.3" />
+        </Svg>
+      );
+  }
+}
+
+/* ─── Scoring & Interactive Mechanics ─────────────────────────────── */
+
 export function IconStar({ filled = false, ...props }) {
   return (
     <Svg fill={filled ? 'currentColor' : 'none'} {...props}>
@@ -97,7 +202,6 @@ export function IconStar({ filled = false, ...props }) {
   );
 }
 
-/** Lock — the locked pick chip / lock badge. */
 export function IconLock(props) {
   return (
     <Svg {...props}>
@@ -108,7 +212,6 @@ export function IconLock(props) {
   );
 }
 
-/** Check — a correct pick. */
 export function IconCheck(props) {
   return (
     <Svg {...props}>
@@ -117,7 +220,6 @@ export function IconCheck(props) {
   );
 }
 
-/** Share. */
 export function IconShare(props) {
   return (
     <Svg {...props}>
@@ -128,8 +230,7 @@ export function IconShare(props) {
   );
 }
 
-/** WhatsApp — the colek/ingatkan channel. Solid glyph, not a stroke. */
-export function IconWhatsApp({ size = 24, title, ...rest }) {
+export function IconWhatsApp({ size = 20, title, ...rest }) {
   return (
     <svg
       width={size}
@@ -139,6 +240,7 @@ export function IconWhatsApp({ size = 24, title, ...rest }) {
       aria-hidden={title ? undefined : 'true'}
       role={title ? 'img' : undefined}
       focusable="false"
+      style={{ flexShrink: 0 }}
       {...rest}
     >
       {title ? <title>{title}</title> : null}
@@ -147,7 +249,6 @@ export function IconWhatsApp({ size = 24, title, ...rest }) {
   );
 }
 
-/** Copy — "Salin link". */
 export function IconCopy(props) {
   return (
     <Svg {...props}>
@@ -157,7 +258,6 @@ export function IconCopy(props) {
   );
 }
 
-/** Chevron — row affordance (›). */
 export function IconChevronRight(props) {
   return (
     <Svg {...props}>
@@ -166,7 +266,6 @@ export function IconChevronRight(props) {
   );
 }
 
-/** Back (‹). */
 export function IconChevronLeft(props) {
   return (
     <Svg {...props}>
@@ -175,8 +274,7 @@ export function IconChevronLeft(props) {
   );
 }
 
-/** Live dot — a pulsing ● for live states. Respects reduced motion. */
-export function IconLiveDot({ size = 10, ...rest }) {
+export function IconLiveDot({ size = 8, ...rest }) {
   return (
     <svg
       width={size}
@@ -185,13 +283,14 @@ export function IconLiveDot({ size = 10, ...rest }) {
       fill="currentColor"
       aria-hidden="true"
       focusable="false"
+      style={{ flexShrink: 0 }}
       {...rest}
     >
       <circle cx="5" cy="5" r="5">
         <animate
           attributeName="opacity"
-          values="1;0.35;1"
-          dur="1.6s"
+          values="1;0.38;1"
+          dur="1.8s"
           repeatCount="indefinite"
         />
       </circle>
@@ -199,7 +298,6 @@ export function IconLiveDot({ size = 10, ...rest }) {
   );
 }
 
-/** Moon — the Edisi Malam theme toggle. */
 export function IconMoon(props) {
   return (
     <Svg {...props}>
@@ -208,7 +306,6 @@ export function IconMoon(props) {
   );
 }
 
-/** Sun — the light-mode toggle. */
 export function IconSun(props) {
   return (
     <Svg {...props}>

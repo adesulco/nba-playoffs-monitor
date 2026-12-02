@@ -35,9 +35,9 @@ import { saveGuestBracket, getGuestBracket } from './guestStore.js';
 import { shareCard } from './share.js';
 import TopologyTree4a from './components/TopologyTree4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
-import SideRail4a from './components/SideRail4a.jsx';
+import KasFooter4a from './components/KasFooter4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
-import { IconChevronLeft, IconShare, IconMoon, IconSun } from './components/icons4a.jsx';
+import { IconChevronLeft, IconShare, IconMoon, IconSun, IconSpark, SportIcon } from './components/icons4a.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
 import { trackEvent } from '../lib/analytics.js';
@@ -193,11 +193,11 @@ export default function Simulasi4a() {
   };
 
   return (
-    <div className="g4-shell g4-has-rail" style={S.shell}>
+    <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
         title={tx(
-          `${competition?.labelI18n?.en || 'Playoff'} Bracket Simulator — gibol.co`,
-          `Simulasi Bagan ${competition?.labelI18n?.id || 'Playoff'} — gibol.co`
+          `${competition?.labelI18n?.en || 'Playoff'} Bracket Simulator — Gibol | KAS Studio`,
+          `Simulasi Bagan ${competition?.labelI18n?.id || 'Playoff'} — Gibol | KAS Studio`
         )}
         description={tx(
           'Simulate the knockout bracket in 30 seconds with no login, share your champion card, and challenge your WhatsApp grup.',
@@ -205,7 +205,7 @@ export default function Simulasi4a() {
         )}
       />
 
-      <header style={S.header}>
+      <header className="g4-mobile-only-header" style={S.header}>
         <div style={S.headerLeft}>
           <button
             type="button"
@@ -268,17 +268,27 @@ export default function Simulasi4a() {
         {/* Hero / Progress + Chaos controls */}
         <div style={S.heroCard}>
           <div style={{ ...S.heroStrip, background: skin.accent }}>
-            <span>
-              {skin.emoji} {tx('ZERO-LOGIN SANDBOX', 'SIMULASI TANPA LOGIN')}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <SportIcon sport={skin.key} size={14} />
+              <span>{tx('ZERO-LOGIN SANDBOX', 'SIMULASI TANPA LOGIN')}</span>
             </span>
             <span>
               {summary.pickedCount}/{summary.totalNodes} {tx('picked', 'dipilih')}
             </span>
           </div>
           <div style={S.heroBody}>
-            <h1 style={S.h1}>
-              {lang === 'id' ? competition?.labelLongI18n?.id : competition?.labelLongI18n?.en}
-            </h1>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
+              <h1 style={S.h1}>
+                {lang === 'id' ? competition?.labelLongI18n?.id : competition?.labelLongI18n?.en}
+              </h1>
+              <button
+                type="button"
+                onClick={() => navigate(`/bagan/${encodeURIComponent(compKey)}`)}
+                style={S.lockSwitchBtn}
+              >
+                {tx('Lock Official Bracket →', 'Kunci Bagan Resmi →')}
+              </button>
+            </div>
             {topology?.seedNote && (
               <p style={S.seedNote}>
                 {lang === 'id' ? topology.seedNote.id : topology.seedNote.en}
@@ -286,7 +296,7 @@ export default function Simulasi4a() {
             )}
             <div style={S.toolRow}>
               <button type="button" onClick={handleChaos} style={S.chaosBtn}>
-                ⚡ {tx('Randomize Chaos', 'Acak Skenario')}
+                <IconSpark size={14} /> {tx('Randomize Scenario', 'Acak Skenario')}
               </button>
               <button type="button" onClick={handleReset} style={S.resetBtn}>
                 {tx('Reset', 'Ulangi')}
@@ -358,9 +368,9 @@ export default function Simulasi4a() {
             </button>
           </div>
         )}
+        <KasFooter4a lang={lang} />
       </div>
 
-      <SideRail4a lang={lang} />
       <TabBar4a active="main" lang={lang} />
     </div>
   );
@@ -454,8 +464,9 @@ const S = {
   },
   heroCard: {
     background: 'var(--g4-surface)',
-    border: '2px solid var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     borderRadius: 'var(--g4-radius-hero)',
+    boxShadow: 'var(--g4-shadow-card)',
     overflow: 'hidden',
   },
   heroStrip: {
@@ -463,18 +474,18 @@ const S = {
     justifyContent: 'space-between',
     alignItems: 'center',
     color: '#fff',
-    padding: '7px 14px',
-    font: '800 10px/1.2 var(--g4-font-display)',
-    letterSpacing: '0.5px',
+    padding: '8px 16px',
+    font: '600 10.5px/1.2 var(--g4-font-mono)',
+    letterSpacing: '0.06em',
   },
-  heroBody: { padding: '12px 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 },
+  heroBody: { padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 },
   h1: {
-    font: '800 20px/1.12 var(--g4-font-display)',
+    font: '700 22px/1.15 var(--g4-font-display)',
     letterSpacing: 'var(--g4-track-display)',
     margin: 0,
   },
   seedNote: {
-    font: '500 12px/1.45 var(--g4-font-ui)',
+    font: '400 13px/1.45 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
     margin: 0,
   },
@@ -483,20 +494,23 @@ const S = {
     appearance: 'none',
     border: 'none',
     background: 'var(--g4-ink-block)',
-    color: 'var(--g4-paper)',
-    borderRadius: 'var(--g4-radius-pill)',
-    padding: '8px 14px',
-    font: '700 12px/1 var(--g4-font-ui)',
+    color: 'var(--g4-on-ink)',
+    borderRadius: 9,
+    padding: '9px 14px',
+    font: '600 12.5px/1 var(--g4-font-ui)',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
     cursor: 'pointer',
   },
   resetBtn: {
     appearance: 'none',
-    border: '1.5px solid var(--g4-border)',
+    border: '1px solid var(--g4-border-strong)',
     background: 'transparent',
     color: 'var(--g4-text-muted)',
-    borderRadius: 'var(--g4-radius-pill)',
-    padding: '8px 12px',
-    font: '700 12px/1 var(--g4-font-ui)',
+    borderRadius: 9,
+    padding: '9px 14px',
+    font: '600 12.5px/1 var(--g4-font-ui)',
     cursor: 'pointer',
   },
   champCard: {
@@ -550,9 +564,10 @@ const S = {
   },
   bottomPrompt: {
     background: 'var(--g4-surface)',
-    border: '1.5px dashed var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     borderRadius: 'var(--g4-radius-card)',
-    padding: '14px 16px',
+    padding: '16px 18px',
+    boxShadow: 'var(--g4-shadow-card)',
     display: 'flex',
     flexDirection: 'column',
     gap: 8,

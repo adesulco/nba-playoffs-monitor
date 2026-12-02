@@ -1,4 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="gibol favicon">
-  <rect width="16" height="16" fill="#0F0E0C"></rect>
-  <circle cx="8" cy="8" r="4" fill="#F59E0B"></circle>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Gibol">
+  <rect width="32" height="32" rx="8" fill="#0F1419" />
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5" />
+  <path
+    d="M21.2 10.4A7.6 7.6 0 1 0 23.6 16H17.2"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="3.1"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="23.2" cy="10.2" r="2.6" fill="#FF5238" />
 </svg>

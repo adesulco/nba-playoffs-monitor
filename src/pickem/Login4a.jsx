@@ -1,13 +1,11 @@
 /**
- * /masuk (alias /login) — magic-link sign-in in the 4a grammar (doc 17 S2:
- * "4a login/profile/logout in the chrome gate"). No password, no account
- * creation step: the link creates the account. `next` must be a
- * same-origin path; the default is the Pick'em home.
+ * /masuk (alias /login) — Gibol × KAS Studio Passwordless Sign-In (v2.0.0).
  */
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { sendMagicLink, signInWithGoogle } from './api.js';
-import Logo4a from './components/Logo4a.jsx';
+import Logo4a, { LogoLockup } from './components/Logo4a.jsx';
+import { WebMasthead4a } from './components/TabBar4a.jsx';
 import { IconChevronLeft } from './components/icons4a.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import SEO from '../components/SEO.jsx';
@@ -51,7 +49,10 @@ export default function Login4a() {
   const submit = async (e) => {
     e.preventDefault();
     const addr = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { setErr(tx('That email looks off.', 'Emailnya kayaknya salah.')); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) {
+      setErr(tx('Please enter a valid email address.', 'Mohon masukkan alamat email yang valid.'));
+      return;
+    }
     setSending(true);
     setErr(null);
     const res = await sendMagicLink({ email: addr, next });
@@ -62,31 +63,44 @@ export default function Login4a() {
 
   return (
     <div className="g4-shell" style={S.shell}>
-      <SEO title={tx('Sign in · gibol.co', 'Masuk · gibol.co')} description={tx('Sign in to Gibol — 1-tap Google or email link, no password.', 'Masuk ke Gibol — 1-tap Google atau link email, tanpa password.')} noindex />
-      <header style={S.header}>
+      <SEO
+        title={tx('Sign in · Gibol | KAS Studio', 'Masuk · Gibol | KAS Studio')}
+        description={tx('Sign in to Gibol — 1-tap Google or email link, no password.', 'Masuk ke Gibol — 1-tap Google atau link email, tanpa password.')}
+        noindex
+      />
+      <WebMasthead4a />
+      <header className="g4-mobile-only-header" style={S.header}>
         <button type="button" onClick={() => navigate(-1)} aria-label={tx('Back', 'Kembali')} style={S.back}>
           <IconChevronLeft size={20} />
         </button>
-        <Logo4a size={12} />
+        <Logo4a size={13} />
       </header>
 
       <div className="g4-body" style={S.body}>
         {sent ? (
           <div style={S.card}>
-            <div style={S.eyebrow}>{tx('CHECK YOUR EMAIL', 'CEK EMAILMU')}</div>
-            <h1 style={S.h1}>{tx('Link sent.', 'Link terkirim.')}</h1>
+            <div style={S.eyebrow}>{tx('CHECK YOUR INBOX', 'CEK KOTAK MASUK EMAILMU')}</div>
+            <h1 style={S.h1}>{tx('Login link sent.', 'Tautan masuk terkirim.')}</h1>
             <p style={S.p}>
-              {tx(`We sent a login link to ${email.trim()}. It works for an hour; your picks on this device are claimed the moment you open it.`,
-                  `Kami kirim link masuk ke ${email.trim()}. Berlaku 1 jam; pick di perangkat ini langsung diklaim begitu kamu buka link-nya.`)}
+              {tx(
+                `We sent a one-click sign-in link to ${email.trim()}. Valid for 60 minutes — any picks saved on this device are claimed automatically.`,
+                `Kami telah mengirim tautan masuk ke ${email.trim()}. Berlaku 60 menit — semua prediksi di perangkat ini otomatis diklaim begitu kamu membukanya.`
+              )}
             </p>
-            <button type="button" onClick={() => setSent(false)} style={S.ghost}>{tx('Use another email', 'Pakai email lain')}</button>
+            <button type="button" onClick={() => setSent(false)} style={S.ghost}>
+              {tx('Use another email', 'Gunakan email lain')}
+            </button>
           </div>
         ) : (
           <form onSubmit={submit} style={S.card}>
-            <div style={S.eyebrow}>{tx('1 TAP · NO PASSWORD', '1 TAP · TANPA PASSWORD')}</div>
-            <h1 style={S.h1}>{tx('Sign in to Gibol', 'Masuk ke Gibol')}</h1>
+            <LogoLockup size={20} style={{ marginBottom: 4 }} />
+            <div style={S.eyebrow}>{tx('PASSWORDLESS ACCESS', 'MASUK TANPA PASSWORD')}</div>
+            <h1 style={S.h1}>{tx('Sign in to your Arena', 'Masuk ke Arena Gibol')}</h1>
             <p style={S.p}>
-              {tx('Claim your picks and join your WhatsApp grup in seconds.', 'Klaim pickmu dan gabung ke grup WhatsApp dalam hitungan detik.')}
+              {tx(
+                'Sync your bracket, standings table, and match picks to your WhatsApp grup.',
+                'Sinkronkan bagan playoff, klasemen musim, dan prediksi lagamu ke grup WhatsApp.'
+              )}
             </p>
 
             <button
@@ -96,12 +110,16 @@ export default function Login4a() {
               style={{ ...S.googleBtn, opacity: oauthBusy ? 0.65 : 1 }}
             >
               <GoogleMark />
-              <span>{oauthBusy ? tx('Opening Google…', 'Membuka Google…') : tx('Continue with Google', 'Lanjutkan dengan Google')}</span>
+              <span>
+                {oauthBusy
+                  ? tx('Opening Google…', 'Membuka Google…')
+                  : tx('Continue with Google', 'Lanjutkan dengan Google')}
+              </span>
             </button>
 
             <div style={S.dividerRow}>
               <span style={S.dividerLine} />
-              <span style={S.dividerText}>{tx('or use email link', 'atau pakai link email')}</span>
+              <span style={S.dividerText}>{tx('or magic link via email', 'atau tautan email instan')}</span>
               <span style={S.dividerLine} />
             </div>
 
@@ -119,12 +137,13 @@ export default function Login4a() {
             </label>
             {err && <p style={S.error}>{err}</p>}
             <button type="submit" disabled={sending || oauthBusy} style={{ ...S.cta, opacity: sending ? 0.6 : 1 }}>
-              {sending ? tx('Sending…', 'Mengirim…') : tx('Send me the link →', 'Kirim link-nya →')}
+              {sending ? tx('Sending…', 'Mengirim…') : tx('Send Sign-In Link →', 'Kirim Tautan Masuk →')}
             </button>
             <p style={S.terms}>
-              {tx('By signing in you agree to the ', 'Dengan masuk, kamu setuju dengan ')}
-              <a href="/terms" style={S.a}>{tx('Terms', 'Ketentuan')}</a>{tx(' and ', ' dan ')}
-              <a href="/privacy" style={S.a}>{tx('Privacy Policy', 'Kebijakan Privasi')}</a>.
+              {tx('Managed by KAS Studio (South Jakarta). See ', 'Dikelola oleh KAS Studio (Jakarta Selatan). Lihat ')}
+              <a href="/terms" style={S.a}>{tx('Terms', 'Ketentuan')}</a>
+              {tx(' & ', ' & ')}
+              <a href="/privacy.html" style={S.a}>{tx('Privacy Policy (UU PDP)', 'Kebijakan Privasi (UU PDP)')}</a>.
             </p>
           </form>
         )}
@@ -134,37 +153,121 @@ export default function Login4a() {
 }
 
 const S = {
-  shell: { minHeight: '100dvh', background: 'var(--g4-bg)', color: 'var(--g4-text)', fontFamily: 'var(--g4-font-ui)', maxWidth: 480, margin: '0 auto', boxSizing: 'border-box' },
-  header: { display: 'flex', alignItems: 'center', gap: 8, padding: '14px 0 8px', margin: '0 var(--g4-gutter)' },
-  back: { appearance: 'none', border: 'none', background: 'transparent', color: 'var(--g4-text)', padding: 4, cursor: 'pointer', display: 'flex' },
-  body: { padding: '18px var(--g4-gutter) 0' },
-  card: { background: 'var(--g4-surface)', border: '1.5px solid var(--g4-text)', borderRadius: 'var(--g4-radius-card)', padding: '18px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 },
-  eyebrow: { font: '700 10px/1 var(--g4-font-ui)', letterSpacing: '0.6px', color: 'var(--g4-accent)' },
-  h1: { font: '800 24px/1.1 var(--g4-font-display)', letterSpacing: 'var(--g4-track-display)', margin: 0 },
-  p: { font: '500 13px/1.45 var(--g4-font-ui)', color: 'var(--g4-text-muted)', margin: 0 },
-  label: { font: '700 11px/1 var(--g4-font-ui)', letterSpacing: '0.4px', textTransform: 'uppercase', color: 'var(--g4-text-muted)', display: 'flex', flexDirection: 'column', gap: 8 },
-  input: { font: '600 16px/1.2 var(--g4-font-ui)', padding: '12px 14px', borderRadius: 'var(--g4-radius-card)', border: '1.5px solid var(--g4-text)', background: 'var(--g4-bg)', color: 'var(--g4-text)', textTransform: 'none', letterSpacing: 0 },
-  error: { font: '600 12px/1.3 var(--g4-font-ui)', color: 'var(--g4-scarlet)', margin: 0 },
-  googleBtn: {
-    appearance: 'none',
-    border: '1.5px solid var(--g4-text)',
+  shell: {
+    minHeight: '100dvh',
     background: 'var(--g4-bg)',
     color: 'var(--g4-text)',
-    font: '700 15px/1 var(--g4-font-ui)',
-    padding: '14px 16px',
-    borderRadius: 'var(--g4-radius-pill)',
+    fontFamily: 'var(--g4-font-ui)',
+    maxWidth: 480,
+    margin: '0 auto',
+    paddingTop: 12,
+    boxSizing: 'border-box',
+  },
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: '8px 0 12px',
+    margin: '0 var(--g4-gutter)',
+    borderBottom: '1px solid var(--g4-border)',
+  },
+  back: {
+    appearance: 'none',
+    border: 'none',
+    background: 'transparent',
+    color: 'var(--g4-text)',
+    padding: 4,
+    cursor: 'pointer',
+    display: 'flex',
+  },
+  body: {
+    padding: '28px var(--g4-gutter) 40px',
+    maxWidth: 440,
+    margin: '0 auto',
+  },
+  card: {
+    background: 'var(--g4-surface)',
+    border: '1px solid var(--g4-border-strong)',
+    borderRadius: 16,
+    padding: '24px 22px',
+    boxShadow: 'var(--g4-shadow-elev)',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 12,
+  },
+  eyebrow: {
+    font: '600 10.5px/1 var(--g4-font-mono)',
+    letterSpacing: '0.09em',
+    color: 'var(--g4-accent)',
+  },
+  h1: {
+    font: '700 24px/1.15 var(--g4-font-display)',
+    letterSpacing: '-0.025em',
+    margin: 0,
+  },
+  p: {
+    font: '400 13.5px/1.5 var(--g4-font-ui)',
+    color: 'var(--g4-text-muted)',
+    margin: 0,
+  },
+  label: {
+    font: '600 11px/1 var(--g4-font-mono)',
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
+    color: 'var(--g4-text-muted)',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 7,
+  },
+  input: {
+    font: '500 15px/1.3 var(--g4-font-ui)',
+    padding: '11px 13px',
+    borderRadius: 9,
+    border: '1px solid var(--g4-border-strong)',
+    background: 'var(--g4-bg)',
+    color: 'var(--g4-text)',
+    textTransform: 'none',
+    letterSpacing: 0,
+  },
+  error: { font: '600 12.5px/1.35 var(--g4-font-ui)', color: 'var(--g4-lose)', margin: 0 },
+  googleBtn: {
+    appearance: 'none',
+    border: '1px solid var(--g4-border-strong)',
+    background: 'var(--g4-bg)',
+    color: 'var(--g4-text)',
+    font: '600 14px/1 var(--g4-font-ui)',
+    padding: '13px 16px',
+    borderRadius: 10,
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    marginTop: 2,
+    marginTop: 4,
   },
   dividerRow: { display: 'flex', alignItems: 'center', gap: 10, margin: '2px 0' },
   dividerLine: { flex: 1, height: 1, background: 'var(--g4-border)' },
-  dividerText: { font: '600 11px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)' },
-  cta: { appearance: 'none', border: 'none', background: 'var(--g4-scarlet)', color: '#fff', font: '700 15px/1 var(--g4-font-ui)', padding: '15px 16px', borderRadius: 'var(--g4-radius-pill)', cursor: 'pointer' },
-  ghost: { appearance: 'none', border: '1.5px solid var(--g4-text)', background: 'transparent', color: 'var(--g4-text)', font: '700 13px/1 var(--g4-font-ui)', padding: '12px 16px', borderRadius: 'var(--g4-radius-pill)', cursor: 'pointer' },
-  terms: { font: '500 11px/1.4 var(--g4-font-ui)', color: 'var(--g4-text-muted)', margin: 0 },
-  a: { color: 'var(--g4-text)' },
+  dividerText: { font: '500 11.5px/1 var(--g4-font-ui)', color: 'var(--g4-muted)' },
+  cta: {
+    appearance: 'none',
+    border: 'none',
+    background: 'var(--g4-scarlet)',
+    color: '#FFFFFF',
+    font: '600 14.5px/1 var(--g4-font-ui)',
+    padding: '14px 16px',
+    borderRadius: 10,
+    cursor: 'pointer',
+  },
+  ghost: {
+    appearance: 'none',
+    border: '1px solid var(--g4-border-strong)',
+    background: 'transparent',
+    color: 'var(--g4-text)',
+    font: '600 13px/1 var(--g4-font-ui)',
+    padding: '11px 16px',
+    borderRadius: 10,
+    cursor: 'pointer',
+  },
+  terms: { font: '400 11.5px/1.45 var(--g4-font-ui)', color: 'var(--g4-muted)', margin: 0 },
+  a: { color: 'var(--g4-text)', textDecoration: 'underline' },
 };

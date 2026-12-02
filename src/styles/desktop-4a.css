@@ -1,13 +1,12 @@
-/*
- * desktop-4a.css — responsive tablet + desktop layout for Sistem 4a surfaces.
- *
- * Mobile (<640px) remains the inline source of truth (480px column, 3-tab
- * bottom thumb-bar). From >=640px / >=900px / >=1200px / >=1400px this sheet
- * promotes Sistem 4a into a balanced, full-bleed warm-paper / Edisi-Malam
- * multi-column sports platform with crisp structural rules (zero drop-shadows).
- */
+/* ==========================================================================
+   desktop-4a.css — Gibol × KAS Studio ("KAS Arena") Responsive Web + Mobile
+   ==========================================================================
+   - Mobile (<900px): slim single-row screen header + frosted 4-tab bottom bar
+   - Desktop (>=900px): full-bleed sticky frosted Top Web Masthead + 1320px
+     multi-column editorial & bento layouts (zero fixed side-rail cramping,
+     zero duplicate headers)
+   ========================================================================== */
 
-/* ── Full-viewport Sistem 4a canvas (eliminates dark/cool letterboxing) ── */
 html:has(.g4-shell),
 body:has(.g4-shell),
 #root:has(.g4-shell),
@@ -18,47 +17,72 @@ body:has(.g4-invite-page),
   color: var(--g4-text);
 }
 
-/* ── Keyboard focus & pointer affordances (all-ages clarity, zero shadows) ─ */
 .g4-shell button:focus-visible,
 .g4-shell a:focus-visible,
 .g4-shell select:focus-visible,
+.g4-shell input:focus-visible,
+.g4-shell textarea:focus-visible,
 .g4-invite-page button:focus-visible,
-.g4-invite-page a:focus-visible {
+.g4-invite-page a:focus-visible,
+.g4-web-masthead button:focus-visible,
+.g4-web-masthead a:focus-visible {
   outline: 2px solid var(--g4-scarlet);
   outline-offset: 2px;
 }
 
+/* Smooth architectural card interactions */
+.g4-interactive-card {
+  box-shadow: var(--g4-shadow-card);
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .g4-interactive-card {
-    transition: border-color 140ms ease, transform 140ms ease, background-color 140ms ease;
-  }
   .g4-interactive-card:hover {
-    border-color: var(--g4-scarlet) !important;
-    transform: translateY(-1px);
+    border-color: var(--g4-border-strong) !important;
+    transform: translateY(-2px);
+    box-shadow: var(--g4-shadow-elev);
+  }
+  .g4-nav-pill:hover {
+    background: var(--g4-surface-2) !important;
+    color: var(--g4-text) !important;
   }
 }
 
-/* ── Mobile defaults (<640px) ─────────────────────────────────────────── */
-.g4-rail-only {
+/* ── Mobile defaults (<900px) ─────────────────────────────────────────── */
+.g4-web-masthead {
   display: none !important;
+}
+
+.g4-mobile-bar {
+  display: flex !important;
+}
+
+.g4-siderail {
+  display: none !important;
+}
+
+.g4-hero-split {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.g4-bento-4 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
 .g4-cards-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: 12px;
 }
 
 .g4-steps-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-}
-
-@media (max-width: 374px) {
-  .g4-steps-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .g4-invite-grid {
@@ -66,112 +90,100 @@ body:has(.g4-invite-page),
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: 440px;
+  max-width: 520px;
 }
 
 .g4-predictor-split {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
-.g4-predictor-aside {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.g4-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
 }
 
-/* ── Tablet: wider column + 2-up playable card grids ─────────────────── */
+/* ── Tablet (>=640px) ─────────────────────────────────────────────────── */
 @media (min-width: 640px) {
   .g4-shell {
-    max-width: 680px !important;
+    max-width: 720px !important;
   }
-  .g4-tabbar {
-    max-width: 680px !important;
+  .g4-mobile-bar {
+    max-width: 720px !important;
   }
+  .g4-bento-4,
   .g4-cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
+    gap: 14px !important;
+  }
+  .g4-steps-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
   }
   .g4-invite-grid {
-    max-width: 560px;
+    max-width: 640px;
   }
 }
 
-/* ── Desktop (>=900px): persistent left rail + full-measure workspace ── */
+@media (min-width: 768px) {
+  .g4-footer-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 28px !important;
+  }
+}
+
+/* ── Desktop Web (>=900px): Sticky Top Masthead + Wide Web Container ──── */
 @media (min-width: 900px) {
-  /* Only shells carrying TabBar4a get the left-rail offset; rail-less
-     focused surfaces (PickSheet, Login4a) stay centred at 680px. */
+  .g4-web-masthead {
+    display: block !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    background: var(--g4-header-glass);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border-bottom: 1px solid var(--g4-border);
+  }
+
+  .g4-mobile-bar {
+    display: none !important;
+  }
+
+  .g4-mobile-only-header {
+    display: none !important;
+  }
+
+  /* Wide desktop web workspace */
   .g4-shell:has(.g4-tabbar) {
-    max-width: 1120px !important;
-    padding-left: 244px !important;
-    padding-right: 28px !important;
-    padding-bottom: 48px !important;
+    max-width: 1320px !important;
+    padding: 82px 32px 56px !important;
+    margin: 0 auto !important;
     box-sizing: border-box !important;
   }
 
   .g4-shell:has(.g4-tabbar) > header {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding-top: 20px !important;
-    padding-bottom: 12px !important;
+    max-width: 920px;
+    margin: 0 auto 12px !important;
+    padding-top: 4px !important;
   }
 
-  .g4-shell:has(.g4-tabbar) .g4-body {
+  .g4-shell.g4-web-wide > header {
     max-width: 100% !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-    padding-top: 16px !important;
   }
 
-  /* Tab bar → vertical left navigation rail */
-  .g4-tabbar {
-    position: fixed !important;
-    top: 0 !important;
-    bottom: 0 !important;
-    left: max(0px, calc(50% - 560px)) !important;
-    right: auto !important;
-    width: 220px !important;
-    max-width: 220px !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    align-items: stretch !important;
-    gap: 4px !important;
-    padding: 22px 16px !important;
-    border-top: none !important;
-    border-right: var(--g4-rule-strong) solid var(--g4-text) !important;
-    background: var(--g4-bg) !important;
-    overflow-y: auto !important;
+  .g4-shell:has(.g4-tabbar):not(.g4-web-wide) .g4-body {
+    max-width: 920px !important;
+    margin: 0 auto !important;
+    padding: 8px 0 0 !important;
   }
 
-  .g4-rail-only {
-    display: flex !important;
-  }
-
-  .g4-tabbar > button,
-  .g4-tabbar .g4-rail-btn {
-    flex: none !important;
-    flex-direction: row !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    gap: 11px !important;
-    width: 100% !important;
-    padding: 10px 12px !important;
-    border-radius: var(--g4-radius-cta) !important;
-    border: 1.5px solid transparent !important;
-    text-align: left !important;
-    box-sizing: border-box !important;
-  }
-
-  .g4-tabbar > button > span,
-  .g4-tabbar .g4-rail-btn > span {
-    font-size: 14px !important;
-  }
-
-  .g4-tabbar > button[aria-current='page'],
-  .g4-tabbar .g4-rail-btn[aria-current='page'] {
-    background: var(--g4-surface) !important;
-    border-color: var(--g4-text) !important;
+  .g4-shell.g4-web-wide .g4-body {
+    max-width: 100% !important;
+    padding: 4px 0 0 !important;
   }
 
   .g4-shell .g4-card-pad {
@@ -179,26 +191,36 @@ body:has(.g4-invite-page),
     padding-right: 20px !important;
   }
 
-  /* Invite & Partner Landing: balanced 2-column split on desktop */
-  .g4-invite-header {
-    max-width: 980px !important;
+  /* Invite & Partner Landing on Desktop */
+  .g4-invite-page {
+    padding-top: 84px !important;
+  }
+  .g4-invite-mobile-bar {
+    display: none !important;
   }
   .g4-invite-grid {
     display: grid !important;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
-    gap: 24px !important;
-    max-width: 980px !important;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr) !important;
+    gap: 28px !important;
+    max-width: 1120px !important;
     align-items: start !important;
   }
 }
 
-/* ── Desktop Standings Predictor 2-column split (>=960px) ────────────── */
+/* ── Desktop Asymmetric Hero & 2-Column Standings Split (>=960px) ─────── */
 @media (min-width: 960px) {
+  .g4-hero-split {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.42fr) minmax(340px, 1fr) !important;
+    gap: 20px !important;
+    align-items: stretch !important;
+  }
+
   .g4-predictor-split {
     display: grid !important;
-    grid-template-columns: minmax(0, 1.35fr) minmax(270px, 0.85fr) !important;
-    column-gap: 18px !important;
-    row-gap: 12px !important;
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr) !important;
+    column-gap: 22px !important;
+    row-gap: 14px !important;
     align-items: start !important;
   }
   .g4-pred-list {
@@ -213,57 +235,14 @@ body:has(.g4-invite-page),
     grid-column: 2;
     grid-row: 2;
     position: sticky;
-    top: 20px;
+    top: 84px;
   }
 }
 
-/* ── Right rail (>=1200px): balanced 3-column desktop arena ──────────── */
-.g4-siderail {
-  display: none;
-}
-
-@media (min-width: 1200px) {
-  .g4-shell.g4-has-rail {
-    max-width: 1320px !important;
-    padding-right: 308px !important;
-  }
-
-  .g4-shell.g4-has-rail ~ .g4-tabbar,
-  .g4-has-rail .g4-tabbar,
-  body:has(.g4-has-rail) .g4-tabbar {
-    left: max(0px, calc(50% - 660px)) !important;
-  }
-
-  .g4-siderail {
-    display: block;
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    right: max(0px, calc(50% - 660px));
-    width: 284px;
-    padding: 22px 16px;
-    overflow-y: auto;
-    box-sizing: border-box;
-    border-left: 1px solid var(--g4-border);
-    background: var(--g4-bg);
-  }
-}
-
-/* ── Wide desktop (>=1400px): generous centre measure + symmetrical rails */
-@media (min-width: 1400px) {
-  .g4-shell:has(.g4-tabbar) {
-    max-width: 1220px !important;
-  }
-  .g4-tabbar {
-    left: max(0px, calc(50% - 610px)) !important;
-  }
-  .g4-shell.g4-has-rail {
-    max-width: 1380px !important;
-  }
-  .g4-siderail {
-    right: max(0px, calc(50% - 690px));
-  }
-  body:has(.g4-has-rail) .g4-tabbar {
-    left: max(0px, calc(50% - 690px)) !important;
+/* ── Full 4-Column Desktop Bento Grid (>=1120px) ──────────────────────── */
+@media (min-width: 1120px) {
+  .g4-bento-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 16px !important;
   }
 }

@@ -24,8 +24,8 @@ import { cardUrl, shareCard } from './share.js';
 import { listMyGrups, upsertTablePrediction } from './api.js';
 import Logo4a from './components/Logo4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
-import SideRail4a from './components/SideRail4a.jsx';
-import { IconChevronLeft, IconShare, IconCheck, IconMoon, IconSun } from './components/icons4a.jsx';
+import KasFooter4a from './components/KasFooter4a.jsx';
+import { IconChevronLeft, IconShare, IconCheck, IconMoon, IconSun, IconSpark, SportIcon } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
@@ -50,11 +50,11 @@ function ToolsHub() {
   const handleToggleTheme = () => setTheme4aState(toggleTheme());
 
   return (
-    <div className="g4-shell g4-has-rail" style={S.shell}>
+    <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
         title={tx(
-          'Free Sports Standings & Playoff Predictors — gibol.co',
-          'Simulator Klasemen & Bagan Playoff Gratis — gibol.co'
+          'Free Sports Standings & Playoff Predictors — Gibol | KAS Studio',
+          'Simulator Klasemen & Bagan Playoff Gratis — Gibol | KAS Studio'
         )}
         description={tx(
           'Rank clubs and simulate brackets across BRI Super League, Premier League, Singapore Premier League, and AFL with zero sign-up.',
@@ -62,7 +62,7 @@ function ToolsHub() {
         )}
       />
 
-      <header style={S.header}>
+      <header className="g4-mobile-only-header" style={S.header}>
         <div style={S.headerLeft}>
           <button type="button" onClick={() => navigate('/')} aria-label={tx('Back', 'Kembali')} style={S.backBtn}>
             <IconChevronLeft size={20} />
@@ -104,7 +104,7 @@ function ToolsHub() {
           <span style={S.sectionMeta}>ID · UK · SG · AU</span>
         </div>
 
-        <div className="g4-cards-grid">
+        <div className="g4-bento-4">
           {TABLE_PREDICTOR_ORDER.map((slug) => {
             const p = TABLE_PREDICTORS[slug];
             const saved = loadGuestTableOrder(slug);
@@ -116,7 +116,7 @@ function ToolsHub() {
                 type="button"
                 onClick={() => navigate(`/tools/${slug}`)}
                 className="g4-interactive-card"
-                style={S.toolCard}
+                style={{ ...S.toolCard, borderTop: `3px solid ${p.accent}` }}
               >
                 <div style={S.toolCardTop}>
                   <span style={{ ...S.regionPill, background: p.accent }}>
@@ -130,7 +130,7 @@ function ToolsHub() {
                 <div style={S.toolDesc}>{p.subtitle[lang] || p.subtitle.id}</div>
                 {champName && (
                   <div style={S.savedDraftTag}>
-                    ✓ {tx(`Saved #1: ${champName}`, `Tersimpan #1: ${champName}`)}
+                    <IconCheck size={12} /> {tx(`Saved #1: ${champName}`, `Tersimpan #1: ${champName}`)}
                   </div>
                 )}
               </button>
@@ -143,7 +143,7 @@ function ToolsHub() {
           <span style={S.sectionMeta}>{tx('5 formats', '5 format')}</span>
         </div>
 
-        <div style={S.simPills}>
+        <div className="g4-bento-4">
           {BRACKET_COMPETITION_ORDER.map((compKey) => {
             const c = COMPETITIONS[compKey];
             if (!c) return null;
@@ -153,19 +153,24 @@ function ToolsHub() {
                 key={compKey}
                 type="button"
                 onClick={() => navigate(`/simulasi/${encodeURIComponent(compKey)}`)}
+                className="g4-interactive-card"
                 style={S.simCardBtn}
               >
-                <span style={{ fontWeight: 800 }}>
-                  {skin.emoji} {lang === 'id' ? c.labelI18n.id : c.labelI18n.en}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+                  <span style={{ color: skin.accentHex, display: 'inline-flex' }}>
+                    <SportIcon sport={skin.key} size={15} />
+                  </span>
+                  <span>{lang === 'id' ? c.labelI18n.id : c.labelI18n.en}</span>
                 </span>
-                <span style={{ color: 'var(--g4-accent)', fontWeight: 800 }}>→</span>
+                <span style={{ color: 'var(--g4-accent)', fontWeight: 700 }}>→</span>
               </button>
             );
           })}
         </div>
+
+        <KasFooter4a lang={lang} />
       </div>
 
-      <SideRail4a lang={lang} />
       <TabBar4a active="main" lang={lang} />
     </div>
   );
@@ -344,14 +349,14 @@ function TablePredictorScreen({ slug }) {
   }
 
   return (
-    <div className="g4-shell g4-has-rail" style={S.shell}>
+    <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
-        title={`${compTitle} — gibol.co`}
+        title={`${compTitle} — Gibol | KAS Studio`}
         description={activePredictor.subtitle[lang] || activePredictor.subtitle.id}
         image={ogImageUrl}
       />
 
-      <header style={S.header}>
+      <header className="g4-mobile-only-header" style={S.header}>
         <div style={S.headerLeft}>
           <button type="button" onClick={() => navigate('/tools')} aria-label={tx('Back', 'Kembali')} style={S.backBtn}>
             <IconChevronLeft size={20} />
@@ -420,7 +425,7 @@ function TablePredictorScreen({ slug }) {
             </div>
             <div style={S.utilBtns}>
               <button type="button" onClick={handleShuffle} style={S.utilPill}>
-                ⚡ {tx('Spice Shuffle', 'Acak Kejutan')}
+                <IconSpark size={13} /> {tx('Spice Shuffle', 'Acak Kejutan')}
               </button>
               <button type="button" onClick={handleReset} style={S.utilPill}>
                 {tx('Reset Default', 'Ulangi Awal')}
@@ -613,9 +618,10 @@ function TablePredictorScreen({ slug }) {
           </button>
         </div>
         </div>
+
+        <KasFooter4a lang={lang} />
       </div>
 
-      <SideRail4a lang={lang} />
       <TabBar4a active="main" lang={lang} />
     </div>
   );
@@ -727,88 +733,96 @@ const S = {
     textAlign: 'left',
     background: 'var(--g4-surface)',
     color: 'var(--g4-text)',
-    border: '1.5px solid var(--g4-text)',
+    border: '1px solid var(--g4-border)',
     borderRadius: 'var(--g4-radius-card)',
-    padding: '13px 14px',
+    padding: '15px 16px',
     cursor: 'pointer',
     display: 'flex',
     flexDirection: 'column',
-    gap: 5,
+    gap: 6,
   },
   toolCardTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   regionPill: {
     color: '#fff',
-    font: '800 10px/1 var(--g4-font-ui)',
+    font: '600 10px/1 var(--g4-font-mono)',
     padding: '4px 8px',
-    borderRadius: 999,
-    letterSpacing: '0.3px',
+    borderRadius: 6,
+    letterSpacing: '0.05em',
   },
-  clubCountMeta: { font: '700 11px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)' },
-  toolTitle: { font: '800 17px/1.15 var(--g4-font-display)', marginTop: 2 },
-  toolDesc: { font: '500 12px/1.4 var(--g4-font-ui)', color: 'var(--g4-text-muted)' },
+  clubCountMeta: { font: '600 10.5px/1 var(--g4-font-mono)', color: 'var(--g4-muted)' },
+  toolTitle: { font: '700 16.5px/1.2 var(--g4-font-display)', marginTop: 2 },
+  toolDesc: { font: '400 12.5px/1.45 var(--g4-font-ui)', color: 'var(--g4-text-muted)' },
   savedDraftTag: {
     marginTop: 4,
     alignSelf: 'flex-start',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
     background: 'var(--g4-win-bg)',
     color: 'var(--g4-win)',
-    font: '700 11px/1.2 var(--g4-font-ui)',
+    font: '600 11px/1.2 var(--g4-font-ui)',
     padding: '4px 8px',
     borderRadius: 6,
   },
   simPills: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 },
   simCardBtn: {
     appearance: 'none',
-    border: '1.5px solid var(--g4-border)',
+    border: '1px solid var(--g4-border)',
     background: 'var(--g4-surface)',
     color: 'var(--g4-text)',
     borderRadius: 'var(--g4-radius-card-sm)',
-    padding: '10px 12px',
-    font: '700 12px/1.2 var(--g4-font-ui)',
+    padding: '12px 14px',
+    font: '600 13px/1.25 var(--g4-font-ui)',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     cursor: 'pointer',
   },
-  switcherStrip: { display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none' },
+  switcherStrip: { display: 'flex', gap: 7, overflowX: 'auto', scrollbarWidth: 'none' },
   switchPill: {
     appearance: 'none',
-    border: '1.5px solid var(--g4-border)',
+    border: '1px solid var(--g4-border)',
     background: 'var(--g4-surface)',
     color: 'var(--g4-text)',
-    borderRadius: 'var(--g4-radius-pill)',
-    padding: '6px 11px',
-    font: '700 11px/1.1 var(--g4-font-ui)',
+    borderRadius: 9,
+    padding: '8px 13px',
+    font: '600 12px/1.1 var(--g4-font-ui)',
     whiteSpace: 'nowrap',
     cursor: 'pointer',
   },
   summaryCard: {
     background: 'var(--g4-surface)',
-    border: '1.5px solid var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     borderRadius: 'var(--g4-radius-card)',
+    boxShadow: 'var(--g4-shadow-card)',
     overflow: 'hidden',
   },
   summaryStrip: {
     display: 'flex',
     justifyContent: 'space-between',
     color: '#fff',
-    padding: '6px 12px',
-    font: '800 10px/1.2 var(--g4-font-ui)',
-    letterSpacing: '0.4px',
+    padding: '8px 14px',
+    font: '600 10px/1.2 var(--g4-font-mono)',
+    letterSpacing: '0.05em',
   },
-  summaryBody: { padding: '11px 12px', display: 'flex', flexDirection: 'column', gap: 10 },
+  summaryBody: { padding: '14px', display: 'flex', flexDirection: 'column', gap: 12 },
   summaryGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
-  kpiLabel: { font: '700 9px/1 var(--g4-font-ui)', letterSpacing: '0.5px', color: 'var(--g4-text-muted)' },
-  kpiVal: { font: '800 14px/1.2 var(--g4-font-display)', marginTop: 3 },
+  kpiLabel: { font: '600 10px/1 var(--g4-font-mono)', letterSpacing: '0.06em', color: 'var(--g4-muted)' },
+  kpiVal: { font: '700 15px/1.2 var(--g4-font-display)', marginTop: 4 },
   utilBtns: { display: 'flex', gap: 8 },
   utilPill: {
     appearance: 'none',
     flex: 1,
-    border: '1.5px solid var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     background: 'var(--g4-bg)',
     color: 'var(--g4-text)',
-    borderRadius: 'var(--g4-radius-pill)',
-    padding: '7px 10px',
-    font: '700 11px/1 var(--g4-font-ui)',
+    borderRadius: 8,
+    padding: '8px 10px',
+    font: '600 11.5px/1 var(--g4-font-ui)',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
     cursor: 'pointer',
   },
   tableList: { display: 'flex', flexDirection: 'column', gap: 5 },
@@ -855,13 +869,13 @@ const S = {
   },
   arrowBtn: {
     appearance: 'none',
-    border: '1.5px solid var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     background: 'var(--g4-bg)',
     color: 'var(--g4-text)',
     borderRadius: 7,
     width: 28,
     height: 28,
-    font: '800 13px/1 var(--g4-font-ui)',
+    font: '700 13px/1 var(--g4-font-ui)',
     cursor: 'pointer',
     display: 'inline-flex',
     alignItems: 'center',
@@ -869,21 +883,22 @@ const S = {
     padding: 0,
   },
   cutline: {
-    font: '800 9px/1 var(--g4-font-ui)',
-    letterSpacing: '0.6px',
+    font: '600 9.5px/1 var(--g4-font-mono)',
+    letterSpacing: '0.07em',
     textAlign: 'center',
-    borderBottom: '1.5px dashed currentColor',
+    borderBottom: '1px dashed currentColor',
     padding: '6px 0 4px',
     margin: '2px 0 4px',
   },
   shareCardBox: {
     background: 'var(--g4-surface)',
-    border: '1.5px solid var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     borderRadius: 'var(--g4-radius-card)',
-    padding: '12px 14px',
+    padding: '14px 16px',
+    boxShadow: 'var(--g4-shadow-card)',
     display: 'flex',
     flexDirection: 'column',
-    gap: 8,
+    gap: 9,
   },
   primaryBtn: {
     appearance: 'none',

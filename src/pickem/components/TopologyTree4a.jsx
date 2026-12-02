@@ -127,7 +127,7 @@ export default function TopologyTree4a({
       return { background: accent, color: '#fff', borderColor: accent, badge: 'picked' };
     }
     if (slotCode) {
-      return { background: 'var(--g4-bg)', color: 'var(--g4-text)', borderColor: 'var(--g4-text)', badge: null };
+      return { background: 'var(--g4-bg)', color: 'var(--g4-text)', borderColor: 'var(--g4-border-strong)', badge: null };
     }
     return {
       background: 'var(--g4-locked-chip-bg)',
@@ -575,9 +575,9 @@ const S = {
   modeRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   modeToggle: {
     display: 'inline-flex',
-    border: '1.5px solid var(--g4-text)',
-    borderRadius: 'var(--g4-radius-pill)',
-    padding: 2,
+    border: '1px solid var(--g4-border-strong)',
+    borderRadius: 9,
+    padding: 3,
     background: 'var(--g4-surface)',
   },
   modeBtn: {
@@ -585,25 +585,26 @@ const S = {
     border: 'none',
     background: 'transparent',
     color: 'var(--g4-text)',
-    font: '700 11px/1 var(--g4-font-ui)',
+    font: '600 11.5px/1 var(--g4-font-ui)',
     padding: '6px 12px',
-    borderRadius: 'var(--g4-radius-pill)',
+    borderRadius: 6,
     cursor: 'pointer',
   },
   shapeTag: {
-    font: '700 10px/1 var(--g4-font-ui)',
-    color: 'var(--g4-text-muted)',
-    letterSpacing: '0.4px',
+    font: '600 10.5px/1 var(--g4-font-mono)',
+    color: 'var(--g4-muted)',
+    letterSpacing: '0.06em',
     textTransform: 'uppercase',
   },
   treeOuter: {
     background: 'var(--g4-surface)',
-    border: '1.5px solid var(--g4-border)',
+    border: '1px solid var(--g4-border)',
     borderRadius: 'var(--g4-radius-card)',
-    padding: '12px',
+    padding: '16px',
+    boxShadow: 'var(--g4-shadow-card)',
     display: 'flex',
     flexDirection: 'column',
-    gap: 10,
+    gap: 12,
   },
   treeGroupsStrip: {
     display: 'flex',
@@ -734,12 +735,12 @@ const S = {
   },
   stagePill: {
     appearance: 'none',
-    border: '1.5px solid var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
     background: 'var(--g4-surface)',
     color: 'var(--g4-text)',
-    borderRadius: 'var(--g4-radius-pill)',
+    borderRadius: 9,
     padding: '7px 12px',
-    font: '700 12px/1 var(--g4-font-ui)',
+    font: '600 12px/1 var(--g4-font-ui)',
     display: 'inline-flex',
     alignItems: 'center',
     gap: 6,
@@ -747,12 +748,12 @@ const S = {
     cursor: 'pointer',
   },
   stageCount: {
-    font: '700 10px/1 var(--g4-font-ui)',
+    font: '600 10px/1 var(--g4-font-mono)',
     padding: '3px 6px',
-    borderRadius: 'var(--g4-radius-pill)',
+    borderRadius: 6,
   },
   stageHint: {
-    font: '500 12px/1.45 var(--g4-font-ui)',
+    font: '400 12.5px/1.45 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
     margin: '0 0 2px',
   },
@@ -761,10 +762,11 @@ const S = {
     background: 'var(--g4-surface)',
     border: '1px solid var(--g4-border)',
     borderRadius: 'var(--g4-radius-card)',
-    padding: '12px 14px',
+    padding: '14px 16px',
+    boxShadow: 'var(--g4-shadow-card)',
     display: 'flex',
     flexDirection: 'column',
-    gap: 9,
+    gap: 10,
   },
   cardHead: {
     display: 'flex',
@@ -773,20 +775,20 @@ const S = {
     gap: 8,
   },
   eyebrow: {
-    font: '700 10px/1.2 var(--g4-font-ui)',
-    letterSpacing: '0.4px',
+    font: '600 10.5px/1.2 var(--g4-font-mono)',
+    letterSpacing: '0.06em',
     textTransform: 'uppercase',
   },
   ptsBadge: {
-    font: '700 10px/1 var(--g4-font-ui)',
-    color: 'var(--g4-text-muted)',
+    font: '600 10.5px/1 var(--g4-font-mono)',
+    color: 'var(--g4-muted)',
   },
   matchupCol: { display: 'flex', flexDirection: 'column', gap: 6 },
   slotBtn: {
     appearance: 'none',
     width: '100%',
-    border: '1.5px solid var(--g4-text)',
-    borderRadius: 12,
+    border: '1px solid var(--g4-border-strong)',
+    borderRadius: 10,
     padding: '10px 12px',
     display: 'flex',
     alignItems: 'center',

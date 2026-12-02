@@ -23,6 +23,7 @@ import { IconStar, IconLock, IconLiveDot, IconChevronRight } from './icons4a.jsx
 
 const displayFont = 'var(--g4-font-display)';
 const uiFont = 'var(--g4-font-ui)';
+const monoFont = 'var(--g4-font-mono)';
 
 /* ══ 2. PickChip ═══════════════════════════════════════════════════════
    The 5 states are exact, from canvas #5a:
@@ -46,29 +47,29 @@ export function PickChip({
 
   const skins = {
     default: {
-      background: 'transparent',
+      background: 'var(--g4-bg)',
       color: 'var(--g4-text)',
-      border: '1.5px solid var(--g4-text)',
+      border: '1px solid var(--g4-border-strong)',
     },
     selected: {
       background: 'var(--g4-scarlet)',
       color: '#fff',
-      border: '1.5px solid var(--g4-scarlet)',
+      border: '1px solid var(--g4-scarlet)',
     },
     locked: {
       background: 'var(--g4-locked-chip-bg)',
       color: 'var(--g4-locked-chip-fg)',
-      border: '1.5px solid transparent',
+      border: '1px solid var(--g4-border-soft)',
     },
     correct: {
       background: 'var(--g4-win)',
       color: '#fff',
-      border: '1.5px solid var(--g4-win)',
+      border: '1px solid var(--g4-win)',
     },
     missed: {
       background: 'var(--g4-lose-bg)',
       color: 'var(--g4-lose)',
-      border: '1.5px solid transparent',
+      border: '1px solid transparent',
     },
   };
   const skinStyle = skins[state] || skins.default;
@@ -132,11 +133,12 @@ export function MatchCard({
         border: '1px solid var(--g4-border)',
         borderRadius: 'var(--g4-radius-card)',
         padding: 'var(--g4-pad-card-sm) var(--g4-pad-card)',
+        boxShadow: 'var(--g4-shadow-card)',
         ...style,
       }}
     >
       {(eyebrow || timeLabel) && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', font: `700 9px/1.2 ${uiFont}` }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', font: `600 10px/1.2 ${monoFont}`, letterSpacing: '0.04em' }}>
           <span style={{ color: accent }}>{eyebrow}</span>
           <span style={{ color: 'var(--g4-text-muted)' }}>{timeLabel}</span>
         </div>
@@ -206,11 +208,11 @@ export function MatchCard({
    and scorer options on the pick sheet. Same 5 states. */
 function PickChipSquare({ state = 'default', children, onClick }) {
   const skins = {
-    default: { background: 'transparent', color: 'var(--g4-text)', border: '1.5px solid var(--g4-text)' },
-    selected: { background: 'var(--g4-scarlet)', color: '#fff', border: '1.5px solid var(--g4-scarlet)' },
-    locked: { background: 'var(--g4-locked-chip-bg)', color: 'var(--g4-locked-chip-fg)', border: '1.5px solid transparent' },
-    correct: { background: 'var(--g4-win)', color: '#fff', border: '1.5px solid var(--g4-win)' },
-    missed: { background: 'var(--g4-lose-bg)', color: 'var(--g4-lose)', border: '1.5px solid transparent' },
+    default: { background: 'var(--g4-bg)', color: 'var(--g4-text)', border: '1px solid var(--g4-border-strong)' },
+    selected: { background: 'var(--g4-scarlet)', color: '#fff', border: '1px solid var(--g4-scarlet)' },
+    locked: { background: 'var(--g4-locked-chip-bg)', color: 'var(--g4-locked-chip-fg)', border: '1px solid var(--g4-border-soft)' },
+    correct: { background: 'var(--g4-win)', color: '#fff', border: '1px solid var(--g4-win)' },
+    missed: { background: 'var(--g4-lose-bg)', color: 'var(--g4-lose)', border: '1px solid transparent' },
   };
   const interactive = typeof onClick === 'function';
   return (
@@ -272,9 +274,9 @@ export function LeaderboardRow({
     >
       <span
         style={{
-          font: `800 13px/1 ${displayFont}`,
-          width: 14,
-          color: isYou ? 'var(--g4-scarlet)' : 'var(--g4-text)',
+          font: `700 12px/1 ${monoFont}`,
+          width: 18,
+          color: isYou ? 'var(--g4-scarlet)' : 'var(--g4-text-muted)',
         }}
       >
         {rank}
@@ -285,7 +287,7 @@ export function LeaderboardRow({
           height: 26,
           borderRadius: '50%',
           background: avatarColor,
-          color: 'var(--g4-paper)',
+          color: '#FFFFFF',
           font: `700 11px/1 ${uiFont}`,
           display: 'flex',
           alignItems: 'center',
@@ -551,13 +553,14 @@ export function LockBadge({ secondsLeft, locked = false, label, style, lang = 'e
     return (
       <span
         style={{
-          border: '1.5px solid var(--g4-text)',
-          color: 'var(--g4-text)',
-          fontFamily: uiFont,
-          fontSize: 10,
-          fontWeight: 700,
-          padding: '4px 8px',
-          borderRadius: 'var(--g4-radius-pill)',
+          border: '1px solid var(--g4-border-strong)',
+          background: 'var(--g4-surface-2)',
+          color: 'var(--g4-text-muted)',
+          fontFamily: monoFont,
+          fontSize: 10.5,
+          fontWeight: 600,
+          padding: '4px 9px',
+          borderRadius: 7,
           whiteSpace: 'nowrap',
           ...style,
         }}
@@ -570,20 +573,20 @@ export function LockBadge({ secondsLeft, locked = false, label, style, lang = 'e
     <span
       style={{
         background: 'var(--g4-ink-block)',
-        color: 'var(--g4-paper)',
-        fontSize: 10,
-        fontWeight: 700,
-        fontFamily: uiFont,
-        padding: '4px 8px',
-        borderRadius: 'var(--g4-radius-pill)',
+        color: 'var(--g4-on-ink)',
+        fontSize: 10.5,
+        fontWeight: 600,
+        fontFamily: monoFont,
+        padding: '5px 9px',
+        borderRadius: 7,
         whiteSpace: 'nowrap',
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 4,
+        gap: 5,
         ...style,
       }}
     >
-      <IconLock size={10} />
+      <IconLock size={11} />
       {label || formatCountdown(secondsLeft, lang)}
     </span>
   );
