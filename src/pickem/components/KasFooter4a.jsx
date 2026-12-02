@@ -139,7 +139,7 @@ export default function KasFooter4a({ lang = 'id' }) {
       </div>
 
       <div style={S.bottomBar}>
-        <span>© {new Date().getFullYear()} KAS Studio (`id.kasstudio.gibol`). {tx('Zero real-money wagering — pure bragging rights.', 'Tanpa uang asli — murni adu gengsi olahraga.')}</span>
+        <span>© {new Date().getFullYear()} KAS Studio (id.kasstudio.gibol). {tx('Zero real-money wagering — pure bragging rights.', 'Tanpa uang asli — murni adu gengsi olahraga.')}</span>
         <span>{KAS_GAME_BRAND_CONFIG.supportAlias} · {KAS_GAME_BRAND_CONFIG.privacyAlias}</span>
       </div>
 

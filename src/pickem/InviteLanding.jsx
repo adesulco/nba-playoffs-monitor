@@ -14,7 +14,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { leagueDetail, listFixtures } from './api.js';
 import { COMPETITIONS } from './competitions.js';
 import { skinForCompetition } from './sportSkins.js';
-import Logo4a, { TAGLINE_SUPPORT } from './components/Logo4a.jsx';
+import Logo4a from './components/Logo4a.jsx';
 import { WebMasthead4a } from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
 import { LeaderboardRow } from './components/primitives4a.jsx';
@@ -324,9 +324,8 @@ function InviteLandingInner() {
                 <span>
                   {tx(
                     'Win the week for bragging rights. Zero ads, pure competition.',
-                    'Menang pekan ini, raih Topi Pekan grup. Tanpa iklan, murni adu gengsi.'
-                  )}{' '}
-                  · {TAGLINE_SUPPORT}
+                    'Menang pekan ini, raih Topi Pekan grup. Tanpa iklan — murni adu gengsi.'
+                  )}
                 </span>
               )}
             </div>

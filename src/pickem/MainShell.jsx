@@ -584,7 +584,12 @@ function MainShellInner() {
                   style={{ ...S.bentoTableCard, borderTop: `3px solid ${p.accent}` }}
                 >
                   <div style={S.bentoTopMeta}>
-                    <span style={{ ...S.monoRegion, color: p.accent }}>
+                    <span
+                      style={{
+                        ...S.monoRegion,
+                        color: isNight && p.slug === 'premier-league' ? '#C084FC' : p.accent,
+                      }}
+                    >
                       {p.region} · {p.season}
                     </span>
                     <span style={S.monoClubs}>
