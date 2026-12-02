@@ -25,6 +25,7 @@ import { COMPETITIONS } from './competitions.js';
 import { skinForCompetition } from './sportSkins.js';
 import { LiveTile } from './components/primitives4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
+import KasFooter4a from './components/KasFooter4a.jsx';
 import SideRail4a from './components/SideRail4a.jsx';
 import { IconLiveDot } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
@@ -152,10 +153,22 @@ function SkorTabInner() {
 
   return (
     <div className="g4-shell g4-has-rail" style={S.shell}>
-      <SEO title="Skor — live | gibol.co" description="Skor live dengan status pickmu." noindex />
+      <SEO
+        title={tx(
+          'Live Scores & Matchday Schedule (WIB · SGT · AEST) | Gibol · KAS Studio',
+          'Skor Live & Jadwal Laga Hari Ini (WIB · SGT · AEST) | Gibol · KAS Studio'
+        )}
+        description={tx(
+          'Real-time multi-sport scores and upcoming fixtures with live provisional status on your Gibol predictions.',
+          'Skor pertandingan live multi-cabang dan jadwal laga berikutnya lengkap dengan pantauan poin sementara tebakanmu di Gibol.'
+        )}
+      />
 
       <header style={S.header}>
-        <h1 style={S.title}>{tx('Scores', 'Skor')}</h1>
+        <div>
+          <div style={S.eyebrow}>{tx('MATCHDAY SCOREBOARD', 'PAPAN SKOR MULTI-CABANG')}</div>
+          <h1 style={S.title}>{tx('Live Scores', 'Skor Live')}</h1>
+        </div>
         {live.length > 0 && (
           <span style={S.liveCount}>
             <IconLiveDot size={7} /> {live.length} live
@@ -164,7 +177,7 @@ function SkorTabInner() {
       </header>
 
       {sportsPresent.length > 1 && (
-        <div style={S.pills}>
+        <div className="g4-pills-bar" style={S.pills}>
           <Pill active={filter === 'all'} onClick={() => setFilter('all')}>
             {tx('All', 'Semua')}
           </Pill>
@@ -219,7 +232,7 @@ function SkorTabInner() {
                       {p.awarded_points != null ? (correct ? `+${p.awarded_points}` : '0') : (correct ? '✓' : '0')}
                     </span>
                   ) : (
-                    <span style={S.noPick}>{tx('no pick', 'gak pick')}</span>
+                    <span style={S.noPick}>{tx('no pick', 'belum tebak')}</span>
                   )}
                 </div>
               );
@@ -248,8 +261,8 @@ function SkorTabInner() {
                       {f.home_team} vs {f.away_team}
                     </span>
                   </span>
-                  <span style={{ ...S.linkPill, color: picked ? 'var(--g4-win)' : 'var(--g4-cobalt)' }}>
-                    {picked ? tx('picked ✓', 'udah pick ✓') : tx('pick →', 'pick →')}
+                  <span style={{ ...S.linkPill, color: picked ? 'var(--g4-win)' : 'var(--g4-scarlet)' }}>
+                    {picked ? tx('picked ✓', 'sudah tebak ✓') : tx('pick →', 'tebak →')}
                   </span>
                 </button>
               );
@@ -261,8 +274,10 @@ function SkorTabInner() {
             standings, other sports) live behind /beranda now that the
             hub footer is gated off the shell. */}
         <button type="button" onClick={() => navigate('/beranda')} style={S.hubLink}>
-          {tx('All scores, standings & other sports →', 'Semua skor, klasemen & cabang lain →')}
+          {tx('Open Full Multi-Sport Dashboards (NBA · F1 · EPL · Tennis) →', 'Buka Dashboard Lengkap Multi-Cabang (NBA · F1 · EPL · Tenis) →')}
         </button>
+
+        <KasFooter4a lang={lang} />
       </div>
 
       <SideRail4a lang={lang} />
@@ -332,11 +347,11 @@ function Pill({ active, onClick, children }) {
       onClick={onClick}
       style={{
         appearance: 'none',
-        border: active ? '1.5px solid transparent' : '1.5px solid var(--g4-text)',
-        background: active ? 'var(--g4-ink-block)' : 'transparent',
-        color: active ? 'var(--g4-paper)' : 'var(--g4-text)',
-        font: '700 11px/1 var(--g4-font-ui)',
-        padding: '6px 12px',
+        border: active ? '1px solid transparent' : '1px solid var(--g4-border-strong)',
+        background: active ? 'var(--g4-ink-block)' : 'var(--g4-surface)',
+        color: active ? 'var(--g4-paper)' : 'var(--g4-text-2)',
+        font: '600 12px/1 var(--g4-font-ui)',
+        padding: '7px 13px',
         borderRadius: 'var(--g4-radius-pill)',
         cursor: 'pointer',
         flex: 'none',
@@ -349,9 +364,18 @@ function Pill({ active, onClick, children }) {
 
 const S = {
   hubLink: {
-    appearance: 'none', border: '1.5px solid var(--g4-text)', background: 'transparent', color: 'var(--g4-text)',
-    font: '700 13px/1 var(--g4-font-ui)', padding: '13px 16px', borderRadius: 'var(--g4-radius-pill)',
-    cursor: 'pointer', width: '100%', marginTop: 14, boxSizing: 'border-box',
+    appearance: 'none',
+    border: '1px solid var(--g4-border-strong)',
+    background: 'var(--g4-surface)',
+    color: 'var(--g4-text)',
+    boxShadow: 'var(--g4-shadow-card)',
+    font: '700 13px/1.2 var(--g4-font-ui)',
+    padding: '14px 18px',
+    borderRadius: 'var(--g4-radius-card)',
+    cursor: 'pointer',
+    width: '100%',
+    marginTop: 14,
+    boxSizing: 'border-box',
   },
   shell: {
     minHeight: '100dvh',
@@ -365,16 +389,20 @@ const S = {
   },
   header: {
     display: 'flex',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '20px var(--g4-gutter) 8px',
-    borderBottom: 'var(--g4-rule-strong) solid var(--g4-text)',
+    padding: '18px 0 12px',
+    borderBottom: '1px solid var(--g4-border)',
     margin: '0 var(--g4-gutter)',
-    paddingLeft: 0,
-    paddingRight: 0,
+  },
+  eyebrow: {
+    font: '700 10px/1 var(--g4-font-mono)',
+    letterSpacing: '0.08em',
+    color: 'var(--g4-text-muted)',
+    marginBottom: 4,
   },
   title: {
-    font: '800 22px/1.1 var(--g4-font-display)',
+    font: '700 22px/1.12 var(--g4-font-display)',
     letterSpacing: 'var(--g4-track-display)',
     margin: 0,
   },

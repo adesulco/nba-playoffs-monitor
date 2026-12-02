@@ -105,6 +105,12 @@ body:has(.g4-invite-page),
   gap: 20px;
 }
 
+.g4-rules-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
 /* ── Tablet (>=640px) ─────────────────────────────────────────────────── */
 @media (min-width: 640px) {
   .g4-shell {
@@ -132,6 +138,10 @@ body:has(.g4-invite-page),
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) !important;
     gap: 28px !important;
   }
+  .g4-rules-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
 }
 
 /* ── Desktop Web (>=900px): Sticky Top Masthead + Wide Web Container ──── */
@@ -153,8 +163,16 @@ body:has(.g4-invite-page),
     display: none !important;
   }
 
-  .g4-mobile-only-header {
+  .g4-mobile-only-header,
+  .g4-mobile-only {
     display: none !important;
+  }
+
+  .g4-shell:has(.g4-tabbar) .g4-pills-bar {
+    max-width: 920px;
+    margin: 0 auto;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 
   /* Wide desktop web workspace */

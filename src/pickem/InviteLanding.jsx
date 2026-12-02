@@ -102,11 +102,10 @@ function InviteLandingInner() {
     () => members.filter((m) => m.status !== 'removed' && m.status !== 'pending'),
     [members]
   );
-  const inviter = members.find((m) => m.is_owner)?.display_name;
-  const isMember = !!user && activeMembers.some((m) => m.user_id === user.id);
-
   const effectiveCode = league?.invite_code || code;
   const sponsor = league?.sponsor || null;
+  const inviter = sponsor?.brand_name || members.find((m) => m.is_owner)?.display_name;
+  const isMember = !!user && activeMembers.some((m) => m.user_id === user.id);
 
   function handleJoin() {
     saveGuestInvite(effectiveCode);
@@ -192,15 +191,32 @@ function InviteLandingInner() {
     ? competition?.labelLongI18n?.id || competition?.labelLong || league.competition
     : competition?.labelLongI18n?.en || competition?.labelLong || league.competition;
 
+  const ogImageUrl =
+    `https://www.gibol.co/api/og-recap?type=g4-invite&size=og` +
+    `&grup=${encodeURIComponent(league.name)}` +
+    `&members=${encodeURIComponent(String(memberCount))}` +
+    `&code=${encodeURIComponent(effectiveCode)}` +
+    (slug ? `&slug=${encodeURIComponent(slug)}` : '') +
+    (compLabelLong ? `&season=${encodeURIComponent(compLabelLong)}` : '') +
+    (sponsor?.brand_name ? `&sponsor=${encodeURIComponent(sponsor.brand_name)}` : '') +
+    (sponsor?.accent_color ? `&accent=${encodeURIComponent(sponsor.accent_color)}` : '');
+
   return (
     <PageShell grupCode={effectiveCode} mobileTopBar={mobileTopBar} lang={lang}>
       <SEO
-        title={`${league.name} — undangan grup | Gibol · KAS Studio`}
-        description={
-          inviter
-            ? `${inviter} mengundang kamu ke ${league.name}. Gratis — murni adu gengsi.`
-            : `Gabung ${league.name} di gibol.co. Gratis — murni adu gengsi.`
+        title={
+          sponsor?.brand_name
+            ? `${league.name} × ${sponsor.brand_name} | Gibol · KAS Studio`
+            : `${league.name} — undangan grup | Gibol · KAS Studio`
         }
+        description={
+          sponsor?.prize_summary
+            ? `${sponsor.prize_summary} · ${memberCount} anggota sudah bergabung di ${league.name}. 100% gratis di gibol.co.`
+            : inviter
+              ? `${inviter} mengundang kamu ke ${league.name}. Gratis — murni adu gengsi.`
+              : `Gabung ${league.name} di gibol.co. Gratis — murni adu gengsi.`
+        }
+        image={ogImageUrl}
       />
 
       <div className="g4-invite-grid">

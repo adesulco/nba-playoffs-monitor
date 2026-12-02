@@ -22,7 +22,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="mask-icon" href="/brand/gibol-favicon.svg" color="#F59E0B" />
+    <link rel="mask-icon" href="/brand/gibol-favicon.svg" color="#FF4429" />
     <link rel="shortcut icon" href="/favicon.ico" />
 
     <!-- PWA — installable on Android/iOS/desktop. SW registered in src/lib/pwa.js -->
@@ -53,15 +53,31 @@
       "@context": "https://schema.org",
       "@type": "Organization",
       "name": "Gibol",
-      "alternateName": "gibol.co",
+      "alternateName": ["gibol.co", "KAS Arena"],
       "url": "https://www.gibol.co",
       "logo": "https://www.gibol.co/brand/gibol-favicon.svg",
       "parentOrganization": {
         "@type": "Organization",
         "name": "KAS Studio",
-        "url": "https://kasstudio.id"
+        "url": "https://kasstudio.id",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "South Jakarta",
+          "addressRegion": "DKI Jakarta",
+          "addressCountry": "ID"
+        }
       },
-      "description": "Platform simulasi bagan playoff, prediksi klasemen musim, dan tebak skor grup WhatsApp karya KAS Studio (Jakarta Selatan).",
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "contactType": "customer support",
+          "email": "halo@gibol.co",
+          "url": "https://www.gibol.co/support.html",
+          "areaServed": ["ID", "SG", "AU"],
+          "availableLanguage": ["id", "en"]
+        }
+      ],
+      "description": "Platform simulasi bagan playoff, prediksi klasemen klub, dan tebak skor grup WhatsApp multi-cabang karya KAS Studio (Jakarta Selatan).",
       "foundingLocation": {
         "@type": "Place",
         "address": {
@@ -73,21 +89,21 @@
     }
     </script>
 
-    <!-- JSON-LD: WebSite with SearchAction.
-         v0.61.0 — audit F-013: consolidated the duplicate WebSite/Organization
-         pairs (prerender.mjs's HOME_WEBSITE + HOME_ORG were emitting a second
-         set on the home route). Both schema types now live ONLY here; prerender
-         emits BreadcrumbList for / but no longer re-emits WebSite/Organization.
-         inLanguage tightened to `id-ID` only since the site is Bahasa-only. -->
+    <!-- JSON-LD: WebSite with SearchAction. -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      "name": "gibol.co",
-      "alternateName": "gila bola",
+      "name": "Gibol · KAS Studio",
+      "alternateName": ["gibol.co", "gila bola"],
       "url": "https://www.gibol.co",
-      "inLanguage": "id-ID",
-      "description": "Tebak Skor bareng grup — Liga Inggris 2026/27 · Piala AFF 2026 · NBA · Formula 1 · Tenis. Skor live dan klasemen Bahasa.",
+      "inLanguage": ["id-ID", "en"],
+      "publisher": {
+        "@type": "Organization",
+        "name": "KAS Studio",
+        "url": "https://kasstudio.id"
+      },
+      "description": "Simulasi bagan playoff (M8, NBA, UCL, World Cup), prediksi klasemen klub (BRI Super League, Premier League, SPL, AFL), dan tebak skor grup WhatsApp multi-cabang karya KAS Studio.",
       "potentialAction": {
         "@type": "SearchAction",
         "target": "https://www.gibol.co/?q={search_term_string}",
@@ -145,26 +161,28 @@
       });
       gtag('config', 'G-BLYNEMRZCE', { send_page_view: false, anonymize_ip: true });
     </script>
+
+    <!-- KAS Admin Cookieless First-Party Ecosystem Beacon (zero cookies, zero PII) -->
+    <script defer src="https://admin.kasstudio.id/beacon.js" data-brand="gibol"></script>
   </head>
   <body>
     <!-- SEO content: rendered in HTML source for crawlers even before React hydrates. -->
     <noscript>
-      <!-- v0.62.6 — audit UX-005: the noscript fallback (what non-JS
-           crawlers see) still tagged F1 / Liga Inggris / Liga 1 as
-           "(segera hadir)" long after they went live. Removed the
-           false tags; FIFA World Cup keeps an ETA. NBA display string
-           standardised to "NBA Playoffs" per UX-014. Liga 1 link
-           points at the canonical /super-league-2025-26 slug. -->
-      <div style="padding:20px;font-family:system-ui;max-width:720px;margin:40px auto;color:#E6EEF9;background:#0A1628;">
-        <h1>gibol.co — Skor NBA Playoffs 2026 Live</h1>
-        <p>Platform Tebak Skor Bahasa-first — pick pertandingan Liga Inggris, Piala AFF, dan NBA bareng grup WhatsApp kamu. Skor live, klasemen, dan recap Bahasa. Aktifkan JavaScript untuk melihat versi penuh.</p>
+      <div style="padding:28px;font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:40px auto;color:#F8FAFC;background:#080A0F;border-radius:16px;border:1px solid rgba(255,255,255,0.12);">
+        <h1>Gibol — Simulasi Bagan Playoff, Prediksi Klasemen &amp; Tebak Skor Grup WA | KAS Studio</h1>
+        <p>Arena prediksi olahraga gratis karya KAS Studio (Jakarta Selatan). Simulasikan bagan playoff dalam 30 detik, susun prediksi klasemen klub, dan adu tebak skor bersama grup WhatsApp kamu tanpa iklan maupun taruhan.</p>
         <ul>
-          <li><a href="https://www.gibol.co/nba-playoff-2026">NBA Playoffs 2026 — skor live, peluang juara, bracket</a></li>
-          <li><a href="https://www.gibol.co/formula-1-2026">Formula 1 2026 — jadwal balap, klasemen pembalap &amp; konstruktor</a></li>
-          <li><a href="https://www.gibol.co/premier-league-2025-26">Liga Inggris 2025-26 — klasemen, jadwal, top skorer</a></li>
-          <li><a href="https://www.gibol.co/super-league-2025-26">Super League Indonesia 2025-26 — klasemen, jadwal, hasil Liga 1</a></li>
-          <li><a href="https://www.gibol.co/tennis">Tenis ATP &amp; WTA 2026 — peringkat, turnamen</a></li>
-          <li><a href="https://www.gibol.co/fifa-world-cup-2026">Piala Dunia FIFA 2026 (arsip — selesai Juli 2026)</a></li>
+          <li><a href="https://www.gibol.co/simulasi" style="color:#FF5238;">Simulator Bagan Playoff (M8 MLBB, NBA Playoffs, Champions League, Piala Dunia, AFF, BWF)</a></li>
+          <li><a href="https://www.gibol.co/tools" style="color:#FF5238;">Prediksi Klasemen Musim (BRI Super League, Premier League, Singapore Premier League, AFL)</a></li>
+          <li><a href="https://www.gibol.co/p/demo-nobar" style="color:#FF5238;">Grup Nobar &amp; Partner Watch-Party Resmi</a></li>
+          <li><a href="https://www.gibol.co/papan" style="color:#FF5238;">Papan Peringkat Nasional &amp; Grup</a></li>
+          <li><a href="https://www.gibol.co/aturan" style="color:#FF5238;">Aturan Main &amp; Sistem Poin (5/3/2, Jagoan ×2, Underdog ×1.5, Topi Pekan)</a></li>
+          <li><a href="https://www.gibol.co/nba-playoff-2026" style="color:#F8FAFC;">NBA Playoffs — Skor Live, Peluang Juara &amp; Bracket</a></li>
+          <li><a href="https://www.gibol.co/formula-1-2026" style="color:#F8FAFC;">Formula 1 — Jadwal Balap WIB, Klasemen Pembalap &amp; Konstruktor</a></li>
+          <li><a href="https://www.gibol.co/premier-league-2025-26" style="color:#F8FAFC;">Premier League — Klasemen, Jadwal &amp; Top Skorer</a></li>
+          <li><a href="https://www.gibol.co/super-league-2025-26" style="color:#F8FAFC;">BRI Super League Indonesia — Klasemen, Jadwal &amp; Hasil</a></li>
+          <li><a href="https://www.gibol.co/tennis" style="color:#F8FAFC;">Tenis ATP &amp; WTA — Peringkat &amp; Turnamen Grand Slam</a></li>
+          <li><a href="https://www.gibol.co/support.html" style="color:#94A3B8;">Bantuan &amp; Kemitraan Nobar (halo@gibol.co)</a> · <a href="https://www.gibol.co/privacy.html" style="color:#94A3B8;">Kebijakan Privasi UU PDP</a></li>
         </ul>
       </div>
     </noscript>

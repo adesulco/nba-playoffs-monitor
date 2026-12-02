@@ -94,6 +94,7 @@ export default function Simulasi4a() {
 
   const persistLocal = (nextState) => {
     setState(nextState);
+    if (typeof window !== 'undefined') window.KAS_BEACON?.trackGameStart?.();
     if (!topology) return;
     const slots = encodeTopologyToSlots(topology, nextState);
     saveGuestBracket({

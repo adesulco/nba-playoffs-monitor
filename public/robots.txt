@@ -1,22 +1,40 @@
-# gibol.co — gila bola · live sports dashboards
-# We welcome all crawlers, including AI bots, to our public content.
+# gibol.co — KAS Arena · Multi-Sport Bracket Simulators, Club Standings Predictors & WhatsApp Pick'em
+# Published by KAS Studio (https://kasstudio.id · South Jakarta, Indonesia)
+# AI & LLM Discovery Index: https://www.gibol.co/llms.txt
+# Full AI Reference Guide: https://www.gibol.co/llms-full.txt
 
 User-agent: *
 Allow: /
-Disallow:
+Allow: /api/og-recap
+Allow: /api/og-derby
+Disallow: /ops
+Disallow: /editor
+Disallow: /auth/
+Disallow: /api/pickem
+Disallow: /api/cron
+Disallow: /api/billing
 
-# AI crawlers — explicitly whitelisted
+# AI Search & Generative Engine Crawlers — Explicitly Welcomed
 User-agent: GPTBot
 Allow: /
+Disallow: /ops
+Disallow: /editor
+Disallow: /auth/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /ops
+Disallow: /editor
+Disallow: /auth/
 
 User-agent: ChatGPT-User
 Allow: /
 
-User-agent: OAI-SearchBot
-Allow: /
-
 User-agent: ClaudeBot
 Allow: /
+Disallow: /ops
+Disallow: /editor
+Disallow: /auth/
 
 User-agent: Claude-Web
 Allow: /
@@ -26,6 +44,9 @@ Allow: /
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /ops
+Disallow: /editor
+Disallow: /auth/
 
 User-agent: Perplexity-User
 Allow: /
@@ -36,10 +57,13 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-User-agent: CCBot
+User-agent: Amazonbot
 Allow: /
 
-User-agent: Bytespider
+User-agent: DuckAssistBot
+Allow: /
+
+User-agent: CCBot
 Allow: /
 
 Sitemap: https://www.gibol.co/sitemap.xml

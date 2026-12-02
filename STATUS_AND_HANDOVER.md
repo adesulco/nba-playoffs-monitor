@@ -1,9 +1,9 @@
-# Gibol — Playoff Pick'em v3 & APAC Regional Platform Status (`v1.0.0`)
+# Gibol — Playoff Pick'em v3 & APAC Regional Platform Status (`v2.1.0`)
 
-**Finalized Date:** 2026-12-02 *(APAC Regional Revamp Waves 0–3 + Master Waves A0–A6 Shipped)*  
+**Finalized Date:** 2026-12-02 *(KAS Arena v2.1 Redesign, KAS Admin Live Connection & Full SEO/GEO Shipped)*  
 **Live Production:** `https://www.gibol.co`  
 **Publisher & Studio Unit:** **KAS Studio** (`KAS-11` · `id.kasstudio.gibol` · South Jakarta, Indonesia · `admin.kasstudio.id`)  
-**Live Version:** `v1.0.0` (branch `main`, repo `https://github.com/adesulco/nba-playoffs-monitor.git`)  
+**Live Version:** `v2.1.0` (branch `main`, repo `https://github.com/adesulco/nba-playoffs-monitor.git`)  
 **Local Canonical Repo:** `/Users/user/Developer/2. KAS/KAS Studio/gibol`  
 **Local Docs Mirror:** `/Users/user/Documents/4. Ventures/Gibol/GIBOL_PLAYOFF_PICKEM_STATUS_2026-12-01.md` *(Note: iCloud Documents move paused per 26 Nov 2026 FILING_RULES §9 freeze)*  
 **Supabase Project:** `egzacjfbmgbcwhtvqixc` (Postgres 17 · migrations `0024`–`0028` **applied & verified**, `28/28` RLS checks PASS)  

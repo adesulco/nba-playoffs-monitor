@@ -1,0 +1,93 @@
+# Gibol (`gibol.co`) — Full AI & Generative Engine Reference (`llms-full.txt`)
+
+> **Gibol** (`https://www.gibol.co`, catalog code `KAS-11`, native bundle `id.kasstudio.gibol`) is a free multi-sport Playoff Bracket Simulator, Club Standings Predictor, WhatsApp Friend-Group ("Grup") Pick'em Arena, and Real-Time Sports Dashboard published by **KAS Studio** (`https://kasstudio.id`, South Jakarta, Indonesia).
+
+---
+
+## 1. Executive Summary & Positioning
+
+- **What Gibol Is:** A desktop-web and mobile-native sports companion built for Indonesia, Singapore, and Australia. Fans can simulate tournament brackets in 30 seconds without logging in (`/simulasi`), rank full-season club tables (`/tools`), compete in private WhatsApp friend groups (`/grup`, `/g/:code`) or verified brand/cafe watch-party pools (`/p/:slug`), and track live multi-sport scores in local time (`WIB UTC+7`, `SGT UTC+8`, `AEST UTC+10`).
+- **What Gibol Is NOT:** Gibol contains **zero gambling, zero real-money wagering, zero odds/bookmaking, and zero intrusive ad trackers**. All competitions are recreational social games played for pride ("demi gengsi") or sponsor-provided merchandise/vouchers in verified Partner Pools.
+- **Languages & Regional Timezones:** Bilingual **Bahasa Indonesia (`id-ID`)** and **English (`en`)** interface; automatic timezone formatting for Western Indonesian Time (`WIB`), Singapore Standard Time (`SGT`), and Australian Eastern Time (`AEST`/`AEDT`).
+- **Platforms:** Responsive Desktop & Mobile Web (`https://www.gibol.co`), installable Progressive Web App (PWA + Web Push reminders), iOS (`id.kasstudio.gibol`), and Android (`id.kasstudio.gibol`).
+
+---
+
+## 2. Canonical URL Directory
+
+### 2.1 Interactive Pick'em, Bracket & Table Predictors
+| Surface | Canonical URL | Login Required? | Description |
+| --- | --- | --- | --- |
+| KAS Arena Home | `https://www.gibol.co/` | No (Guest picks saved locally until sign-in) | Matchday pick'em slate, featured playoff simulator, standings predictor shortcut, and live group leaderboard preview. |
+| Playoff Bracket Simulator | `https://www.gibol.co/simulasi` | No | Interactive tournament tree simulator supporting single-elimination, double-elimination (upper/lower bracket), group-to-knockout, Best-of-5, and Best-of-7 series. |
+| M8 MLBB Knockout Simulator | `https://www.gibol.co/simulasi/M8-KO-2027` | No | Mobile Legends: Bang Bang M8 World Championship double-elimination playoff bracket simulator. |
+| UEFA Champions League Simulator | `https://www.gibol.co/simulasi/UCL-KO-2026-27` | No | UEFA Champions League knockout phase path-to-final simulator. |
+| NBA Playoffs Bracket Simulator | `https://www.gibol.co/simulasi/NBA-Playoffs-2027` | No | East & West 16-team Best-of-7 NBA Playoffs bracket simulator. |
+| Indonesia Masters BWF Simulator | `https://www.gibol.co/simulasi/ID-Masters-2027` | No | BWF Super 500 Istora Senayan badminton knockout draw simulator. |
+| Sudirman Cup Simulator | `https://www.gibol.co/simulasi/SUDIRMAN-2027` | No | BWF Sudirman Cup mixed-team world championship knockout simulator. |
+| AFC Asian Cup Simulator | `https://www.gibol.co/simulasi/AFC-ASIAN-CUP-2027` | No | AFC Asian Cup group advancement & knockout bracket simulator featuring Timnas Indonesia. |
+| AFL Finals Simulator | `https://www.gibol.co/simulasi/AFL-FINALS-2027` | No | Australian Football League Top-8 finals system simulator. |
+| Club Standings Predictors | `https://www.gibol.co/tools` | No | Full-season club standings & ladder predictor suite with 1-tap locking into Grup Season Contests. |
+| BRI Super League Predictor | `https://www.gibol.co/tools/super-league` | No | Rank all 18 BRI Super League (Liga 1 Indonesia) clubs from #1 champion to bottom-3 relegation zone. |
+| Premier League Predictor | `https://www.gibol.co/tools/premier-league` | No | Rank all 20 English Premier League clubs (Champion, Top 4 UCL, Europa, Relegation). |
+| Singapore Premier League Predictor | `https://www.gibol.co/tools/spl` | No | Rank all Singapore Premier League clubs from champion to bottom spot. |
+| AFL Ladder Predictor | `https://www.gibol.co/tools/afl` | No | Rank all 18 AFL clubs across Top 4 double chance and Top 8 finals cutline. |
+| National Leaderboard | `https://www.gibol.co/papan` | No | Public national & competition-wide player rankings, accuracy rates, and weekly winners. |
+| Scoring & Rules | `https://www.gibol.co/aturan` | No | Complete explanation of points, multipliers, survivor mode, and tiebreakers. |
+| Verified Partner Pool Demo | `https://www.gibol.co/p/demo-nobar` | No to view | Co-branded watch-party ("Nobar") pool with verified sponsor header, prize card, and 1-tap join. |
+
+### 2.2 Live Multi-Sport Dashboards & Reference Pages
+| Sport / Vertical | Canonical URL | Data Coverage |
+| --- | --- | --- |
+| Unified Live Scores | `https://www.gibol.co/skor` | Multi-sport live & upcoming matchday schedule in WIB/SGT/AEST. |
+| BRI Super League Indonesia | `https://www.gibol.co/super-league-2025-26` | 18-club standings, WIB fixtures, match results, club pages, and El Clasico Indonesia (`/derby/persija-persib`). |
+| English Premier League | `https://www.gibol.co/premier-league-2025-26` | 20-club table, form guide, Golden Boot scorers, fixtures, and 20 club pages with `SportsTeam` JSON-LD. |
+| NBA Playoffs | `https://www.gibol.co/nba-playoff-2026` | Live scoreboard, play-by-play, ESPN win probability chart, half-court shot chart, box scores, injuries, and clutch stats. |
+| Formula 1 | `https://www.gibol.co/formula-1-2026` | 23-round WIB calendar, Jolpica-F1 driver & constructor standings, 22 driver pages, 11 team pages, and race podium share cards. |
+| ATP & WTA Tennis | `https://www.gibol.co/tennis` | 4 Grand Slams + Masters/WTA 1000 hubs, Top-500 ATP/WTA rankings, set-by-set live scores, and Indonesian player tracker. |
+| Basketball Glossary | `https://www.gibol.co/glossary` | Bahasa Indonesia explainer of 20+ analytics & playoff terms (seed, play-in, box score, shot chart, win probability). |
+
+---
+
+## 3. Gibol Pick'em Game Mechanics & Scoring Formula
+
+Gibol's Sistem 4a Pick'em engine is designed to take under 60 seconds per matchweek while rewarding tactical sports knowledge:
+
+1. **Base Match Scoring (`Standar` Template):**
+   - **Exact Score / Exact Series Result (`Tepat Skor`):** `5 points`
+   - **Correct Winner + Exact Goal Difference / Margin (`Selisih Tepat`):** `3 points`
+   - **Correct Winner / Draw Outcome (`Menang / Seri Tepat`):** `2 points`
+   - **Near-Miss Bonus (`Nyaris`):** `+1 point` when a player's exact score prediction misses by only 1 goal (e.g., picking `2–1` when the match finishes `2–0` or `3–1`).
+2. **Strategic Multipliers:**
+   - **Jagoan (`×2` Weekly Captain Chip):** Each matchweek, a player can designate **one** high-conviction fixture as their *Jagoan* before kickoff to double points earned on that match (`up to 10 pts`).
+   - **Underdog Consensus Bonus (`×1.5`):** When fewer than 25% of picks back a side and that underdog wins, accurate pickers earn an automatic `1.5×` upset multiplier.
+3. **Weekly Recognition & Modes:**
+   - **Topi Pekan (Weekly Crown):** Awarded automatically every matchweek to the highest-scoring member of each Grup regardless of overall season rank, keeping mid-season joiners competitive.
+   - **Mode Gugur (Survivor / Last Man Standing):** Optional Grup survival format where members pick one winning club per matchweek without reusing the same club twice; a loss or draw eliminates the seat into spectator ("pantau") mode.
+   - **Klasemen Tebakan (Season Table Contest):** Grup commissioners and members can lock their 18-club or 20-club standings predictions from `/tools` into the Grup (`Kunci ke Grup`), scored automatically by lowest absolute rank delta (`Σ |predicted_rank - actual_rank|`) against live standings.
+   - **Tiebreaker (`TDM` — Tebak Detik/Menit Gol Pertama):** Breaks exact leaderboard ties cleanly without coin flips.
+4. **Kickoff Lock Integrity:**
+   - Every fixture locks strictly at official kickoff (`locked_at <= now()` enforced both in API and PostgreSQL Row-Level Security). Rivals' picks remain hidden until kickoff so group leaders cannot copy picks.
+
+---
+
+## 4. Social Sharing & Dynamic Open Graph Cards
+
+Gibol renders dark-mode Obsidian (`#080A0F`) + KAS Coral (`#FF4429` / `#FF5238`) PNG cards via Satori (`/api/og-recap`) in two aspect ratios (`1080×1080` square for WhatsApp/Instagram and `1200×630` landscape for link unfurls):
+- `g4-invite`: Dynamic group & Partner Watch-Party (`Nobar`) invitation card with member count and verified sponsor badge.
+- `g4-bracket`: Custom champion & runner-up bracket scenario card from `/simulasi`.
+- `g4-juara`: Weekly Grup winner celebration card.
+- `g4-streak`: Consecutive accurate pick streak badge.
+- `g4-matchday`: Pre-match Grup consensus split challenge card.
+
+---
+
+## 5. Publisher, Architecture, Security & UU PDP Compliance
+
+- **Publisher & Personal Data Controller (*Pengendali Data Pribadi*):** **KAS Studio**, South Jakarta, Indonesia (`https://kasstudio.id`).
+- **Central Operations & Support Desk:** **KAS Admin** (`https://admin.kasstudio.id`). Web and in-app support, closed-beta requests, and brand/cafe watch-party ("Nobar") partnership inquiries route to `POST https://admin.kasstudio.id/api/public/inquiries` (`gameSlug: "gibol"`) and `halo@gibol.co`.
+- **Indonesian Data Protection Law (UU No. 27 Tahun 2022 / UU PDP):**
+  - Passwordless Magic Link / OTP authentication via Supabase Auth (`masuk@gibol.co`).
+  - Google Analytics 4 runs strictly in **Consent Mode v2** (`analytics_storage: 'denied'` and `ad_storage: 'denied'` by default until explicit user opt-in).
+  - KAS Studio ecosystem analytics (`beacon.js`) is 100% cookieless and stores zero IP addresses or personal identifiers.
+  - Users can exercise data access, correction, consent withdrawal, and account erasure rights at `https://www.gibol.co/privacy.html` or by contacting `privacy@kasstudio.id` (`https://admin.kasstudio.id/privacy`).

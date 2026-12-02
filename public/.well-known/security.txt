@@ -1,5 +1,6 @@
-Contact: mailto:security@gibol.co
-Expires: 2027-05-18T00:00:00Z
+Contact: mailto:halo@gibol.co
+Contact: mailto:privacy@kasstudio.id
+Expires: 2027-12-31T00:00:00Z
 Preferred-Languages: id, en
 Canonical: https://www.gibol.co/.well-known/security.txt
-Policy: https://www.gibol.co/about
+Policy: https://www.gibol.co/privacy.html

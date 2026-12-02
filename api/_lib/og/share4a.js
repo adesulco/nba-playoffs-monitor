@@ -1,39 +1,61 @@
 /**
- * Sistem 4a share cards — R2 screen 6 (v0.83.0).
+ * Sistem 4a share cards — KAS Arena v2.1 (Obsidian + KAS Coral).
  *
- * Four moments, per the design's #5b share-card set:
+ * Moments:
+ *   g4-arena     — platform / rules / hub link unfurl
+ *   g4-tools     — club standings / ladder predictor unfurl
  *   g4-juara     — weekly grup winner
  *   g4-streak    — ×N correct in a row
  *   g4-matchday  — pre-match challenge with the grup's consensus split
- *   g4-invite    — "Kursimu masih kosong."
+ *   g4-gugur     — survivor elimination moment
+ *   g4-bracket   — playoff simulator champion card
+ *   g4-invite    — grup or Partner Watch-Party ("Nobar") invite
  *
- * ALWAYS DARK regardless of app theme (design: "1080×1080, always dark
- * (`ink` bg) regardless of app theme"), because these are read in a
- * WhatsApp thread, not in the app — they have to look deliberate against
- * both WA light and dark bubbles.
+ * ALWAYS DARK (`#080A0F` Obsidian Stadium) so shared PNGs read crisp against
+ * both light and dark WhatsApp, Slack, X, and Discord chat bubbles.
  *
  * Two sizes off one renderer: `square` 1080×1080 for WA/IG, and `og`
- * 1200×630 for link unfurls. The grammar is identical, only the crop
- * changes — so a shared card and a link preview never disagree.
- *
- * Lives under api/_lib/ (underscore = not deployed as its own function)
- * and is dispatched from api/og-recap.js via ?type=g4-*. The function
- * budget is 12/12, so a new endpoint was never an option.
+ * 1200×630 for link unfurls. Lives under api/_lib/ (dispatched from
+ * api/og-recap.js via ?type=g4-*) so we stay at 8/12 Vercel Hobby functions.
  */
 
 import React from 'react';
 
 const h = React.createElement;
 
-const INK = '#15110C';
-const PAPER = '#FAF7F1';
-const SCARLET = '#D92D1C';
-const SCARLET_SOFT = '#FF6B57';
-const MUTED = '#9A8E7B';
+const INK = '#080A0F';
+const SURFACE = '#11151F';
+const BORDER = 'rgba(255,255,255,0.12)';
+const PAPER = '#F8FAFC';
+const SCARLET = '#FF4429';
+const SCARLET_SOFT = '#FF5238';
+const MUTED = '#94A3B8';
 
-/** Card copy per moment. Second headline line renders in scarlet-soft. */
+/** Card copy per moment. Second headline line renders in KAS Coral. */
 function moment(type, p) {
   switch (type) {
+    case 'g4-arena':
+      return {
+        context: p.context || 'KAS ARENA · GIBOL.CO',
+        line1: p.line1 || 'Bagan, Klasemen,',
+        line2: p.line2 || '& Tebak Skor.',
+        stats: [
+          p.sub1 || 'Simulasi Playoff 30 Detik · Prediksi Klasemen · Grup WA',
+          p.sub2 || '100% Gratis · Tanpa Iklan · Karya KAS Studio',
+        ],
+        cta: p.cta || 'Mulai main → gibol.co',
+      };
+    case 'g4-tools':
+      return {
+        context: p.context || 'PREDIKSI KLASEMEN',
+        line1: p.comp || 'Susun Urutan',
+        line2: p.season || 'Klub Musim Ini.',
+        stats: [
+          p.sub1 || 'Urutkan juara sampai zona degradasi dalam 30 detik.',
+          p.sub2 || 'Kunci ke Grup WA tanpa daftar · gibol.co/tools',
+        ],
+        cta: p.slug ? `Susun tabelmu → gibol.co/tools/${p.slug}` : 'gibol.co/tools',
+      };
     case 'g4-juara':
       return {
         context: p.context || 'REKAP PEKAN',
@@ -63,18 +85,15 @@ function moment(type, p) {
         line2: p.away || 'Thailand',
         separator: true,
         stats: [
-          p.pct && p.pick ? `Grup kami ${p.pct}% pilih ${p.pick}.` : 'Grup kami udah pick.',
-          'Pick-mu apa?',
+          p.pct && p.pick ? `Grup kami ${p.pct}% pilih ${p.pick}.` : 'Grup kami sudah kunci tebakan.',
+          'Tebakan kamu apa?',
         ],
-        cta: p.code ? `Ikut pick → gibol.co/g/${p.code}` : 'gibol.co',
+        cta: p.code ? `Ikut tebak → gibol.co/g/${p.code}` : 'gibol.co',
         live: true,
       };
     case 'g4-gugur':
-      // R4a-1 (M1). Elimination as a share moment — self-deprecating on
-      // purpose; the fallen player broadcasting their own fall is the
-      // re-engagement loop ("pantau" mode) doing marketing.
       return {
-        context: p.context || 'GUGUR',
+        context: p.context || 'MODE GUGUR',
         line1: 'Gugur',
         line2: p.mw ? `di MW${p.mw}.` : 'duluan.',
         stats: [
@@ -86,11 +105,11 @@ function moment(type, p) {
     case 'g4-bracket':
       return {
         context: p.context || 'SIMULASI PLAYOFF',
-        line1: p.champ || 'Juara',
-        line2: 'versi baganmu.',
+        line1: p.champ || 'Bagan Playoff',
+        line2: p.champ ? 'versi baganmu.' : '30 Detik.',
         stats: [
-          p.runnerUp ? `${p.comp || 'Playoff'} · Final vs ${p.runnerUp}` : (p.comp || 'Bagan Playoff'),
-          p.sub || 'Berani adu skenario di grup?',
+          p.runnerUp ? `${p.comp || 'Playoff'} · Final vs ${p.runnerUp}` : (p.comp || 'M8 · UCL · NBA · BWF · Piala Asia'),
+          p.sub || 'Simulasikan skenario juara & tantang grup WhatsApp kamu.',
         ],
         cta: p.code
           ? `Adu bagan → gibol.co/g/${p.code}`
@@ -101,71 +120,111 @@ function moment(type, p) {
     case 'g4-invite':
     default:
       return {
-        context: p.context || 'UNDANGAN',
-        line1: 'Kursimu',
-        line2: 'masih kosong.',
+        context: p.sponsor ? 'NOBAR & PARTNER POOL' : (p.context || 'UNDANGAN GRUP'),
+        line1: p.sponsor ? (p.grup || 'Grup Nobar') : 'Kursimu',
+        line2: p.sponsor ? 'sudah dibuka.' : 'masih kosong.',
         stats: [
           `${p.grup || 'Grup'}${p.members ? ` · ${p.members} anggota` : ''}`,
-          p.season || '',
+          p.season || 'Tebak skor 3 tap · 100% gratis demi gengsi',
         ],
-        cta: p.code ? `Gabung gratis → gibol.co/g/${p.code}` : 'gibol.co',
+        cta: p.slug
+          ? `Gabung gratis → gibol.co/p/${p.slug}`
+          : p.code
+            ? `Gabung gratis → gibol.co/g/${p.code}`
+            : 'gibol.co',
       };
   }
 }
 
-/** GI/BOL logo block, drawn as two stacked lines on a scarlet rect. */
-function logoBlock(scale) {
+/** Architectural KAS Arena v2 crest + gibol. wordmark + KAS STUDIO badge. */
+function logoBlock(isOg) {
+  const box = isOg ? 48 : 62;
+  const wordSize = isOg ? 34 : 44;
   return h(
     'div',
     {
       style: {
         display: 'flex',
-        flexDirection: 'column',
-        background: SCARLET,
-        borderRadius: 10 * scale,
-        padding: `${6 * scale}px ${11 * scale}px ${4 * scale}px`,
+        alignItems: 'center',
+        gap: isOg ? 14 : 18,
       },
     },
-    h('div', {
-      style: {
-        display: 'flex',
-        fontFamily: 'Bricolage Grotesque',
-        fontWeight: 800,
-        fontSize: 30 * scale,
-        lineHeight: 0.9,
-        letterSpacing: -0.5 * scale,
-        color: PAPER,
+    h(
+      'div',
+      {
+        style: {
+          width: box,
+          height: box,
+          borderRadius: isOg ? 12 : 16,
+          background: SURFACE,
+          border: `2px solid ${SCARLET}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontFamily: 'Space Grotesk',
+          fontWeight: 700,
+          fontSize: isOg ? 26 : 34,
+          color: PAPER,
+        },
       },
-    }, 'GI'),
-    h('div', {
-      style: {
-        display: 'flex',
-        fontFamily: 'Bricolage Grotesque',
-        fontWeight: 800,
-        fontSize: 30 * scale,
-        lineHeight: 0.9,
-        letterSpacing: -0.5 * scale,
-        color: PAPER,
+      'G'
+    ),
+    h(
+      'div',
+      {
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+        },
       },
-    }, 'BOL')
+      h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            alignItems: 'baseline',
+            fontFamily: 'Space Grotesk',
+            fontWeight: 700,
+            fontSize: wordSize,
+            lineHeight: 1,
+            letterSpacing: -1.2,
+            color: PAPER,
+          },
+        },
+        h('span', null, 'gibol'),
+        h('span', { style: { color: SCARLET_SOFT } }, '.')
+      ),
+      h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            fontFamily: 'JetBrains Mono',
+            fontWeight: 700,
+            fontSize: isOg ? 11 : 14,
+            letterSpacing: 2.2,
+            color: MUTED,
+            marginTop: 4,
+          },
+        },
+        'KAS STUDIO'
+      )
+    )
   );
 }
 
 /**
  * Build the card tree. `size` is 'square' (1080×1080) or 'og' (1200×630).
- * The og crop keeps the same grammar with a tighter vertical rhythm.
  */
 export function buildShare4a(type, params) {
   const size = params.size === 'og' ? 'og' : 'square';
-  const W = size === 'og' ? 1200 : 1080;
-  const H = size === 'og' ? 630 : 1080;
+  const isOg = size === 'og';
+  const W = isOg ? 1200 : 1080;
+  const H = isOg ? 630 : 1080;
   const m = moment(type, params);
 
-  // One scale factor drives every dimension so both crops stay in
-  // proportion instead of needing a second hand-tuned layout.
-  const scale = size === 'og' ? 1.5 : 2.2;
-  const pad = size === 'og' ? 64 : 88;
-  const headlineSize = size === 'og' ? 104 : 138;
+  const pad = isOg ? 60 : 84;
+  const headlineSize = isOg ? 88 : 124;
   const sponsorName = String(params.sponsor || '').trim().slice(0, 42);
   const accentPill = /^#[0-9a-fA-F]{6}$/.test(String(params.accent || '').trim())
     ? String(params.accent).trim()
@@ -183,134 +242,200 @@ export function buildShare4a(type, params) {
         background: INK,
         padding: pad,
         fontFamily: 'Instrument Sans',
-        borderTop: sponsorName ? `12px solid ${accentPill}` : 'none',
+        borderTop: `8px solid ${accentPill}`,
       },
     },
-    // Top row — logo + optional sponsor badge + context label
+    // Top row — logo + optional sponsor badge + context pill
     h(
       'div',
       { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
       h(
         'div',
-        { style: { display: 'flex', alignItems: 'center', gap: size === 'og' ? 16 : 22 } },
-        logoBlock(scale / 2.2),
+        { style: { display: 'flex', alignItems: 'center', gap: isOg ? 18 : 24 } },
+        logoBlock(isOg),
         sponsorName
-          ? h('div', {
-              style: {
-                display: 'flex',
-                flexDirection: 'column',
-                borderLeft: `2px solid ${MUTED}`,
-                paddingLeft: size === 'og' ? 14 : 18,
+          ? h(
+              'div',
+              {
+                style: {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  borderLeft: `2px solid ${BORDER}`,
+                  paddingLeft: isOg ? 16 : 20,
+                },
               },
-            },
-            h('div', {
-              style: {
-                display: 'flex',
-                fontSize: size === 'og' ? 14 : 18,
-                fontWeight: 700,
-                letterSpacing: 1.2,
-                color: MUTED,
-              },
-            }, 'PARTNER RESMI'),
-            h('div', {
-              style: {
-                display: 'flex',
-                fontSize: size === 'og' ? 22 : 28,
-                fontWeight: 800,
-                color: PAPER,
-              },
-            }, sponsorName))
+              h(
+                'div',
+                {
+                  style: {
+                    display: 'flex',
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: isOg ? 12 : 15,
+                    fontWeight: 700,
+                    letterSpacing: 1.8,
+                    color: SCARLET_SOFT,
+                  },
+                },
+                'VERIFIED PARTNER'
+              ),
+              h(
+                'div',
+                {
+                  style: {
+                    display: 'flex',
+                    fontSize: isOg ? 22 : 28,
+                    fontWeight: 700,
+                    color: PAPER,
+                    marginTop: 2,
+                  },
+                },
+                sponsorName
+              )
+            )
           : null
       ),
-      h('div', {
-        style: {
-          display: 'flex',
-          fontSize: size === 'og' ? 22 : 28,
-          fontWeight: 700,
-          letterSpacing: 1,
-          color: m.live ? SCARLET_SOFT : MUTED,
+      h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            padding: isOg ? '8px 16px' : '10px 20px',
+            borderRadius: 999,
+            background: SURFACE,
+            border: `1px solid ${BORDER}`,
+            fontFamily: 'JetBrains Mono',
+            fontSize: isOg ? 15 : 19,
+            fontWeight: 700,
+            letterSpacing: 1.5,
+            color: m.live ? SCARLET_SOFT : MUTED,
+          },
         },
-      }, m.context)
+        m.context
+      )
     ),
 
-    // Headline — two lines, second in scarlet-soft
-    h(
-      'div',
-      { style: { display: 'flex', flexDirection: 'column' } },
-      h('div', {
-        style: {
-          display: 'flex',
-          fontFamily: 'Bricolage Grotesque',
-          fontWeight: 800,
-          fontSize: headlineSize,
-          lineHeight: 0.98,
-          letterSpacing: -headlineSize * 0.028,
-          color: PAPER,
-        },
-      }, m.line1),
-      m.separator
-        ? h('div', {
-            style: {
-              display: 'flex',
-              fontSize: headlineSize * 0.42,
-              fontWeight: 600,
-              color: MUTED,
-              marginTop: 4,
-              marginBottom: 4,
-            },
-          }, 'vs')
-        : null,
-      h('div', {
-        style: {
-          display: 'flex',
-          fontFamily: 'Bricolage Grotesque',
-          fontWeight: 800,
-          fontSize: headlineSize,
-          lineHeight: 0.98,
-          letterSpacing: -headlineSize * 0.028,
-          color: m.separator ? PAPER : SCARLET_SOFT,
-        },
-      }, m.line2)
-    ),
-
-    // Stats block + scarlet pill CTA
+    // Headline — two lines in Space Grotesk
     h(
       'div',
       { style: { display: 'flex', flexDirection: 'column' } },
       h(
         'div',
-        { style: { display: 'flex', flexDirection: 'column', marginBottom: size === 'og' ? 22 : 32 } },
-        ...m.stats.filter(Boolean).map((line, i) =>
-          h('div', {
-            key: `s${i}`,
-            style: {
-              display: 'flex',
-              fontSize: size === 'og' ? 28 : 36,
-              fontWeight: 600,
-              lineHeight: 1.35,
-              color: i === 0 ? PAPER : MUTED,
+        {
+          style: {
+            display: 'flex',
+            fontFamily: 'Space Grotesk',
+            fontWeight: 700,
+            fontSize: headlineSize,
+            lineHeight: 1.02,
+            letterSpacing: -headlineSize * 0.032,
+            color: PAPER,
+          },
+        },
+        m.line1
+      ),
+      m.separator
+        ? h(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                fontFamily: 'JetBrains Mono',
+                fontSize: headlineSize * 0.36,
+                fontWeight: 700,
+                color: MUTED,
+                marginTop: 6,
+                marginBottom: 6,
+              },
             },
-          }, line)
+            'VS'
+          )
+        : null,
+      h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            fontFamily: 'Space Grotesk',
+            fontWeight: 700,
+            fontSize: headlineSize,
+            lineHeight: 1.02,
+            letterSpacing: -headlineSize * 0.032,
+            color: m.separator ? PAPER : SCARLET_SOFT,
+          },
+        },
+        m.line2
+      )
+    ),
+
+    // Stats block + architectural CTA bar
+    h(
+      'div',
+      { style: { display: 'flex', flexDirection: 'column' } },
+      h(
+        'div',
+        { style: { display: 'flex', flexDirection: 'column', marginBottom: isOg ? 20 : 32 } },
+        ...m.stats.filter(Boolean).map((line, i) =>
+          h(
+            'div',
+            {
+              key: `s${i}`,
+              style: {
+                display: 'flex',
+                fontSize: isOg ? 24 : 32,
+                fontWeight: i === 0 ? 700 : 600,
+                lineHeight: 1.38,
+                color: i === 0 ? PAPER : MUTED,
+              },
+            },
+            line
+          )
         )
       ),
-      h('div', {
-        style: {
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: SCARLET,
-          color: '#fff',
-          borderRadius: 999,
-          padding: size === 'og' ? '18px 30px' : '26px 40px',
-          fontSize: size === 'og' ? 28 : 36,
-          fontWeight: 700,
+      h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: accentPill,
+            color: '#FFFFFF',
+            borderRadius: 16,
+            padding: isOg ? '16px 28px' : '24px 36px',
+            fontFamily: 'Space Grotesk',
+            fontSize: isOg ? 24 : 32,
+            fontWeight: 700,
+          },
         },
-      }, m.cta)
+        h('span', null, m.cta),
+        h(
+          'span',
+          {
+            style: {
+              fontFamily: 'JetBrains Mono',
+              fontSize: isOg ? 14 : 18,
+              letterSpacing: 1.5,
+              opacity: 0.9,
+            },
+          },
+          'GRATIS · TANPA IKLAN'
+        )
+      )
     )
   );
 }
 
-export const SHARE4A_TYPES = ['g4-juara', 'g4-streak', 'g4-matchday', 'g4-invite', 'g4-gugur', 'g4-bracket'];
+export const SHARE4A_TYPES = [
+  'g4-arena',
+  'g4-tools',
+  'g4-juara',
+  'g4-streak',
+  'g4-matchday',
+  'g4-invite',
+  'g4-gugur',
+  'g4-bracket',
+];
 
 /** Pixel size for a given request, so the caller can set ImageResponse. */
 export function share4aSize(params) {

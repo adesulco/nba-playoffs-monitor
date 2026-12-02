@@ -46,20 +46,24 @@ export default async function handler(req) {
   // crawler must never see a 404 card for a link a human is about to open.
   const name = league?.name || 'Grup Pick’em';
   const members = league?.member_count ?? 0;
-  const inviter = league?.members?.[0]?.display_name || '';
-  const seasonLabel = COMPETITION_LABELS[league?.competition] || '';
   const sponsor = league?.sponsor || null;
+  const inviter = sponsor?.brand_name
+    ? sponsor.brand_name
+    : league?.members?.find((m) => m.is_owner)?.display_name ||
+      league?.members?.[0]?.display_name ||
+      '';
+  const seasonLabel = COMPETITION_LABELS[league?.competition] || '';
 
   const title = sponsor?.brand_name
-    ? `${name} × ${sponsor.brand_name} · gibol.co`
+    ? `${name} × ${sponsor.brand_name} | Gibol · KAS Studio`
     : inviter
-      ? `${inviter} ngajak kamu ke ${name}`
-      : `Gabung ${name} di gibol.co`;
+      ? `${inviter} mengundang kamu ke ${name} | Gibol`
+      : `Gabung ${name} di Gibol · KAS Studio`;
   const desc = sponsor?.prize_summary
-    ? `${sponsor.prize_summary} · ${members} anggota sudah gabung. Gratis di gibol.co.`
+    ? `${sponsor.prize_summary} · ${members} anggota sudah bergabung. 100% gratis di gibol.co.`
     : members
-      ? `${members} orang udah gabung. Pick tiga tap, gratis — semua demi gengsi.`
-      : 'Pick tiga tap, gratis — semua demi gengsi.';
+      ? `${members} anggota sudah bergabung. Tebak skor dalam 3 tap, 100% gratis — semua demi gengsi.`
+      : 'Tebak skor dalam 3 tap bersama grup WhatsApp kamu — 100% gratis karya KAS Studio.';
 
   const pageUrl = slug
     ? `${ORIGIN}/p/${encodeURIComponent(slug)}`
@@ -70,6 +74,7 @@ export default async function handler(req) {
     `&grup=${encodeURIComponent(name)}` +
     `&members=${encodeURIComponent(String(members))}` +
     `&code=${encodeURIComponent(effectiveCode)}` +
+    (slug ? `&slug=${encodeURIComponent(slug)}` : '') +
     (seasonLabel ? `&season=${encodeURIComponent(seasonLabel)}` : '') +
     (sponsor?.brand_name ? `&sponsor=${encodeURIComponent(sponsor.brand_name)}` : '') +
     (sponsor?.accent_color ? `&accent=${encodeURIComponent(sponsor.accent_color)}` : '');
@@ -82,7 +87,7 @@ export default async function handler(req) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}" />
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="gibol.co" />
+<meta property="og:site_name" content="Gibol · KAS Studio" />
 <meta property="og:locale" content="id_ID" />
 <meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(desc)}" />

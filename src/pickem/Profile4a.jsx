@@ -12,6 +12,7 @@ import { COMPETITIONS, defaultCompetitionKey } from './competitions.js';
 import { SUPPORTED_CURRENCIES, CURRENCY_META } from './pricing.js';
 import { REGIONAL_TIMEZONES } from '../lib/timezone.js';
 import TabBar4a from './components/TabBar4a.jsx';
+import KasFooter4a from './components/KasFooter4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
 import { IconChevronLeft, IconCheck, IconMoon, IconSun } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
@@ -128,11 +129,13 @@ function ProfileInner() {
     <div className="g4-shell" style={S.shell}>
       <SEO title="Profil — Pick'em | gibol.co" description="Profil Pick'em kamu." noindex />
       <header style={S.header}>
-        <button type="button" onClick={() => navigate('/')} aria-label={tx('Back', 'Kembali')} style={S.back}>
+        <button type="button" onClick={() => navigate('/')} aria-label={tx('Back', 'Kembali')} className="g4-mobile-only" style={S.back}>
           <IconChevronLeft size={20} />
         </button>
-        <Logo4a size={12} />
-        <h1 style={S.title}>{tx('Profile', 'Profil')}</h1>
+        <span className="g4-mobile-only" style={{ display: 'inline-flex' }}>
+          <Logo4a size={12} />
+        </span>
+        <h1 style={S.title}>{tx('Profile & Preferences', 'Profil & Pengaturan')}</h1>
       </header>
 
       <div className="g4-body" style={S.body}>
@@ -286,6 +289,8 @@ function ProfileInner() {
         </div>
 
         <button type="button" onClick={logout} style={S.logout}>{tx('Log out', 'Keluar')}</button>
+
+        <KasFooter4a lang={lang} />
       </div>
 
       <TabBar4a active="main" lang={lang} />
@@ -304,27 +309,27 @@ function Tile({ value, label }) {
 
 const S = {
   shell: { minHeight: '100dvh', background: 'var(--g4-bg)', color: 'var(--g4-text)', fontFamily: 'var(--g4-font-ui)', maxWidth: 480, margin: '0 auto', paddingBottom: 96, boxSizing: 'border-box' },
-  header: { display: 'flex', alignItems: 'center', gap: 8, padding: '14px 0 8px', borderBottom: 'var(--g4-rule-strong) solid var(--g4-text)', margin: '0 var(--g4-gutter)' },
+  header: { display: 'flex', alignItems: 'center', gap: 10, padding: '18px 0 12px', borderBottom: '1px solid var(--g4-border)', margin: '0 var(--g4-gutter)' },
   back: { appearance: 'none', border: 'none', background: 'transparent', color: 'var(--g4-text)', padding: 4, cursor: 'pointer', display: 'flex' },
-  title: { font: '800 20px/1.1 var(--g4-font-display)', letterSpacing: 'var(--g4-track-display)', margin: 0 },
-  body: { padding: '14px var(--g4-gutter) 0', display: 'flex', flexDirection: 'column', gap: 10 },
-  card: { background: 'var(--g4-surface)', border: '1.5px solid var(--g4-border)', borderRadius: 'var(--g4-radius-card)', padding: '14px' },
+  title: { font: '700 22px/1.12 var(--g4-font-display)', letterSpacing: 'var(--g4-track-display)', margin: 0 },
+  body: { padding: '14px var(--g4-gutter) 0', display: 'flex', flexDirection: 'column', gap: 12 },
+  card: { background: 'var(--g4-surface)', border: '1px solid var(--g4-border)', boxShadow: 'var(--g4-shadow-card)', borderRadius: 'var(--g4-radius-card)', padding: '16px' },
   identity: { display: 'flex', alignItems: 'center', gap: 12 },
-  avatar: { width: 44, height: 44, borderRadius: '50%', background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', font: '800 18px/1 var(--g4-font-display)', flex: 'none' },
-  name: { font: '800 17px/1.1 var(--g4-font-display)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  email: { font: '500 12px/1.3 var(--g4-font-ui)', color: 'var(--g4-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  input: { font: '600 15px/1.2 var(--g4-font-ui)', padding: '8px 10px', borderRadius: 'var(--g4-radius-card)', border: '1.5px solid var(--g4-text)', background: 'var(--g4-bg)', color: 'var(--g4-text)', flex: 1, minWidth: 0 },
-  savePill: { appearance: 'none', border: 'none', background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', borderRadius: 'var(--g4-radius-pill)', padding: '0 12px', cursor: 'pointer', display: 'flex', alignItems: 'center' },
-  editPill: { appearance: 'none', border: '1.5px solid var(--g4-text)', background: 'transparent', color: 'var(--g4-text)', font: '700 11px/1 var(--g4-font-ui)', padding: '8px 10px', borderRadius: 'var(--g4-radius-pill)', cursor: 'pointer', flex: 'none' },
-  selectPill: { appearance: 'none', border: '1.5px solid var(--g4-text)', background: 'var(--g4-bg)', color: 'var(--g4-text)', font: '700 11px/1.2 var(--g4-font-ui)', padding: '7px 10px', borderRadius: 'var(--g4-radius-pill)', cursor: 'pointer', maxWidth: 195 },
-  miniPill: { appearance: 'none', border: '1.5px solid var(--g4-text)', borderRadius: 'var(--g4-radius-pill)', padding: '5px 8px', font: '700 10px/1 var(--g4-font-ui)', cursor: 'pointer' },
+  avatar: { width: 44, height: 44, borderRadius: 12, background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', font: '700 18px/1 var(--g4-font-display)', flex: 'none' },
+  name: { font: '700 17px/1.15 var(--g4-font-display)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  email: { font: '500 12px/1.35 var(--g4-font-ui)', color: 'var(--g4-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  input: { font: '600 15px/1.2 var(--g4-font-ui)', padding: '8px 10px', borderRadius: 10, border: '1px solid var(--g4-border-strong)', background: 'var(--g4-bg)', color: 'var(--g4-text)', flex: 1, minWidth: 0 },
+  savePill: { appearance: 'none', border: 'none', background: 'var(--g4-scarlet)', color: '#fff', borderRadius: 'var(--g4-radius-pill)', padding: '0 12px', cursor: 'pointer', display: 'flex', alignItems: 'center' },
+  editPill: { appearance: 'none', border: '1px solid var(--g4-border-strong)', background: 'var(--g4-surface-2)', color: 'var(--g4-text)', font: '600 11px/1 var(--g4-font-ui)', padding: '8px 12px', borderRadius: 'var(--g4-radius-pill)', cursor: 'pointer', flex: 'none' },
+  selectPill: { appearance: 'none', border: '1px solid var(--g4-border-strong)', background: 'var(--g4-bg)', color: 'var(--g4-text)', font: '600 11px/1.2 var(--g4-font-ui)', padding: '7px 11px', borderRadius: 'var(--g4-radius-pill)', cursor: 'pointer', maxWidth: 205 },
+  miniPill: { appearance: 'none', border: '1px solid var(--g4-border-strong)', borderRadius: 'var(--g4-radius-pill)', padding: '6px 9px', font: '600 10px/1 var(--g4-font-ui)', cursor: 'pointer' },
   error: { font: '600 12px/1.3 var(--g4-font-ui)', color: 'var(--g4-scarlet)', margin: '6px 0 0' },
-  sectionLabel: { font: '700 10px/1 var(--g4-font-ui)', letterSpacing: '0.5px', textTransform: 'uppercase', color: 'var(--g4-text-muted)', margin: '6px 0 0' },
-  tiles: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 },
-  tile: { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', borderRadius: 'var(--g4-radius-card)', padding: '12px 12px' },
-  tileValue: { font: '800 22px/1 var(--g4-font-display)' },
-  tileLabel: { font: '600 10px/1 var(--g4-font-ui)', opacity: 0.75, marginTop: 6, textTransform: 'uppercase', letterSpacing: '0.4px' },
+  sectionLabel: { font: '700 10px/1 var(--g4-font-mono)', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--g4-text-muted)', margin: '6px 0 0' },
+  tiles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 },
+  tile: { background: 'var(--g4-obsidian)', color: 'var(--g4-obsidian-ink)', border: '1px solid var(--g4-obsidian-line)', borderRadius: 'var(--g4-radius-card)', padding: '14px 16px' },
+  tileValue: { font: '700 22px/1 var(--g4-font-mono)' },
+  tileLabel: { font: '600 10px/1 var(--g4-font-mono)', color: 'var(--g4-obsidian-muted)', marginTop: 6, textTransform: 'uppercase', letterSpacing: '0.06em' },
   badges: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  badge: { font: '700 11px/1 var(--g4-font-ui)', padding: '8px 10px', borderRadius: 'var(--g4-radius-pill)', border: '1.5px solid var(--g4-text)' },
-  logout: { appearance: 'none', border: '1.5px solid var(--g4-text)', background: 'transparent', color: 'var(--g4-text)', font: '700 13px/1 var(--g4-font-ui)', padding: '13px 16px', borderRadius: 'var(--g4-radius-pill)', cursor: 'pointer', marginTop: 10 },
+  badge: { font: '600 11px/1 var(--g4-font-ui)', padding: '8px 11px', borderRadius: 'var(--g4-radius-pill)', border: '1px solid var(--g4-border-strong)', background: 'var(--g4-surface)' },
+  logout: { appearance: 'none', border: '1px solid var(--g4-border-strong)', background: 'var(--g4-surface)', color: 'var(--g4-text)', font: '600 13px/1 var(--g4-font-ui)', padding: '13px 16px', borderRadius: 'var(--g4-radius-card)', cursor: 'pointer', marginTop: 6 },
 };

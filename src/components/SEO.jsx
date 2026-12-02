@@ -19,14 +19,21 @@ import { Helmet } from 'react-helmet-async';
 export default function SEO({
   title,
   description,
-  path = '/',
+  path,
   image = 'https://www.gibol.co/og-image.png',
   lang = 'id',
   jsonLd,
   keywords,
   noindex = false,
 }) {
-  const canonical = `https://www.gibol.co${path}`;
+  const rawPath =
+    path ||
+    (typeof window !== 'undefined' && window.location?.pathname
+      ? window.location.pathname
+      : '/');
+  const normalizedPath =
+    rawPath === '/' ? '/' : `/${String(rawPath).replace(/^\/+|\/+$/g, '')}`;
+  const canonical = `https://www.gibol.co${normalizedPath}`;
 
   useEffect(() => {
     if (typeof document !== 'undefined' && title && document.title !== title) {
@@ -89,7 +96,7 @@ export default function SEO({
       {noindex && <meta name="googlebot" content="noindex, nofollow" />}
 
       <meta property="og:type" content="website" />
-      <meta property="og:site_name" content="gibol.co" />
+      <meta property="og:site_name" content="Gibol · KAS Studio" />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:url" content={canonical} />

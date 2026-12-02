@@ -142,7 +142,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|slackbot|slack-imgproxy|telegrambot|linkedinbot|discordbot|pinterest|redditbot|embedly|googlebot|bingbot|skypeuripreview|vkshare|w3c_validator).*"
+          "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|slackbot|slack-imgproxy|telegrambot|linkedinbot|discordbot|pinterest|redditbot|embedly|googlebot|bingbot|applebot|gptbot|oai-searchbot|chatgpt-user|claudebot|perplexitybot|skypeuripreview|vkshare|w3c_validator).*"
         }
       ],
       "destination": "/api/g/:code"
@@ -157,7 +157,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|slackbot|slack-imgproxy|telegrambot|linkedinbot|discordbot|pinterest|redditbot|embedly|googlebot|bingbot|skypeuripreview|vkshare|w3c_validator).*"
+          "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|slackbot|slack-imgproxy|telegrambot|linkedinbot|discordbot|pinterest|redditbot|embedly|googlebot|bingbot|applebot|gptbot|oai-searchbot|chatgpt-user|claudebot|perplexitybot|skypeuripreview|vkshare|w3c_validator).*"
         }
       ],
       "destination": "/api/g/:slug?slug=:slug"
@@ -297,6 +297,19 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/llms(.*)\\.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400"
         }
       ]
     }

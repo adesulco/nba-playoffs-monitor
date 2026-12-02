@@ -165,123 +165,270 @@ const breadcrumb = (items) => ({
 const STATIC_ROUTES = [
   {
     path: '/',
-    // Root flip 2026-08-15: '/' is the Pick'em platform, not the scores
-    // home (that moved to /beranda). Title/description sell the loop, and
-    // the retired Piala Dunia copy is gone — the tournament ended Jul 19.
-    // Kept under 60 chars so it doesn't truncate in SERPs.
-    title: "gibol — Tebak Skor bareng grup | Pick'em multi-sport",
-    description: 'Pick pertandingan dalam 3 tap, ajak grup WhatsApp kamu, pantau klasemen. Liga Inggris, Piala AFF, NBA — Bahasa-first, gratis, tanpa iklan.',
-    keywords: 'gibol, gila bola, skor nba, skor basket, skor playoff, live skor nba, peluang juara nba 2026, bracket nba, formula 1 2026, f1 2026, liga inggris, premier league, tenis 2026, atp tour 2026, wta tour 2026, grand slam 2026, roland garros 2026, peringkat atp, peringkat wta, FIFA world cup 2026, piala dunia 2026',
-    ogImage: DEFAULT_OG,
-    // v0.61.0 — see comment above: WebSite + Organization moved to index.html.
-    // Home route emits no JSON-LD from the prerender layer; the head ships
-    // both schemas before React hydrates.
-    jsonLd: undefined,
+    title: 'Gibol — Simulasi Bagan Playoff, Prediksi Klasemen & Tebak Skor Grup WA | KAS Studio',
+    description: 'Simulasikan bagan playoff dalam 30 detik, susun prediksi klasemen klub, dan adu tebak skor bersama grup WhatsApp kamu. 100% gratis karya KAS Studio.',
+    keywords: 'gibol, kas studio, simulasi bagan playoff, prediksi klasemen super league, premier league table predictor, singapore premier league predictor, afl ladder predictor, tebak skor grup whatsapp, m8 mlbb bracket, nba playoffs, formula 1, tenis atp wta',
+    ogImage: `${SITE}/api/og-recap?type=g4-arena&size=og`,
+    // Organization + WebSite live in index.html; prerender adds WebApplication + FAQPage for GEO & Rich Snippets.
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'Gibol · KAS Arena',
+        url: `${SITE}/`,
+        applicationCategory: 'SportsApplication',
+        operatingSystem: 'Web, iOS, Android',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR' },
+        publisher: { '@type': 'Organization', name: 'KAS Studio', url: 'https://kasstudio.id' },
+        inLanguage: ['id-ID', 'en'],
+        description: 'Arena simulasi bagan playoff 30 detik, prediksi klasemen klub (BRI Super League, Premier League, SPL, AFL), dan kompetisi tebak skor grup WhatsApp karya KAS Studio.',
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'Apakah Gibol gratis dan bebas taruhan?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Ya, Gibol 100% gratis tanpa iklan mengganggu dan tanpa unsur taruhan uang asli. Semua simulasi bagan playoff, prediksi klasemen klub, dan grup tebak skor WhatsApp dimainkan murni untuk hiburan dan gengsi komunitas olahraga.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'Bisakah memakai simulator bagan playoff dan prediksi klasemen tanpa login?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Bisa langsung tanpa daftar maupun login. Buka gibol.co/simulasi untuk menyusun bagan juara playoff atau gibol.co/tools untuk mengurutkan klasemen BRI Super League, Premier League, Singapore Premier League, dan AFL lalu unduh kartu 1080x1080 untuk dibagikan ke grup WhatsApp.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'Bagaimana cara menghitung poin tebak skor di Gibol?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Skor tepat bernilai 5 poin, selisih gol atau panjang seri tepat 3 poin, pemenang tepat 2 poin, dan bonus Nyaris +1 poin bila meleset 1 gol. Setiap pekan kamu juga punya 1 chip Jagoan (poin x2) dan bonus otomatis Underdog (x1.5).',
+            },
+          },
+        ],
+      },
+    ],
   },
   {
-    path: '/tools',
-    title: 'Simulator Klasemen & Bagan Playoff Gratis | gibol.co',
-    description: 'Susun prediksi klasemen BRI Super League, Premier League, Singapore Premier League, dan AFL serta simulasikan bagan playoff M8, UCL, dan NBA tanpa login.',
-    keywords: 'prediksi klasemen super league, premier league table predictor, singapore premier league predictor, afl ladder predictor, simulasi bagan playoff, gibol tools',
+    path: '/simulasi',
+    title: 'Simulator Bagan Playoff Gratis — M8, UCL, NBA, BWF & Piala Asia | Gibol',
+    description: 'Simulasikan skenario bagan gugur M8 MLBB, Champions League, NBA Playoffs, BWF Indonesia Masters, dan Piala Asia dalam 30 detik tanpa login. Bagikan kartu juara ke grup WA.',
+    keywords: 'simulator bagan playoff, bracket simulator indonesia, simulasi m8 mlbb, simulasi liga champions, nba playoff bracket predictor, bwf indonesia masters draw, gibol simulasi',
+    ogImage: `${SITE}/api/og-recap?type=g4-bracket&size=og`,
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'Gibol Playoff Bracket Simulator',
+        url: `${SITE}/simulasi`,
+        applicationCategory: 'SportsApplication',
+        operatingSystem: 'Web, iOS, Android',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR' },
+        publisher: { '@type': 'Organization', name: 'KAS Studio', url: 'https://kasstudio.id' },
+      },
+      breadcrumb([
+        { name: 'Gibol', url: '/' },
+        { name: 'Simulator Playoff', url: '/simulasi' },
+      ]),
+    ],
+  },
+  {
+    path: '/bagan',
+    title: 'Bagan Turnamen & Kompetisi Playoff Grup | Gibol · KAS Studio',
+    description: 'Kunci prediksi bagan gugur resmi bersama grup WhatsApp kamu dan pantau perolehan poin tiap babak secara otomatis.',
+    keywords: 'bagan turnamen, bracket grup whatsapp, playoff pickem indonesia, gibol bagan',
+    ogImage: `${SITE}/api/og-recap?type=g4-bracket&size=og`,
     jsonLd: breadcrumb([
-      { name: 'gibol.co', url: '/' },
-      { name: 'Alat Prediksi', url: '/tools' },
+      { name: 'Gibol', url: '/' },
+      { name: 'Bagan Turnamen', url: '/bagan' },
     ]),
   },
   {
-    path: '/tools/super-league',
-    title: 'Prediksi Klasemen BRI Super League 2026/27 | gibol.co',
-    description: 'Susun urutan 18 klub BRI Super League Indonesia dari juara sampai zona degradasi dalam 30 detik tanpa daftar.',
-    keywords: 'prediksi klasemen super league, simulator klasemen liga 1 indonesia, persib persija persebaya klasemen',
+    path: '/papan',
+    title: 'Papan Peringkat Nasional & Klasemen Grup | Gibol · KAS Studio',
+    description: 'Pantau peringkat nasional, akurasi tebakan, pemegang Topi Pekan, dan klasemen grup di seluruh kompetisi olahraga Gibol.',
+    keywords: 'papan peringkat gibol, klasemen tebak skor, leaderboard olahraga indonesia, topi pekan gibol',
+    ogImage: `${SITE}/api/og-recap?type=g4-juara&size=og&name=Papan+Nasional&points=Top+100&members=ID`,
     jsonLd: breadcrumb([
-      { name: 'gibol.co', url: '/' },
-      { name: 'Alat Prediksi', url: '/tools' },
+      { name: 'Gibol', url: '/' },
+      { name: 'Papan Peringkat', url: '/papan' },
+    ]),
+  },
+  {
+    path: '/aturan',
+    title: 'Aturan Main & Sistem Poin Tebak Skor (5/3/2, Jagoan ×2) | Gibol',
+    description: 'Panduan lengkap perhitungan poin Gibol: Tepat Skor 5 poin, Selisih 3 poin, Pemenang 2 poin, Nyaris +1, chip Jagoan ×2, Underdog ×1.5, Mode Gugur, dan Tiebreaker TDM.',
+    keywords: 'aturan main gibol, cara hitung poin tebak skor, chip jagoan gibol, mode gugur last man standing',
+    ogImage: `${SITE}/api/og-recap?type=g4-arena&size=og&context=ATURAN+MAIN&line1=Sistem+Poin&line2=5+%C2%B7+3+%C2%B7+2+%C2%B7+Jagoan.`,
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'Berapa poin untuk tebakan skor tepat di Gibol?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Tebakan skor akhir tepat mendapat 5 poin, selisih gol tepat 3 poin, hasil menang/seri tepat 2 poin, dan bonus Nyaris +1 poin jika hanya meleset 1 gol.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'Apa fungsi chip Jagoan dan bonus Underdog?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Chip Jagoan menggandakan poin (x2) pada 1 pertandingan pilihanmu setiap pekan. Bonus Underdog memberikan pengali x1.5 otomatis jika kamu memilih tim yang didukung kurang dari 25% pemain dan tim tersebut menang.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'Kapan tebakan pertandingan dikunci?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Setiap pertandingan terkunci tepat saat kick-off resmi dimulai. Tebakan anggota grup lain baru terbuka setelah kick-off agar tidak ada yang menyontek.',
+            },
+          },
+        ],
+      },
+      breadcrumb([
+        { name: 'Gibol', url: '/' },
+        { name: 'Aturan Main', url: '/aturan' },
+      ]),
+    ],
+  },
+  {
+    path: '/skor',
+    title: 'Skor Live Hari Ini — Sepak Bola, NBA, F1, Bulu Tangkis & Tenis | Gibol',
+    description: 'Jadwal dan skor pertandingan live dalam zona waktu WIB, SGT, dan AEST untuk BRI Super League, Premier League, NBA, Formula 1, BWF, dan Tenis ATP/WTA.',
+    keywords: 'skor live hari ini, jadwal bola malam ini wib, live score super league, skor nba hari ini, jadwal f1 wib',
+    ogImage: `${SITE}/api/og-recap?type=g4-arena&size=og&context=SKOR+LIVE&line1=Jadwal+%26+Skor&line2=WIB+%C2%B7+SGT+%C2%B7+AEST.`,
+    jsonLd: breadcrumb([
+      { name: 'Gibol', url: '/' },
+      { name: 'Skor Live', url: '/skor' },
+    ]),
+  },
+  {
+    path: '/tools',
+    title: 'Prediksi Klasemen Klub & Simulator Playoff Gratis | Gibol · KAS Studio',
+    description: 'Susun prediksi klasemen BRI Super League, Premier League, Singapore Premier League, dan AFL serta simulasikan bagan playoff M8, UCL, dan NBA tanpa login.',
+    keywords: 'prediksi klasemen super league, premier league table predictor, singapore premier league predictor, afl ladder predictor, simulasi bagan playoff, gibol tools',
+    ogImage: `${SITE}/api/og-recap?type=g4-tools&size=og`,
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'Gibol Club Standings & Ladder Predictor',
+        url: `${SITE}/tools`,
+        applicationCategory: 'SportsApplication',
+        operatingSystem: 'Web, iOS, Android',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR' },
+        publisher: { '@type': 'Organization', name: 'KAS Studio', url: 'https://kasstudio.id' },
+      },
+      breadcrumb([
+        { name: 'Gibol', url: '/' },
+        { name: 'Prediksi Klasemen', url: '/tools' },
+      ]),
+    ],
+  },
+  {
+    path: '/tools/super-league',
+    title: 'Prediksi Klasemen BRI Super League 2026/27 | Gibol · KAS Studio',
+    description: 'Susun urutan 18 klub BRI Super League Indonesia dari juara sampai zona degradasi dalam 30 detik tanpa daftar, lalu kunci ke grup WhatsApp.',
+    keywords: 'prediksi klasemen super league, simulator klasemen liga 1 indonesia, persib persija persebaya klasemen',
+    ogImage: `${SITE}/api/og-recap?type=g4-tools&size=og&comp=BRI+Super+League&season=18+Klub+Indonesia.&slug=super-league`,
+    jsonLd: breadcrumb([
+      { name: 'Gibol', url: '/' },
+      { name: 'Prediksi Klasemen', url: '/tools' },
       { name: 'BRI Super League', url: '/tools/super-league' },
     ]),
   },
   {
     path: '/tools/premier-league',
-    title: 'Prediksi Klasemen Premier League 2026/27 | gibol.co',
-    description: 'Susun urutan 20 klub Liga Inggris dari juara, 4 besar UCL, hingga zona degradasi dan bagikan ke grup WhatsApp.',
+    title: 'Prediksi Klasemen Premier League 2026/27 | Gibol · KAS Studio',
+    description: 'Susun urutan 20 klub Liga Inggris dari juara, 4 besar UCL, hingga zona degradasi dan adu akurasi tabel di grup WhatsApp.',
     keywords: 'premier league table predictor, prediksi klasemen liga inggris, simulator klasemen epl',
+    ogImage: `${SITE}/api/og-recap?type=g4-tools&size=og&comp=Premier+League&season=20+Klub+Inggris.&slug=premier-league`,
     jsonLd: breadcrumb([
-      { name: 'gibol.co', url: '/' },
-      { name: 'Alat Prediksi', url: '/tools' },
+      { name: 'Gibol', url: '/' },
+      { name: 'Prediksi Klasemen', url: '/tools' },
       { name: 'Premier League', url: '/tools/premier-league' },
     ]),
   },
   {
     path: '/tools/spl',
-    title: 'Singapore Premier League Table Predictor 2026/27 | gibol.co',
-    description: 'Rank all Singapore Premier League clubs from #1 title winner to wooden spoon in 30 seconds with zero login.',
+    title: 'Singapore Premier League Table Predictor 2026/27 | Gibol · KAS Studio',
+    description: 'Rank all Singapore Premier League clubs from #1 title winner to bottom spot in 30 seconds with zero login.',
     keywords: 'singapore premier league table predictor, spl standings simulator, lion city sailors tampines rovers',
+    ogImage: `${SITE}/api/og-recap?type=g4-tools&size=og&comp=Singapore+SPL&season=Table+Predictor.&slug=spl`,
     jsonLd: breadcrumb([
-      { name: 'gibol.co', url: '/' },
-      { name: 'Alat Prediksi', url: '/tools' },
+      { name: 'Gibol', url: '/' },
+      { name: 'Standings Predictor', url: '/tools' },
       { name: 'Singapore Premier League', url: '/tools/spl' },
     ]),
   },
   {
     path: '/tools/afl',
-    title: 'AFL Ladder Predictor & Top-8 Finals Simulator 2027 | gibol.co',
-    description: 'Rank all 18 AFL clubs, lock your Top 4 double-chance finalists and Top 8 cutline, and challenge your mates.',
+    title: 'AFL Ladder Predictor & Top-8 Finals Simulator 2027 | Gibol · KAS Studio',
+    description: 'Rank all 18 AFL clubs, lock your Top 4 double-chance finalists and Top 8 cutline, and challenge your group.',
     keywords: 'afl ladder predictor 2027, afl top 8 simulator, footy ladder predictor australia',
+    ogImage: `${SITE}/api/og-recap?type=g4-tools&size=og&comp=AFL+Ladder&season=Top+8+Predictor.&slug=afl`,
     jsonLd: breadcrumb([
-      { name: 'gibol.co', url: '/' },
-      { name: 'Alat Prediksi', url: '/tools' },
+      { name: 'Gibol', url: '/' },
+      { name: 'Standings Predictor', url: '/tools' },
       { name: 'AFL Ladder Predictor', url: '/tools/afl' },
     ]),
   },
   {
     path: '/about',
-    title: 'Tentang gibol.co — Dashboard Olahraga Indonesia',
-    description: 'gibol.co dibangun untuk fan bola Indonesia — skor live NBA, F1, Liga Inggris, Liga 1 Indonesia, Piala Dunia 2026, semua dengan waktu WIB.',
-    keywords: 'tentang gibol, gila bola, dashboard olahraga, indonesian sports dashboard',
-    ogImage: DEFAULT_OG,
+    title: 'Tentang Gibol — Arena Prediksi & Skor Olahraga Karya KAS Studio',
+    description: 'Gibol (KAS-11) dibangun oleh KAS Studio (Jakarta Selatan) — simulator bagan playoff, prediksi klasemen klub, tebak skor grup WA, dan skor live WIB/SGT/AEST.',
+    keywords: 'tentang gibol, kas studio, gila bola, platform prediksi olahraga indonesia',
+    ogImage: `${SITE}/api/og-recap?type=g4-arena&size=og`,
     jsonLd: breadcrumb([
-      { name: 'gibol.co', url: '/' },
+      { name: 'Gibol', url: '/' },
       { name: 'Tentang', url: '/about' },
     ]),
   },
   {
     path: '/glossary',
-    // v0.13.0 trim — was 87 chars.
-    title: 'Glosarium NBA Playoff — Bracket, Peluang Juara | gibol.co',
-    description: 'Glosarium 20 istilah NBA playoff dalam Bahasa: peluang juara, bracket, seed, play-in, play-by-play, shot chart, box score, dan lainnya.',
+    title: 'Glosarium NBA Playoff — Bracket, Peluang Juara | Gibol',
+    description: 'Glosarium 20 istilah NBA playoff dalam Bahasa Indonesia: peluang juara, bracket, seed, play-in, play-by-play, shot chart, box score, dan lainnya.',
     keywords: 'apa itu peluang juara, arti bracket nba, apa itu shot chart, arti play-in nba, glosarium nba, istilah nba indonesia',
     ogImage: DEFAULT_OG,
     jsonLd: breadcrumb([
-      { name: 'gibol.co', url: '/' },
+      { name: 'Gibol', url: '/' },
       { name: 'Glosarium', url: '/glossary' },
     ]),
   },
-  // v0.62.0 — audit F-001: Kebijakan Privasi + Syarat & Ketentuan.
-  // Both registered as STATIC_ROUTES so the prerender script emits
-  // dist/privacy/index.html + dist/terms/index.html. Without this,
-  // Vercel returns 404 for /privacy (the SPA fallback only fires for
-  // routes explicitly listed in vercel.json `rewrites`). The pages
-  // need to be crawlable for audit purposes anyway — emitting a
-  // proper prerendered HTML with title/description/breadcrumb JSON-LD
-  // is the right pattern, same as /about and /glossary.
   {
     path: '/privacy',
-    title: 'Kebijakan Privasi — gibol.co',
-    description: 'Bagaimana gibol.co mengumpulkan, memakai, dan melindungi data kamu. Apa yang dikumpulkan, siapa pihak ketiganya, dan cara opt-out.',
-    keywords: 'kebijakan privasi gibol, privacy policy gibol, UU PDP indonesia, cookie gibol, opt-out tracker',
+    title: 'Kebijakan Privasi (UU PDP) — Gibol · KAS Studio',
+    description: 'Kebijakan Privasi Gibol sesuai UU No. 27 Tahun 2022 (UU PDP): Pengendali Data Pribadi KAS Studio (Jakarta Selatan), pemisahan persetujuan, dan hak penghapusan data melalui privacy@kasstudio.id.',
+    keywords: 'kebijakan privasi gibol, privacy policy kas studio, UU PDP indonesia, hapus data akun gibol',
     ogImage: DEFAULT_OG,
     jsonLd: breadcrumb([
-      { name: 'gibol.co', url: '/' },
+      { name: 'Gibol', url: '/' },
       { name: 'Kebijakan Privasi', url: '/privacy' },
     ]),
   },
   {
     path: '/terms',
-    title: 'Syarat & Ketentuan — gibol.co',
-    description: 'Aturan main pemakaian gibol.co — lisensi, akurasi data, hak kekayaan intelektual, hukum yang berlaku.',
-    keywords: 'syarat ketentuan gibol, terms of service gibol, hukum yang berlaku gibol',
+    title: 'Syarat & Ketentuan Layanan — Gibol · KAS Studio',
+    description: 'Ketentuan penggunaan layanan Gibol oleh KAS Studio: arena hiburan olahraga 100% gratis tanpa taruhan, hak kekayaan intelektual, dan hukum Republik Indonesia.',
+    keywords: 'syarat ketentuan gibol, terms of service gibol, aturan layanan kas studio',
     ogImage: DEFAULT_OG,
     jsonLd: breadcrumb([
-      { name: 'gibol.co', url: '/' },
+      { name: 'Gibol', url: '/' },
       { name: 'Syarat & Ketentuan', url: '/terms' },
     ]),
   },
@@ -367,6 +514,53 @@ const STATIC_ROUTES = [
     ],
   },
 ];
+
+// ─── Pull Playoff Simulator routes from competitions.json ─────────────────
+function loadSimulasiRoutes() {
+  const compPath = path.join(ROOT, 'src', 'pickem', 'competitions.json');
+  if (!fs.existsSync(compPath)) return [];
+  try {
+    const reg = JSON.parse(fs.readFileSync(compPath, 'utf8'));
+    const out = [];
+    for (const key of reg.order || Object.keys(reg.competitions || {})) {
+      const c = reg.competitions?.[key];
+      if (!c || !c.features?.bracket) continue;
+      const labelId = c.labelLong?.id || c.label?.id || key;
+      const shortLabel = c.label?.id || key;
+      const routePath = `/simulasi/${key}`;
+      out.push({
+        path: routePath,
+        title: `Simulator Bagan ${shortLabel} (${c.season || '2027'}) — Tanpa Login | Gibol`,
+        description: `Simulasikan skenario bagan gugur ${labelId} dalam 30 detik tanpa login, unduh kartu juara 1080x1080, dan tantang grup WhatsApp kamu di Gibol.`,
+        keywords: `simulasi ${shortLabel.toLowerCase()}, bracket ${labelId.toLowerCase()}, prediksi juara ${shortLabel.toLowerCase()}, gibol simulasi`,
+        ogImage: `${SITE}/api/og-recap?type=g4-bracket&size=og&comp=${encodeURIComponent(shortLabel)}&slug=${encodeURIComponent(key)}`,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebApplication',
+            name: `Simulator Bagan ${labelId} · Gibol`,
+            url: `${SITE}${routePath}`,
+            applicationCategory: 'SportsApplication',
+            operatingSystem: 'Web, iOS, Android',
+            isAccessibleForFree: true,
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR' },
+            publisher: { '@type': 'Organization', name: 'KAS Studio', url: 'https://kasstudio.id' },
+          },
+          breadcrumb([
+            { name: 'Gibol', url: '/' },
+            { name: 'Simulator Playoff', url: '/simulasi' },
+            { name: shortLabel, url: routePath },
+          ]),
+        ],
+        _sport: 'simulasi',
+      });
+    }
+    return out;
+  } catch (e) {
+    console.warn(`[prerender] simulasi routes skipped: ${e.message}`);
+    return [];
+  }
+}
 
 // ─── Pull routes from every registered sport adapter ──────────────────────
 // The registry lives at src/lib/sports/index.js. Each adapter's
@@ -695,7 +889,7 @@ function renderHtml(template, route) {
     <!-- Prerendered per-route meta (F01 fix — scrapers without JS see this) -->
     <link rel="canonical" href="${canonical}" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="gibol.co" />
+    <meta property="og:site_name" content="Gibol · KAS Studio" />
     <meta property="og:title" content="${escapeAttr(route.title)}" />
     <meta property="og:description" content="${escapeAttr(route.description)}" />
     <meta property="og:url" content="${canonical}" />
@@ -787,11 +981,12 @@ if (!fs.existsSync(templatePath)) {
 }
 const template = fs.readFileSync(templatePath, 'utf8');
 
+const simulasiRoutes = loadSimulasiRoutes();
 const sportRoutes = await loadSportRoutes();
 const publishLedger = await loadPublishLedger();
 const editOverlay = await loadEditOverlay();
 const generatedRoutes = await loadGeneratedContentRoutes(publishLedger, editOverlay);
-const routes = [...STATIC_ROUTES, ...sportRoutes, ...generatedRoutes];
+const routes = [...STATIC_ROUTES, ...simulasiRoutes, ...sportRoutes, ...generatedRoutes];
 
 // Dedupe by path — a static route and a sport route could collide (defensive).
 // First occurrence wins so STATIC_ROUTES has priority.

@@ -242,6 +242,7 @@ function TablePredictorScreen({ slug }) {
   const applyOrder = (nextOrder) => {
     setOrder(nextOrder);
     setLockedResult(null);
+    if (typeof window !== 'undefined') window.KAS_BEACON?.trackGameStart?.();
     saveGuestTableOrder(activePredictor.slug, nextOrder);
     const encoded = encodeTableQuery(activePredictor, nextOrder);
     const nextParams = {};
