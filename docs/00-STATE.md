@@ -2,7 +2,7 @@
 
 **Living document. Update it at the end of every sprint.** Plan of record: `docs/handover-2026-11-28-playoff-pickem-v3.md` (supersedes regular-season cadence in `docs/pickem-flagship/17-PLATFORM-RESET-2026-10-01.md`). Contract: `02-PLATFORM-CONTRACT.md`.
 
-Last updated: **2026-12-02** · live version **v1.0.0** · branch `main` · **APAC Regional Pick'em Platform (`v1.0.0`, Waves 0–3 + A0–A6)** shipped (`KAS-11` · `id.kasstudio.gibol` under **KAS Studio**, `/tools` Grup Season Table Contests + `0028_table_predictions`, Squiggle AFL + SPL + Proliga/NRL `/ops` preset loaders, `WIB/SGT/AEST` Web Push + `Topi Pekan` auto-push + 1-Tap `Rekap Pekan WA`, Multi-Currency `IDR/SGD/AUD/USD` raw-body webhook verification, and Capacitor 8 iOS & Android shells)
+Last updated: **2026-12-02** · live version **v1.0.1** · branch `main` · **APAC Regional Pick'em Platform (`v1.0.1`, Waves 0–3 + A0–A6 + Mobile/Desktop All-Ages UI Polish)** shipped (`KAS-11` · `id.kasstudio.gibol` under **KAS Studio**, full-viewport responsive Sistem 4a desktop/mobile Home & Invite Landing, `/tools` 2-col Grup Season Table Contests + `0028_table_predictions`, Squiggle AFL + SPL + Proliga/NRL `/ops` preset loaders, `WIB/SGT/AEST` Web Push + `Topi Pekan` auto-push + 1-Tap `Rekap Pekan WA`, Multi-Currency `IDR/SGD/AUD/USD` raw-body webhook verification, and Capacitor 8 iOS & Android shells)
 
 ## 0 · Status and next (2026-11-29 — v0.91.0 Live)
 

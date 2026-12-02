@@ -25,9 +25,10 @@ import { listMyGrups, upsertTablePrediction } from './api.js';
 import Logo4a from './components/Logo4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
 import SideRail4a from './components/SideRail4a.jsx';
-import { IconChevronLeft, IconShare, IconCheck } from './components/icons4a.jsx';
+import { IconChevronLeft, IconShare, IconCheck, IconMoon, IconSun } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
+import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
 import { trackEvent } from '../lib/analytics.js';
 import SEO from '../components/SEO.jsx';
 
@@ -42,8 +43,11 @@ export default function Tools4a() {
 
 function ToolsHub() {
   const navigate = useNavigate();
-  const { lang } = useApp();
+  const { lang, toggleLang } = useApp();
   const tx = (en, id) => (lang === 'id' ? id : en);
+  const [theme4a, setTheme4aState] = useState(() => resolveTheme());
+  const isNight = theme4a === 'dark';
+  const handleToggleTheme = () => setTheme4aState(toggleTheme());
 
   return (
     <div className="g4-shell g4-has-rail" style={S.shell}>
@@ -66,6 +70,19 @@ function ToolsHub() {
           <Logo4a size={12} />
           <h1 style={S.headerTitle}>{tx('Predictor Tools', 'Alat Prediksi')}</h1>
         </div>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <button type="button" onClick={toggleLang} style={S.ctrlPill}>
+            {lang === 'id' ? 'ID' : 'EN'}
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            aria-label={tx('Toggle dark mode', 'Ganti mode gelap/terang')}
+            style={S.iconPill}
+          >
+            {isNight ? <IconSun size={14} /> : <IconMoon size={14} />}
+          </button>
+        </div>
       </header>
 
       <div className="g4-body" style={S.body}>
@@ -84,10 +101,10 @@ function ToolsHub() {
 
         <div style={S.sectionRule}>
           <span style={S.sectionTitle}>{tx('Standings & Ladder Predictors', 'Prediksi Klasemen & Tangga')}</span>
-          <span style={S.sectionMeta}>ID · SG · AU</span>
+          <span style={S.sectionMeta}>ID · UK · SG · AU</span>
         </div>
 
-        <div style={S.cardGrid}>
+        <div className="g4-cards-grid">
           {TABLE_PREDICTOR_ORDER.map((slug) => {
             const p = TABLE_PREDICTORS[slug];
             const saved = loadGuestTableOrder(slug);
@@ -98,6 +115,7 @@ function ToolsHub() {
                 key={slug}
                 type="button"
                 onClick={() => navigate(`/tools/${slug}`)}
+                className="g4-interactive-card"
                 style={S.toolCard}
               >
                 <div style={S.toolCardTop}>
@@ -156,9 +174,12 @@ function ToolsHub() {
 function TablePredictorScreen({ slug }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { lang } = useApp();
+  const { lang, toggleLang } = useApp();
   const { user } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
+  const [theme4a, setTheme4aState] = useState(() => resolveTheme());
+  const isNight = theme4a === 'dark';
+  const handleToggleTheme = () => setTheme4aState(toggleTheme());
 
   const predictor = getTablePredictor(slug);
   const activePredictor = predictor || TABLE_PREDICTORS['super-league'];
@@ -339,9 +360,22 @@ function TablePredictorScreen({ slug }) {
             {activePredictor.title[lang] || activePredictor.title.id}
           </span>
         </div>
-        <button type="button" onClick={() => navigate('/tools')} style={S.ctrlPill}>
-          {tx('All Tools', 'Semua Alat')}
-        </button>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <button type="button" onClick={toggleLang} style={S.ctrlPill}>
+            {lang === 'id' ? 'ID' : 'EN'}
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            aria-label={tx('Toggle dark mode', 'Ganti mode gelap/terang')}
+            style={S.iconPill}
+          >
+            {isNight ? <IconSun size={14} /> : <IconMoon size={14} />}
+          </button>
+          <button type="button" onClick={() => navigate('/tools')} style={S.ctrlPill}>
+            {tx('All Tools', 'Semua Alat')}
+          </button>
+        </div>
       </header>
 
       <div className="g4-body" style={S.body}>
@@ -365,7 +399,8 @@ function TablePredictorScreen({ slug }) {
           })}
         </div>
 
-        <div style={S.summaryCard}>
+        <div className="g4-predictor-split">
+        <div className="g4-pred-summary" style={S.summaryCard}>
           <div style={{ ...S.summaryStrip, background: activePredictor.accent }}>
             <span>
               {activePredictor.season} · {tx('TAP ARROWS OR DRAG TO RANK', 'GESER ATAU TAP PANAH URUTAN')}
@@ -394,7 +429,7 @@ function TablePredictorScreen({ slug }) {
           </div>
         </div>
 
-        <div style={S.tableList} role="list">
+        <div className="g4-pred-list" style={S.tableList} role="list">
           {order.map((code, idx) => {
             const club = clubsByCode[code];
             if (!club) return null;
@@ -486,7 +521,7 @@ function TablePredictorScreen({ slug }) {
           })}
         </div>
 
-        <div style={S.shareCardBox}>
+        <div className="g4-pred-actions" style={S.shareCardBox}>
           <div style={S.eyebrow}>
             {tx('SEASON TABLE CONTEST · GRUP', 'ADU KLASEMEN TEBAKAN · GRUP')}
           </div>
@@ -577,6 +612,7 @@ function TablePredictorScreen({ slug }) {
             {tx('Create New WhatsApp Grup →', 'Buat Grup WhatsApp Baru →')}
           </button>
         </div>
+        </div>
       </div>
 
       <SideRail4a lang={lang} />
@@ -633,6 +669,20 @@ const S = {
     font: '700 11px/1 var(--g4-font-ui)',
     cursor: 'pointer',
     whiteSpace: 'nowrap',
+  },
+  iconPill: {
+    appearance: 'none',
+    border: '1.5px solid var(--g4-text)',
+    background: 'transparent',
+    color: 'var(--g4-text)',
+    borderRadius: '50%',
+    width: 28,
+    height: 28,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 0,
+    cursor: 'pointer',
   },
   body: {
     padding: '12px var(--g4-gutter) 0',

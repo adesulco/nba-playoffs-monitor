@@ -1,133 +1,269 @@
 /*
- * desktop-4a.css — desktop + tablet layout for the Sistem 4a surfaces.
+ * desktop-4a.css — responsive tablet + desktop layout for Sistem 4a surfaces.
  *
- * The 4a screens were built mobile-first at a hard 480px cap, which on a
- * desktop browser rendered as a narrow phone-shaped column in the middle of
- * a wide empty page. This file promotes the same components into a real
- * desktop layout at >=900px, matching the reference pattern: persistent
- * left rail for navigation, wider centred content column.
- *
- * Overrides use !important because the shells carry inline styles (the
- * project's CSS-in-JS convention) and inline wins over stylesheets. The
- * inline values remain the mobile source of truth; this file only takes
- * over once there is room for it.
+ * Mobile (<640px) remains the inline source of truth (480px column, 3-tab
+ * bottom thumb-bar). From >=640px / >=900px / >=1200px / >=1400px this sheet
+ * promotes Sistem 4a into a balanced, full-bleed warm-paper / Edisi-Malam
+ * multi-column sports platform with crisp structural rules (zero drop-shadows).
  */
 
-/* ── Tablet: just let the column breathe ─────────────────────────────── */
-@media (min-width: 640px) {
-  .g4-shell {
-    max-width: 620px !important;
+/* ── Full-viewport Sistem 4a canvas (eliminates dark/cool letterboxing) ── */
+html:has(.g4-shell),
+body:has(.g4-shell),
+#root:has(.g4-shell),
+html:has(.g4-invite-page),
+body:has(.g4-invite-page),
+#root:has(.g4-invite-page) {
+  background: var(--g4-bg) !important;
+  color: var(--g4-text);
+}
+
+/* ── Keyboard focus & pointer affordances (all-ages clarity, zero shadows) ─ */
+.g4-shell button:focus-visible,
+.g4-shell a:focus-visible,
+.g4-shell select:focus-visible,
+.g4-invite-page button:focus-visible,
+.g4-invite-page a:focus-visible {
+  outline: 2px solid var(--g4-scarlet);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .g4-interactive-card {
+    transition: border-color 140ms ease, transform 140ms ease, background-color 140ms ease;
   }
-  .g4-tabbar {
-    max-width: 620px !important;
+  .g4-interactive-card:hover {
+    border-color: var(--g4-scarlet) !important;
+    transform: translateY(-1px);
   }
 }
 
-/* ── Desktop: left rail + content column ─────────────────────────────── */
+/* ── Mobile defaults (<640px) ─────────────────────────────────────────── */
+.g4-rail-only {
+  display: none !important;
+}
+
+.g4-cards-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.g4-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 374px) {
+  .g4-steps-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.g4-invite-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.g4-predictor-split {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.g4-predictor-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── Tablet: wider column + 2-up playable card grids ─────────────────── */
+@media (min-width: 640px) {
+  .g4-shell {
+    max-width: 680px !important;
+  }
+  .g4-tabbar {
+    max-width: 680px !important;
+  }
+  .g4-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+  .g4-invite-grid {
+    max-width: 560px;
+  }
+}
+
+/* ── Desktop (>=900px): persistent left rail + full-measure workspace ── */
 @media (min-width: 900px) {
-  /* Only a shell that carries a tab bar gets the left-rail offset (audit
-     2026-10-01: the pick sheet and sign-in have no rail and sat 232 px off
-     centre). Rail-less shells keep the tablet column, centred. */
+  /* Only shells carrying TabBar4a get the left-rail offset; rail-less
+     focused surfaces (PickSheet, Login4a) stay centred at 680px. */
   .g4-shell:has(.g4-tabbar) {
-    max-width: 1100px !important;
-    /* Rail width + gutter. The rail is fixed, so the content is offset
-       rather than laid out in a grid — keeps every child's own layout
-       untouched. */
-    padding-left: 232px !important;
-    padding-right: 24px !important;
-    padding-bottom: 40px !important;
+    max-width: 1120px !important;
+    padding-left: 244px !important;
+    padding-right: 28px !important;
+    padding-bottom: 48px !important;
     box-sizing: border-box !important;
   }
 
-  /* Tab bar → vertical left rail. Same component, same order, same active
-     state; only the axis changes. */
+  .g4-shell:has(.g4-tabbar) > header {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-top: 20px !important;
+    padding-bottom: 12px !important;
+  }
+
+  .g4-shell:has(.g4-tabbar) .g4-body {
+    max-width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 16px !important;
+  }
+
+  /* Tab bar → vertical left navigation rail */
   .g4-tabbar {
     position: fixed !important;
     top: 0 !important;
     bottom: 0 !important;
-    left: max(0px, calc(50% - 550px)) !important;
+    left: max(0px, calc(50% - 560px)) !important;
     right: auto !important;
-    width: 208px !important;
-    max-width: 208px !important;
+    width: 220px !important;
+    max-width: 220px !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
+    align-items: stretch !important;
     gap: 4px !important;
-    padding: 28px 16px !important;
+    padding: 22px 16px !important;
     border-top: none !important;
     border-right: var(--g4-rule-strong) solid var(--g4-text) !important;
     background: var(--g4-bg) !important;
+    overflow-y: auto !important;
   }
-  .g4-tabbar > button {
+
+  .g4-rail-only {
+    display: flex !important;
+  }
+
+  .g4-tabbar > button,
+  .g4-tabbar .g4-rail-btn {
     flex: none !important;
     flex-direction: row !important;
     justify-content: flex-start !important;
-    gap: 12px !important;
+    align-items: center !important;
+    gap: 11px !important;
     width: 100% !important;
-    padding: 11px 12px !important;
+    padding: 10px 12px !important;
     border-radius: var(--g4-radius-cta) !important;
+    border: 1.5px solid transparent !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
   }
-  .g4-tabbar > button > span {
+
+  .g4-tabbar > button > span,
+  .g4-tabbar .g4-rail-btn > span {
     font-size: 14px !important;
   }
-  .g4-tabbar > button[aria-current='page'] {
+
+  .g4-tabbar > button[aria-current='page'],
+  .g4-tabbar .g4-rail-btn[aria-current='page'] {
     background: var(--g4-surface) !important;
+    border-color: var(--g4-text) !important;
   }
 
-  /* Content itself gets a comfortable measure — long lines are the other
-     half of "this looks like a phone on my monitor". */
-  .g4-body {
-    max-width: 720px !important;
-  }
-
-  /* Match cards and rows can afford more horizontal padding at this size. */
   .g4-shell .g4-card-pad {
     padding-left: 20px !important;
     padding-right: 20px !important;
   }
+
+  /* Invite & Partner Landing: balanced 2-column split on desktop */
+  .g4-invite-header {
+    max-width: 980px !important;
+  }
+  .g4-invite-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
+    gap: 24px !important;
+    max-width: 980px !important;
+    align-items: start !important;
+  }
 }
 
-/* ── Wide desktop: hold the measure, centre the whole thing ──────────── */
-@media (min-width: 1400px) {
-  .g4-shell:has(.g4-tabbar) {
-    max-width: 1200px !important;
+/* ── Desktop Standings Predictor 2-column split (>=960px) ────────────── */
+@media (min-width: 960px) {
+  .g4-predictor-split {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.35fr) minmax(270px, 0.85fr) !important;
+    column-gap: 18px !important;
+    row-gap: 12px !important;
+    align-items: start !important;
   }
-  .g4-tabbar {
-    left: max(0px, calc(50% - 600px)) !important;
+  .g4-pred-list {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+  .g4-pred-summary {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .g4-pred-actions {
+    grid-column: 2;
+    grid-row: 2;
+    position: sticky;
+    top: 20px;
   }
 }
 
-/* ── Right rail: only where there is genuinely room for a third column ── */
-.g4-siderail { display: none; }
+/* ── Right rail (>=1200px): balanced 3-column desktop arena ──────────── */
+.g4-siderail {
+  display: none;
+}
 
 @media (min-width: 1200px) {
   .g4-shell.g4-has-rail {
-    max-width: 1240px !important;
-    padding-right: 300px !important;
+    max-width: 1320px !important;
+    padding-right: 308px !important;
   }
-  /* The left rail is positioned off the viewport centre, so it MUST use the
-     same half-width as the shell it flanks. When .g4-has-rail widens the
-     shell to 1240, a rail still anchored to the 1100 layout sits inboard of
-     the shell's left edge and the content clips underneath it. */
+
   .g4-shell.g4-has-rail ~ .g4-tabbar,
   .g4-has-rail .g4-tabbar,
   body:has(.g4-has-rail) .g4-tabbar {
-    left: max(0px, calc(50% - 620px)) !important;
+    left: max(0px, calc(50% - 660px)) !important;
   }
+
   .g4-siderail {
     display: block;
     position: fixed;
     top: 0;
     bottom: 0;
-    right: max(0px, calc(50% - 620px));
-    width: 276px;
-    padding: 28px 16px;
+    right: max(0px, calc(50% - 660px));
+    width: 284px;
+    padding: 22px 16px;
     overflow-y: auto;
     box-sizing: border-box;
+    border-left: 1px solid var(--g4-border);
+    background: var(--g4-bg);
   }
 }
 
+/* ── Wide desktop (>=1400px): generous centre measure + symmetrical rails */
 @media (min-width: 1400px) {
-  .g4-shell.g4-has-rail { max-width: 1320px !important; }
-  .g4-siderail { right: max(0px, calc(50% - 660px)); }
-  body:has(.g4-has-rail) .g4-tabbar { left: max(0px, calc(50% - 660px)) !important; }
+  .g4-shell:has(.g4-tabbar) {
+    max-width: 1220px !important;
+  }
+  .g4-tabbar {
+    left: max(0px, calc(50% - 610px)) !important;
+  }
+  .g4-shell.g4-has-rail {
+    max-width: 1380px !important;
+  }
+  .g4-siderail {
+    right: max(0px, calc(50% - 690px));
+  }
+  body:has(.g4-has-rail) .g4-tabbar {
+    left: max(0px, calc(50% - 690px)) !important;
+  }
 }

@@ -2,6 +2,13 @@
 
 Ship notes from v0.86.0 onward. Older notes (v0.1.0 – v0.85.0) live as comments in `src/lib/version.js`; that file is frozen as history and only `APP_VERSION` changes there now.
 
+## v1.0.1 — 2026-12-02 — Mobile & Desktop All-Ages Visual Polish & Instant Playability
+
+- **Full-Viewport Responsive Sistem 4a Canvas (`desktop-4a.css` & `MobileBottomNav.jsx`):** Synchronized `html`/`body`/`#root` backgrounds to `--g4-bg` (eliminating dark/cool letterboxing on wide desktop screens), aligned 3-column desktop rail geometry (`900px` / `1200px` / `1400px+`), added 2-column playable grids (`.g4-cards-grid`, `.g4-invite-grid`, `.g4-predictor-split`), and suppressed legacy `MobileBottomNav` on `/tools`, `/simulasi`, `/bagan`, `/p/:slug`, and `/ops`.
+- **All-Ages Home Arena (`MainShell.jsx`):** Added explicit `Masuk` / `Sign in` header pill, a 3-step guest welcome banner (`100% Gratis · Coba Tanpa Akun · Murni Adu Gengsi`), instant 2-column Regional Standings Predictor cards (`BRI Super League`, `Premier League`, `SPL`, `AFL` with live saved `#1` pick badges), multi-sport bracket spotlight cards, and a KAS Studio trust footer.
+- **2-Column Invite & Partner Landing (`InviteLanding.jsx`):** Added top bar (`ID/EN` + `Edisi Malam`), paired the ≤3-tap join card with a live `LeaderboardRow` Grup Klasemen preview and 3-step guide on desktop/mobile.
+- **Desktop Navigation & Predictor Split (`TabBar4a.jsx`, `SideRail4a.jsx`, `Tools4a.jsx`, `Simulasi4a.jsx`):** Promoted desktop left rail with brand lockup, direct links to `/tools`, `/simulasi`, `/bagan`, `/papan`, `/aturan`, and `+ Bikin Grup WA` CTA; added sticky 2-column desktop standings table + summary/lock split on `/tools/:leagueSlug`.
+
 ## v1.0.0 — 2026-12-02 — APAC Regional Platform v1.0 (Automated Feeds, Grup Table Contests, WA Digest & Capacitor 8 Shell)
 
 - **Wave A0–A1 · Production Baseline & KAS Admin Onboarding (`KAS-11`):** Deployed `v0.93.0` to `https://www.gibol.co` (`13/13` routes verified HTTP 200), committed and live-applied `0019_onboard_gibol.sql` in `kas-admin` (`oxciczkwxwcvjliamxsh`) registering `id.kasstudio.gibol`, `halo@gibol.co`, `masuk@gibol.co`, and `press@gibol.co` under **KAS Studio**.

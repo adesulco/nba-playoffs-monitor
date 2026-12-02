@@ -422,7 +422,7 @@ export default function TopologyTree4a({
           )}
 
           {activeStage !== 'groups' && (
-            <div style={S.list}>
+            <div className={stageNodes.length > 1 ? 'g4-cards-grid' : undefined} style={stageNodes.length > 1 ? undefined : S.list}>
               {stageNodes.map((node) => {
                 const [codeA, codeB] = resolveNodeTeams(topology, state, node.id);
                 const teamA = codeA ? (topology.teams[codeA] || { code: codeA, name: codeA }) : null;

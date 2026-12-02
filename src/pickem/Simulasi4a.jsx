@@ -37,8 +37,9 @@ import TopologyTree4a from './components/TopologyTree4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
 import SideRail4a from './components/SideRail4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
-import { IconChevronLeft, IconShare } from './components/icons4a.jsx';
+import { IconChevronLeft, IconShare, IconMoon, IconSun } from './components/icons4a.jsx';
 import { useApp } from '../lib/AppContext.jsx';
+import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
 import { trackEvent } from '../lib/analytics.js';
 import SEO from '../components/SEO.jsx';
 
@@ -46,8 +47,11 @@ export default function Simulasi4a() {
   const { competition: paramComp } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { lang } = useApp();
+  const { lang, toggleLang } = useApp();
   const tx = (en, id) => (lang === 'id' ? id : en);
+  const [theme4a, setTheme4aState] = useState(() => resolveTheme());
+  const isNight = theme4a === 'dark';
+  const handleToggleTheme = () => setTheme4aState(toggleTheme());
 
   const compKey = useMemo(() => {
     if (paramComp && getTopology(paramComp)) return paramComp;
@@ -214,13 +218,26 @@ export default function Simulasi4a() {
           <Logo4a size={11} />
           <span style={S.headerTitle}>{tx('Bracket Simulator', 'Simulasi Bagan')}</span>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate(`/bagan/${encodeURIComponent(compKey)}`)}
-          style={S.lockSwitchBtn}
-        >
-          {tx('Official Lock →', 'Kunci Resmi →')}
-        </button>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <button type="button" onClick={toggleLang} style={S.lockSwitchBtn}>
+            {lang === 'id' ? 'ID' : 'EN'}
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            aria-label={tx('Toggle dark mode', 'Ganti mode gelap/terang')}
+            style={S.iconPill}
+          >
+            {isNight ? <IconSun size={14} /> : <IconMoon size={14} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate(`/bagan/${encodeURIComponent(compKey)}`)}
+            style={S.lockSwitchBtn}
+          >
+            {tx('Official Lock →', 'Kunci Resmi →')}
+          </button>
+        </div>
       </header>
 
       <div className="g4-body" style={S.body}>
@@ -396,6 +413,20 @@ const S = {
     font: '700 11px/1 var(--g4-font-ui)',
     cursor: 'pointer',
     whiteSpace: 'nowrap',
+  },
+  iconPill: {
+    appearance: 'none',
+    border: '1.5px solid var(--g4-text)',
+    background: 'transparent',
+    color: 'var(--g4-text)',
+    borderRadius: '50%',
+    width: 28,
+    height: 28,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 0,
+    cursor: 'pointer',
   },
   body: {
     padding: '12px var(--g4-gutter) 0',
