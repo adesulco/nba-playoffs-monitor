@@ -53,7 +53,7 @@ export default function SideRail4a({ grups = [], lang = 'en', extra = null }) {
         {[
           { label: 'BRI Super League', meta: tx('Indonesia · 18 clubs', 'Indonesia · 18 klub'), to: '/tools/super-league' },
           { label: 'Premier League', meta: tx('England · 20 clubs', 'Inggris · 20 klub'), to: '/tools/premier-league' },
-          { label: 'Singapore SPL', meta: tx('Singapore · 9 clubs', 'Singapura · 9 klub'), to: '/tools/spl' },
+          { label: 'Singapore SPL', meta: tx('Singapore · 8 clubs', 'Singapura · 8 klub'), to: '/tools/spl' },
           { label: 'AFL Premiership', meta: tx('Australia · 18 clubs', 'Australia · 18 klub'), to: '/tools/afl' },
         ].map((l, idx) => (
           <button

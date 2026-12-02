@@ -47,8 +47,8 @@ import { avatarColor } from './avatar.js';
 
 const SPOTLIGHT_SIMULATORS = [
   'M8-KO-2027',
-  'UCL-KO-2027',
-  'IDM-KO-2027',
+  'UCL-KO-2026-27',
+  'ID-Masters-2027',
   'AFL-FINALS-2027',
 ];
 

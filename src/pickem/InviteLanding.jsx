@@ -507,7 +507,8 @@ const S = {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: 8,
   },
   primaryCol: {
     display: 'flex',
