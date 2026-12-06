@@ -20,7 +20,8 @@
     "cap:sync": "node scripts/sync-capacitor-shell.mjs",
     "cap:ios": "npm run cap:sync && npx cap open ios",
     "cap:android": "npm run cap:sync && npx cap open android",
-    "release:android": "bash scripts/release-android.sh"
+    "release:android": "bash scripts/release-android.sh",
+    "release:ios": "bash scripts/release-ios.sh"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

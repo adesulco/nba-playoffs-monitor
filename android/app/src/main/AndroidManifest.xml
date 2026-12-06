@@ -22,6 +22,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.gibol.co" android:pathPrefix="/g/" />
+                <data android:scheme="https" android:host="www.gibol.co" android:pathPrefix="/grup" />
+                <data android:scheme="https" android:host="www.gibol.co" android:pathPrefix="/p/" />
+                <data android:scheme="https" android:host="www.gibol.co" android:pathPrefix="/simulasi" />
+                <data android:scheme="https" android:host="www.gibol.co" android:pathPrefix="/bagan" />
+                <data android:scheme="https" android:host="www.gibol.co" android:pathPrefix="/tools" />
+                <data android:scheme="https" android:host="www.gibol.co" android:pathPrefix="/skor" />
+                <data android:scheme="https" android:host="www.gibol.co" android:pathPrefix="/auth/callback" />
+                <data android:scheme="https" android:host="gibol.co" android:pathPrefix="/g/" />
+                <data android:scheme="https" android:host="gibol.co" android:pathPrefix="/grup" />
+                <data android:scheme="https" android:host="gibol.co" android:pathPrefix="/simulasi" />
+                <data android:scheme="https" android:host="gibol.co" android:pathPrefix="/bagan" />
+            </intent-filter>
+
         </activity>
 
         <provider

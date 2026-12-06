@@ -1,0 +1,25 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "BD259VM9YH.id.kasstudio.gibol",
+        "paths": [
+          "/g/*",
+          "/grup*",
+          "/p/*",
+          "/simulasi*",
+          "/bagan*",
+          "/tools*",
+          "/skor*",
+          "/auth/callback*"
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "BD259VM9YH.id.kasstudio.gibol"
+    ]
+  }
+}

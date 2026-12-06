@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Template used by `scripts/release-ios.sh` to generate git-ignored `ios/ExportOptions.local.plist`
+  for `xcodebuild -exportArchive`. Replace __APPLE_TEAM_ID__ or set APPLE_TEAM_ID in `.env.release`.
+-->
+<plist version="1.0">
+<dict>
+	<key>destination</key>
+	<string>export</string>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+	<key>method</key>
+	<string>__IOS_EXPORT_METHOD__</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<key>stripSwiftSymbols</key>
+	<true/>
+	<key>teamID</key>
+	<string>__APPLE_TEAM_ID__</string>
+	<key>uploadSymbols</key>
+	<true/>
+</dict>
+</plist>

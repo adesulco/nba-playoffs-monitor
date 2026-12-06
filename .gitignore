@@ -5,6 +5,9 @@ dist-ssr
 .DS_Store
 .env
 .env.local
+.env.release
+.env.release.*
+!.env.release.example
 .env.production.*
 .vercel
 .netlify
@@ -38,6 +41,8 @@ release-out/
 ios/App/Pods/
 ios/App/build/
 ios/App/ExportOptions.plist
+ios/ExportOptions*.plist
+!ios/ExportOptions.plist.example
 ios/DerivedData/
 *.xcarchive
 android/.gradle/

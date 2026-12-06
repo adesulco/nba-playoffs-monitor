@@ -161,4 +161,30 @@ describe('Gibol v3.0.0 store-listing/1 ASO & KAS Studio compliance', () => {
     expect(capConfig.plugins.SplashScreen.backgroundColor).toBe('#07090E');
     expect(capConfig.plugins.StatusBar.backgroundColor).toBe('#07090E');
   });
+
+  it('wires Android App Links, iOS Universal Links, PrivacyInfo.xcprivacy bundle membership, and DJKI specimen', () => {
+    const assetLinks = JSON.parse(
+      readFileSync(resolve(rootDir, 'public/.well-known/assetlinks.json'), 'utf8')
+    );
+    expect(assetLinks[0].target.package_name).toBe('id.kasstudio.gibol');
+    expect(assetLinks[0].target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+
+    const aasa = JSON.parse(
+      readFileSync(resolve(rootDir, 'public/.well-known/apple-app-site-association'), 'utf8')
+    );
+    expect(aasa.applinks.details[0].appID).toBe('BD259VM9YH.id.kasstudio.gibol');
+    expect(aasa.applinks.details[0].paths).toContain('/g/*');
+
+    const pbxproj = readFileSync(resolve(rootDir, 'ios/App/App.xcodeproj/project.pbxproj'), 'utf8');
+    expect(pbxproj).toContain('PrivacyInfo.xcprivacy in Resources');
+    expect(pbxproj).toContain('CODE_SIGN_ENTITLEMENTS = App/App.entitlements;');
+
+    const infoPlist = readFileSync(resolve(rootDir, 'ios/App/App/Info.plist'), 'utf8');
+    expect(infoPlist).toContain('<key>ITSAppUsesNonExemptEncryption</key>');
+
+    const djkiPath = resolve(storeDir, 'djki/10-gibol-etiket-1024.jpg');
+    expect(existsSync(djkiPath)).toBe(true);
+    expect(statSync(djkiPath).size).toBeGreaterThan(20000);
+    expect(statSync(djkiPath).size).toBeLessThan(2_000_000);
+  });
 });

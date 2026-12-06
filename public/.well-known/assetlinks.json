@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.kasstudio.gibol",
+      "sha256_cert_fingerprints": [
+        "1A:39:9B:BF:B4:E5:34:6D:6B:18:B0:4B:2E:12:2A:CE:FA:24:F7:50:01:F1:05:00:8B:F9:BF:3C:E8:60:59:45"
+      ]
+    }
+  }
+]

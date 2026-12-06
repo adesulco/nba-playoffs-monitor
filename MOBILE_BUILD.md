@@ -19,9 +19,17 @@ npm run cap:sync
 # Verify KAS Studio UU PDP & Capacitor asset parity across all studio repos
 npm --prefix "../kas-admin" run verify:portfolio-privacy
 
-# Dry-run JDK 21 + Gradle preflight or build release .aab (supports GIBOL_ANDROID_KEYSTORE_PATH)
+# Dry-run or build cryptographically signed Android .aab + .apk (auto-loads gitignored .env.release)
 npm run release:android -- --dry-run
 npm run release:android
+
+# Dry-run, archive, export signed iOS .ipa, or upload to App Store Connect (auto-loads .env.release)
+npm run release:ios -- --dry-run
+npm run release:ios
+npm run release:ios -- --upload
+
+# Regenerate 1024x1024 300-DPI DJKI Merek Kata & Lukisan specimen
+node scripts/build-djki-etiket.mjs
 
 # Open native IDEs
 npm run cap:ios
