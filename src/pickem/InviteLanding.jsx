@@ -17,6 +17,7 @@ import { skinForCompetition } from './sportSkins.js';
 import Logo4a from './components/Logo4a.jsx';
 import { WebMasthead4a } from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
+import ClubShield4a, { dualClubMeshStyle } from './components/ClubShield4a.jsx';
 import { LeaderboardRow } from './components/primitives4a.jsx';
 import {
   IconMoon,
@@ -236,7 +237,7 @@ function InviteLandingInner() {
                   <span
                     style={{
                       ...S.sponsorBadge,
-                      background: sponsor.accent_color || 'var(--g4-scarlet)',
+                      background: sponsor.accent_color || '#FF5238',
                     }}
                   >
                     <IconShield size={12} />
@@ -330,11 +331,28 @@ function InviteLandingInner() {
               </button>
             )}
 
-            <div style={S.nextMatchStrip}>
+            <div
+              style={{
+                ...S.nextMatchStrip,
+                ...(nextFixture
+                  ? dualClubMeshStyle(nextFixture.home_team, nextFixture.away_team, { alpha: 0.16 })
+                  : null),
+              }}
+            >
               {nextFixture ? (
                 <>
                   <span style={S.nextLabel}>{tx('NEXT OPEN MATCH', 'LAGA TERDEKAT')}</span>
-                  <strong>{nextFixture.home_team} vs {nextFixture.away_team}</strong>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--g4-text)' }}>
+                      <ClubShield4a name={nextFixture.home_team} size={22} />
+                      <span>{nextFixture.home_team}</span>
+                    </span>
+                    <span style={{ font: '700 10.5px/1 var(--g4-font-mono)', color: 'var(--g4-text-muted)' }}>VS</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--g4-text)' }}>
+                      <span>{nextFixture.away_team}</span>
+                      <ClubShield4a name={nextFixture.away_team} size={22} />
+                    </span>
+                  </div>
                 </>
               ) : (
                 <span>

@@ -13,6 +13,7 @@ import TabBar4a from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
 import { IconChevronLeft, IconTrophy } from './components/icons4a.jsx';
+import { IconCrownChamp } from './components/ArenaBadges4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import SEO from '../components/SEO.jsx';
@@ -151,6 +152,61 @@ function PapanInner() {
               'Tebakan tepat beruntun. Streak yang sedang aktif dihitung lebih dulu, rekor terbaik sebagai pembeda.'
             )}
           </p>
+        )}
+
+        {!loading && rows.length >= 3 && (
+          <div className="g4-podium-3" aria-label={tx('Top 3 podium', 'Podium 3 teratas')}>
+            {rows.slice(0, 3).map((r, idx) => {
+              const medalTone = idx === 0 ? 'var(--g4-gold)' : idx === 1 ? '#CBD5E1' : '#D97706';
+              const val = board === 'points' ? `${r.points ?? 0} pts` : `${r.current_streak ?? 0}x`;
+              return (
+                <div
+                  key={r.user_id}
+                  style={{
+                    background: 'var(--g4-obsidian-card)',
+                    border: idx === 0 ? '1.5px solid var(--g4-gold)' : '1px solid var(--g4-obsidian-line)',
+                    borderRadius: 14,
+                    padding: '14px 14px',
+                    color: 'var(--g4-obsidian-ink)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ font: '700 11px/1 var(--g4-font-mono)', color: medalTone, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      {idx === 0 && <IconCrownChamp size={13} />}
+                      <span>#{r.rank ?? idx + 1}</span>
+                    </span>
+                    <span className="g4-tabular" style={{ font: '800 15px/1 var(--g4-font-display)', color: medalTone }}>
+                      {val}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
+                    <span
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: '50%',
+                        background: avatarColor(r.user_id),
+                        color: '#fff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        font: '700 11px/1 var(--g4-font-ui)',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {(r.username || 'P').charAt(0).toUpperCase()}
+                    </span>
+                    <span style={{ font: '700 14px/1.2 var(--g4-font-ui)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {r.username || `Pemain ${String(r.user_id).slice(0, 4)}`}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
 
         <div style={S.list}>
@@ -293,9 +349,9 @@ const S = {
     cursor: 'pointer',
   },
   pillOn: {
-    background: 'var(--g4-ink-block)',
-    color: 'var(--g4-paper)',
-    borderColor: 'transparent',
+    background: 'var(--g4-accent)',
+    color: '#FFFFFF',
+    borderColor: 'var(--g4-accent)',
   },
   segmented: {
     display: 'inline-flex',

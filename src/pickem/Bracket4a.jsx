@@ -35,6 +35,9 @@ import TopologyTree4a from './components/TopologyTree4a.jsx';
 import Countdown4a from './components/Countdown4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
+import ClubShield4a from './components/ClubShield4a.jsx';
+import StoryTicketModal4a from './components/StoryTicketModal4a.jsx';
+import { IconStoryCard } from './components/ArenaBadges4a.jsx';
 import { IconChevronLeft, IconLock, IconShare, IconCheck } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
@@ -83,6 +86,7 @@ function Bracket4aInner() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
   const [errMsg, setErrMsg] = useState(null);
+  const [storyOpen, setStoryOpen] = useState(false);
 
   useEffect(() => {
     if (topology && !topology.phases?.some((p) => p.key === phaseKey)) {
@@ -360,6 +364,7 @@ function Bracket4aInner() {
             onPickWinner={(nodeId, w) => updateLocal(applyTopologyPick(topology, state, nodeId, w))}
             onPickDetail={(nodeId, d) => updateLocal(applyTopologyDetail(topology, state, nodeId, d))}
             onPromoteGroup={(g, c, r) => updateLocal(promoteGroupTeam(topology, state, g, c, r))}
+            onApplyState={isLocked ? undefined : (nextState) => updateLocal(nextState)}
           />
         )}
 
@@ -368,7 +373,10 @@ function Bracket4aInner() {
           {summary.champion && (
             <div style={S.champSummary}>
               <span style={S.champBadge}>{tx('CHAMPION PICK', 'JAGOAN JUARA')}</span>
-              <span style={S.champTitle}>{summary.champion.name}</span>
+              <span style={{ ...S.champTitle, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <ClubShield4a name={summary.champion.name} code={summary.champion.code} size={26} />
+                <span>{summary.champion.name}</span>
+              </span>
             </div>
           )}
 
@@ -429,12 +437,56 @@ function Bracket4aInner() {
           )}
 
           {summary.pickedCount > 0 && (
-            <button type="button" onClick={handleShare} style={S.shareGhost}>
-              <IconShare size={15} />
-              <span>{tx('Share Bracket Card to Grup', 'Bagikan Kartu Bagan ke Grup')}</span>
-            </button>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+              <button type="button" onClick={handleShare} style={S.shareGhost}>
+                <IconShare size={15} />
+                <span>{tx('Share WA Card', 'Bagikan ke Grup')}</span>
+              </button>
+              <button type="button" onClick={() => setStoryOpen(true)} style={S.shareGhost}>
+                <IconStoryCard size={15} />
+                <span>{tx('Story Ticket 1080×1350', 'Tiket Story 1080×1350')}</span>
+              </button>
+            </div>
           )}
         </div>
+
+        <StoryTicketModal4a
+          open={storyOpen}
+          onClose={() => setStoryOpen(false)}
+          eyebrow={isLocked ? tx('OFFICIAL LOCKED BRACKET', 'BAGAN RESMI TERKUNCI') : tx('OFFICIAL BRACKET DRAFT', 'BAGAN PLAYOFF PILIHANKU')}
+          competitionLabel={lang === 'id' ? competition?.labelI18n?.id : competition?.labelI18n?.en}
+          headline={summary.champion?.name || (lang === 'id' ? competition?.labelI18n?.id : competition?.labelI18n?.en)}
+          subheadline={
+            summary.runnerUp
+              ? tx(`Final vs ${summary.runnerUp.name} · Max ${summary.maxPoints} pts`, `Final vs ${summary.runnerUp.name} · Maks ${summary.maxPoints} poin`)
+              : tx(`${summary.pickedCount}/${summary.totalNodes} matchups picked`, `${summary.pickedCount}/${summary.totalNodes} laga dipilih`)
+          }
+          accentHex={skin.accentHex}
+          heroTeam={summary.champion?.name || ''}
+          rows={[
+            ...(summary.champion ? [{ rank: '#1', label: summary.champion.name, meta: tx('CHAMPION', 'JUARA'), highlight: true }] : []),
+            ...(summary.runnerUp ? [{ rank: '#2', label: summary.runnerUp.name, meta: tx('FINALIST', 'FINALIS') }] : []),
+            ...(topology?.nodes || [])
+              .filter((n) => !n.isFinal && state?.nodes?.[n.id]?.winner)
+              .slice(-3)
+              .map((n, idx) => {
+                const w = state.nodes[n.id].winner;
+                const t = topology.teams[w] || { name: w };
+                return { rank: `R${idx + 1}`, label: t.name, meta: state.nodes[n.id].detail || 'WIN' };
+              }),
+          ]}
+          inviteCode={grupInvite || grups[0]?.invite_code || ''}
+          shareUrl={
+            grupInvite || grups[0]?.invite_code
+              ? `https://www.gibol.co/g/${grupInvite || grups[0]?.invite_code}`
+              : `https://www.gibol.co/bagan/${encodeURIComponent(compKey)}`
+          }
+          shareText={tx(
+            `My ${competition?.labelI18n?.en || compKey} bracket is ready on Gibol!`,
+            `Bagan ${competition?.labelI18n?.id || compKey} punyaku sudah siap di Gibol!`
+          )}
+          lang={lang}
+        />
 
         <KasFooter4a lang={lang} />
       </div>

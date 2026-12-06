@@ -1,33 +1,44 @@
 /* ==========================================================================
-   Gibol × KAS Studio ("KAS Arena") Design System — v2.0.0
-   Harmonized with kasstudio.id (Ivory & Obsidian Stadium editions):
-   - Precision 1px architectural hairlines & layered surfaces (zero cartoon borders)
-   - KAS Coral (#FF4429 / #FF5238) + Pitch Emerald (#059669 / #10B981)
+   Gibol × KAS Studio ("Floodlight Arena") Design System — v3.0.0
+   Matched to Apple Sports & FotMob Matchday Hierarchy + kasstudio.id:
+   - Default 24/7 Floodlight Dark (#07090E / #101520 / #182032)
+   - Persistent Daylight Pitch (#F6F5F0 / #FFFFFF) toggle
+   - KAS Coral (#FF5238 / #E03A20), Pitch Emerald (#10B981 / #059669),
+     Championship Gold (#FACC15 / #B45309), Telemetry Cyan (#38BDF8 / #0284C7)
    - Space Grotesk (display) + Instrument Sans (UI) + JetBrains Mono (telemetry)
    ========================================================================== */
 
 :root {
-  /* ─── Brand & KAS Studio Signature Accents ───────────────────────── */
-  --g4-scarlet: #FF4429;        /* KAS Coral-Vermilion — primary brand & CTA */
-  --g4-scarlet-hover: #E5351B;
-  --g4-scarlet-soft: #FF5238;   /* KAS Studio coral on dark surfaces */
-  --g4-cobalt: #2563EB;         /* bracket connectors, secondary accents */
-  --g4-gold: #D97706;           /* #1 champion / Topi Pekan */
-  --g4-gold-bg: rgba(245, 158, 11, 0.12);
+  /* ─── Brand & KAS Studio Signature Accents (Daylight Pitch) ──────── */
+  --g4-scarlet: #E03A20;        /* KAS Coral-Vermilion — high-contrast on light */
+  --g4-scarlet-hover: #C72C14;
+  --g4-scarlet-soft: #FF5238;   /* KAS Studio floodlight coral */
+  --g4-cobalt: #2563EB;
+  --g4-cyan: #0284C7;
+  --g4-cyan-bg: rgba(2, 132, 199, 0.12);
+  --g4-gold: #B45309;           /* #1 champion / Topi Pekan on light */
+  --g4-gold-bg: rgba(245, 158, 11, 0.14);
 
-  /* ─── Ivory Day Surfaces & Ink ───────────────────────────────────── */
-  --g4-ink: #0F1419;            /* deep broadcast slate-obsidian */
-  --g4-paper: #F7F6F2;          /* architectural warm stone/ivory */
-  --g4-card: #FFFFFF;           /* elevated primary card surface */
-  --g4-surface-2: #EFECE6;      /* recessed pill/well surface */
+  /* ─── Persistent Obsidian Callout Tokens (Light + Dark Safe) ─────── */
+  --g4-obsidian: #0B101B;
+  --g4-obsidian-card: #121929;
+  --g4-obsidian-ink: #F8FAFC;
+  --g4-obsidian-muted: #94A3B8;
+  --g4-obsidian-line: rgba(255, 255, 255, 0.12);
+
+  /* ─── Daylight Pitch Surfaces & Ink ──────────────────────────────── */
+  --g4-ink: #0F1419;
+  --g4-paper: #F6F5F0;
+  --g4-card: #FFFFFF;
+  --g4-surface-2: #ECEAE3;
   --g4-line: rgba(15, 20, 25, 0.10);
   --g4-line-strong: rgba(15, 20, 25, 0.20);
   --g4-line-soft: rgba(15, 20, 25, 0.06);
-  --g4-muted: #7A8596;          /* tertiary timestamps, inactive icons */
-  --g4-body-muted: #525C6B;     /* secondary copy (WCAG AA > 6.5:1) */
+  --g4-muted: #6E798A;
+  --g4-body-muted: #4B5565;
 
   /* ─── Sport Accents (Pro Broadcast Palette) ──────────────────────── */
-  --g4-sport-bola: #E5351B;
+  --g4-sport-bola: #E03A20;
   --g4-sport-basket: #D97706;
   --g4-sport-motogp: #2563EB;
   --g4-sport-voli: #7C3AED;
@@ -37,14 +48,14 @@
 
   /* ─── Result Semantics ───────────────────────────────────────────── */
   --g4-win: #059669;
-  --g4-win-bg: rgba(5, 150, 105, 0.10);
+  --g4-win-bg: rgba(5, 150, 105, 0.11);
   --g4-lose: #DC2626;
-  --g4-lose-bg: rgba(220, 38, 38, 0.08);
+  --g4-lose-bg: rgba(220, 38, 38, 0.09);
 
   /* ─── Component States ───────────────────────────────────────────── */
-  --g4-locked-chip-bg: #EFECE6;
-  --g4-locked-chip-fg: #7A8596;
-  --g4-star-bg: #EFECE6;
+  --g4-locked-chip-bg: #ECEAE3;
+  --g4-locked-chip-fg: #6E798A;
+  --g4-star-bg: #ECEAE3;
 
   /* ─── Typography (Self-Hosted Woff2) ─────────────────────────────── */
   --g4-font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -79,9 +90,9 @@
   --g4-rule-kabar-top: 3px;
   --g4-rule-live-left: 3px;
 
-  --g4-shadow-card: 0 1px 2px rgba(15, 20, 25, 0.04), 0 8px 24px -10px rgba(15, 20, 25, 0.06);
-  --g4-shadow-elev: 0 4px 14px rgba(15, 20, 25, 0.06), 0 18px 40px -12px rgba(15, 20, 25, 0.11);
-  --g4-header-glass: rgba(247, 246, 242, 0.88);
+  --g4-shadow-card: 0 1px 2px rgba(15, 20, 25, 0.04), 0 8px 24px -10px rgba(15, 20, 25, 0.07);
+  --g4-shadow-elev: 0 4px 14px rgba(15, 20, 25, 0.07), 0 18px 40px -12px rgba(15, 20, 25, 0.12);
+  --g4-header-glass: rgba(246, 245, 240, 0.88);
   --g4-dot-grid: radial-gradient(rgba(15, 20, 25, 0.08) 1px, transparent 1px);
 
   /* ─── Spacing ────────────────────────────────────────────────────── */
@@ -156,39 +167,44 @@
 }
 
 /* ==========================================================================
-   Obsidian Stadium Edition — Dark Mode (Synced with kasstudio.id Obsidian)
+   Floodlight Arena — Default 24/7 Stadium Dark Mode (v3.0.0)
    ========================================================================== */
 :root[data-theme4a='dark'],
 [data-theme4a='dark'] {
-  --g4-bg: #080A0F;
-  --g4-surface: #11151F;
-  --g4-surface-2: #181E2C;
-  --g4-tabbar-bg: rgba(11, 14, 21, 0.92);
-  --g4-header-glass: rgba(8, 10, 15, 0.86);
+  --g4-bg: #07090E;
+  --g4-surface: #101520;
+  --g4-surface-2: #182032;
+  --g4-scarlet: #FF5238;
+  --g4-scarlet-hover: #FF644D;
+  --g4-scarlet-soft: #FF5238;
+  --g4-cyan: #38BDF8;
+  --g4-cyan-bg: rgba(56, 189, 248, 0.15);
+  --g4-tabbar-bg: rgba(10, 13, 21, 0.93);
+  --g4-header-glass: rgba(7, 9, 14, 0.88);
   --g4-border: rgba(255, 255, 255, 0.10);
   --g4-border-strong: rgba(255, 255, 255, 0.22);
   --g4-border-soft: rgba(255, 255, 255, 0.06);
   --g4-text: #F8FAFC;
   --g4-text-muted: #94A3B8;
   --g4-muted: #64748B;
-  --g4-accent: var(--g4-scarlet-soft);
+  --g4-accent: #FF5238;
   --g4-on-ink: #F8FAFC;
-  --g4-ink-block: #161D2B;
-  --g4-ink-block-border: rgba(255, 255, 255, 0.14);
+  --g4-ink-block: #182032;
+  --g4-ink-block-border: rgba(255, 255, 255, 0.16);
 
   --g4-win: #10B981;
   --g4-win-bg: rgba(16, 185, 129, 0.15);
   --g4-lose: #F87171;
   --g4-lose-bg: rgba(239, 68, 68, 0.15);
-  --g4-gold: #FBBF24;
-  --g4-gold-bg: rgba(251, 191, 36, 0.14);
+  --g4-gold: #FACC15;
+  --g4-gold-bg: rgba(250, 204, 21, 0.15);
 
-  --g4-locked-chip-bg: #181E2C;
+  --g4-locked-chip-bg: #182032;
   --g4-locked-chip-fg: #64748B;
-  --g4-star-bg: #181E2C;
+  --g4-star-bg: #182032;
 
-  --g4-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 28px -10px rgba(0, 0, 0, 0.5);
-  --g4-shadow-elev: 0 8px 24px rgba(0, 0, 0, 0.5), 0 20px 44px -12px rgba(0, 0, 0, 0.6);
+  --g4-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -10px rgba(0, 0, 0, 0.55);
+  --g4-shadow-elev: 0 8px 24px rgba(0, 0, 0, 0.55), 0 20px 44px -12px rgba(0, 0, 0, 0.65);
   --g4-dot-grid: radial-gradient(rgba(255, 255, 255, 0.10) 1px, transparent 1px);
 
   --paper: var(--g4-bg);
@@ -210,12 +226,12 @@
   --ink-4: var(--g4-muted);
 
   --pickem-orange: var(--g4-scarlet-soft);
-  --pickem-orange-deep: var(--g4-scarlet);
+  --pickem-orange-deep: #E03A20;
   --pickem-orange-soft: rgba(255, 82, 56, 0.22);
   --pickem-orange-wash: rgba(255, 82, 56, 0.15);
   --primary: var(--g4-scarlet-soft);
   --pulse: var(--g4-scarlet-soft);
-  --pulse-deep: var(--g4-scarlet);
+  --pulse-deep: #E03A20;
   --pulse-soft: rgba(255, 82, 56, 0.22);
   --pulse-wash: rgba(255, 82, 56, 0.15);
 
@@ -225,8 +241,8 @@
   --p-down-wash: var(--g4-lose-bg);
   --p-live: var(--g4-scarlet-soft);
   --p-live-wash: rgba(255, 82, 56, 0.16);
-  --p-info: #60A5FA;
-  --p-info-wash: rgba(96, 165, 250, 0.16);
+  --p-info: #38BDF8;
+  --p-info-wash: rgba(56, 189, 248, 0.16);
   --p-jagoan: var(--g4-scarlet-soft);
   --p-jagoan-wash: var(--g4-star-bg);
 

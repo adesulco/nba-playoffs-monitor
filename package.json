@@ -1,7 +1,7 @@
 {
   "name": "nba-playoffs-monitor",
   "private": true,
-  "version": "2.1.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +10,11 @@
     "preview": "vite preview",
     "lint": "eslint src --ext js,jsx",
     "check:vocab": "node scripts/check-vocab.mjs",
+    "check:seam": "node scripts/check-seam.mjs",
+    "check:columns": "node scripts/check-api-columns.mjs",
+    "sync:icons": "node scripts/sync-v3-brand-icons.mjs",
+    "store-listing": "node scripts/build-store-listing.mjs",
+    "store-screenshots": "node scripts/build-store-screenshots.mjs",
     "test": "vitest run",
     "cap:sync": "node scripts/sync-capacitor-shell.mjs",
     "cap:ios": "npm run cap:sync && npx cap open ios",

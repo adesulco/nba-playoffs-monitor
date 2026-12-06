@@ -26,7 +26,7 @@ import { skinForCompetition } from './sportSkins.js';
 import { LiveTile } from './components/primitives4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
-import SideRail4a from './components/SideRail4a.jsx';
+import ClubShield4a from './components/ClubShield4a.jsx';
 import { IconLiveDot } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
@@ -152,7 +152,7 @@ function SkorTabInner() {
   }, [rows]);
 
   return (
-    <div className="g4-shell g4-has-rail" style={S.shell}>
+    <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
         title={tx(
           'Live Scores & Matchday Schedule (WIB · SGT · AEST) | Gibol · KAS Studio',
@@ -196,78 +196,97 @@ function SkorTabInner() {
           <p style={S.muted}>{tx('Nothing on the board right now.', 'Belum ada yang tayang sekarang.')}</p>
         )}
 
-        {live.length > 0 && (
-          <>
-            <SectionLabel accent>{tx('LIVE NOW', 'LIVE SEKARANG')}</SectionLabel>
-            {live.map((f) => (
-              <ScoreTile key={f.id} fixture={f} prediction={predictions.get(f.id)} lang={lang} live />
-            ))}
-          </>
-        )}
+        {(live.length > 0 || upcoming.length > 0 || finished.length > 0) && (
+          <div className="g4-split-scoreboard">
+            {/* LEFT COLUMN: LIVE NOW + UPCOMING */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {live.length > 0 && (
+                <>
+                  <SectionLabel accent>{tx('LIVE NOW', 'LIVE SEKARANG')}</SectionLabel>
+                  {live.map((f) => (
+                    <ScoreTile key={f.id} fixture={f} prediction={predictions.get(f.id)} lang={lang} live />
+                  ))}
+                </>
+              )}
 
-        {finished.length > 0 && (
-          <>
-            <SectionLabel>{tx('FINISHED', 'SELESAI')}</SectionLabel>
-            {finished.map((f) => {
-              const p = predictions.get(f.id);
-              const correct = p && f.outcome && p.picked_outcome === f.outcome;
-              return (
-                <div key={f.id} style={S.finishedRow}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={S.finishedMeta}>
-                      {COMPETITIONS[f.league]?.label || f.league} · {tx('FT', 'FT')}
-                    </div>
-                    <div style={S.finishedScore}>
-                      {f.home_team} {f.home_score}–{f.away_score} {f.away_team}
-                    </div>
-                  </div>
-                  {p ? (
-                    <span
-                      style={{
-                        ...S.ptsPill,
-                        background: correct ? 'var(--g4-win)' : 'var(--g4-lose-bg)',
-                        color: correct ? '#fff' : 'var(--g4-lose)',
-                      }}
-                    >
-                      {p.awarded_points != null ? (correct ? `+${p.awarded_points}` : '0') : (correct ? '✓' : '0')}
-                    </span>
-                  ) : (
-                    <span style={S.noPick}>{tx('no pick', 'belum tebak')}</span>
-                  )}
-                </div>
-              );
-            })}
-          </>
-        )}
+              {upcoming.length > 0 && (
+                <>
+                  <SectionLabel>{tx('UPCOMING', 'BERIKUTNYA')}</SectionLabel>
+                  {upcoming.map((f) => {
+                    const picked = predictions.has(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => navigate(`/pick/${f.id}?league=${encodeURIComponent(f.league)}`)}
+                        style={S.upcomingRow}
+                      >
+                        <span style={{ minWidth: 0, textAlign: 'left', flex: 1 }}>
+                          <span style={S.finishedMeta}>
+                            {COMPETITIONS[f.league]?.label || f.league} ·{' '}
+                            {formatMatchDayTime(f.kickoff_at, lang, effectiveTimeZone)}
+                          </span>
+                          <span style={{ ...S.finishedScore, display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                            <ClubShield4a name={f.home_team} size={19} />
+                            <span>{f.home_team}</span>
+                            <span style={{ color: 'var(--g4-text-muted)', fontSize: 11 }}>vs</span>
+                            <span>{f.away_team}</span>
+                            <ClubShield4a name={f.away_team} size={19} />
+                          </span>
+                        </span>
+                        <span style={{ ...S.linkPill, color: picked ? 'var(--g4-win)' : 'var(--g4-accent)' }}>
+                          {picked ? tx('picked ✓', 'sudah tebak ✓') : tx('pick →', 'tebak →')}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </div>
 
-        {upcoming.length > 0 && (
-          <>
-            <SectionLabel>{tx('UPCOMING', 'BERIKUTNYA')}</SectionLabel>
-            {upcoming.map((f) => {
-              const picked = predictions.has(f.id);
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => navigate(`/pick/${f.id}?league=${encodeURIComponent(f.league)}`)}
-                  style={S.upcomingRow}
-                >
-                  <span style={{ minWidth: 0, textAlign: 'left' }}>
-                    <span style={S.finishedMeta}>
-                      {COMPETITIONS[f.league]?.label || f.league} ·{' '}
-                      {formatMatchDayTime(f.kickoff_at, lang, effectiveTimeZone)}
-                    </span>
-                    <span style={S.finishedScore}>
-                      {f.home_team} vs {f.away_team}
-                    </span>
-                  </span>
-                  <span style={{ ...S.linkPill, color: picked ? 'var(--g4-win)' : 'var(--g4-scarlet)' }}>
-                    {picked ? tx('picked ✓', 'sudah tebak ✓') : tx('pick →', 'tebak →')}
-                  </span>
-                </button>
-              );
-            })}
-          </>
+            {/* RIGHT COLUMN: FINISHED & PICK RESULTS */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {finished.length > 0 && (
+                <>
+                  <SectionLabel>{tx('FINISHED & PICK RESULTS', 'SELESAI & HASIL TEBAKAN')}</SectionLabel>
+                  {finished.map((f) => {
+                    const p = predictions.get(f.id);
+                    const correct = p && f.outcome && p.picked_outcome === f.outcome;
+                    return (
+                      <div key={f.id} style={S.finishedRow}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={S.finishedMeta}>
+                            {COMPETITIONS[f.league]?.label || f.league} · {tx('FT', 'FT')}
+                          </div>
+                          <div className="g4-tabular" style={{ ...S.finishedScore, display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                            <ClubShield4a name={f.home_team} size={19} />
+                            <span>{f.home_team}</span>
+                            <strong style={{ color: 'var(--g4-accent)' }}>{f.home_score}–{f.away_score}</strong>
+                            <span>{f.away_team}</span>
+                            <ClubShield4a name={f.away_team} size={19} />
+                          </div>
+                        </div>
+                        {p ? (
+                          <span
+                            className="g4-tabular"
+                            style={{
+                              ...S.ptsPill,
+                              background: correct ? 'var(--g4-win)' : 'var(--g4-lose-bg)',
+                              color: correct ? '#fff' : 'var(--g4-lose)',
+                            }}
+                          >
+                            {p.awarded_points != null ? (correct ? `+${p.awarded_points}` : '0') : (correct ? '✓' : '0')}
+                          </span>
+                        ) : (
+                          <span style={S.noPick}>{tx('no pick', 'belum tebak')}</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          </div>
         )}
 
         {/* doc 17 S2 "hub link in Skor": the sport hubs (full fixtures,
@@ -280,7 +299,6 @@ function SkorTabInner() {
         <KasFooter4a lang={lang} />
       </div>
 
-      <SideRail4a lang={lang} />
       <TabBar4a active="skor" lang={lang} />
     </div>
   );

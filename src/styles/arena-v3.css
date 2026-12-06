@@ -1,0 +1,227 @@
+/* ==========================================================================
+   arena-v3.css — Gibol v3.0.0 "Floodlight Arena" Multi-Surface Layout System
+   ==========================================================================
+   Responsive workspaces for:
+   - RapidPickDeck4a score drums & margin bands
+   - Orthogonal SVG Bracket Studio + Bird's-Eye Fit (`Layar Penuh`)
+   - 3-Pane Grup Clubhouse (`.g4-clubhouse-grid`) & Pick Matrix
+   - 2-Column Desktop Splits (`PickSheet`, `GrupCreate4a`, `GugurSheet`, `SkorTab`, `Ops4a`)
+   - Top-3 Floodlight Podium (`.g4-podium-3`), 2-Col Kabar Grid (`.g4-kabar-grid`)
+   - Responsive Modal Sheet (bottom-sheet on mobile, centered dialog on >=768px)
+   ========================================================================== */
+
+/* ── Tabular Numerals & Drum Controls ─────────────────────────────────── */
+.g4-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.g4-drum-btn {
+  appearance: none;
+  border: 1px solid var(--g4-border-strong);
+  background: var(--g4-surface-2);
+  color: var(--g4-text);
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font: 700 16px/1 var(--g4-font-mono);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: transform 90ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.g4-drum-btn:active:not(:disabled) {
+  transform: scale(0.93);
+  background: var(--g4-accent);
+  border-color: var(--g4-accent);
+  color: #FFFFFF;
+}
+
+.g4-drum-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ── Bird's-Eye Bracket Fit (`Layar Penuh`) ───────────────────────────── */
+.g4-bracket-birdseye {
+  overflow-x: hidden !important;
+}
+
+.g4-bracket-birdseye-stage {
+  transform-origin: top left;
+  transition: transform 180ms ease;
+}
+
+/* ── Generic 2-Column Desktop Split (`>=900px`) ───────────────────────── */
+.g4-split-2col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.g4-split-scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── 2-Column Editorial Digest Grid (`>=768px`) ───────────────────────── */
+.g4-kabar-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+/* ── Top-3 Floodlight Podium (`PapanNasional4a`) ──────────────────────── */
+.g4-podium-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* ── 3-Pane Grup Clubhouse Grid (`GrupHome`) ──────────────────────────── */
+.g4-clubhouse-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.g4-matrix-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+  border: 1px solid var(--g4-border);
+  background: var(--g4-surface);
+}
+
+/* ── Responsive Bottom-Sheet -> Centered Desktop Modal (`>=768px`) ────── */
+.g4-modal-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(7, 9, 14, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+.g4-modal-sheet-panel {
+  width: 100%;
+  max-width: 500px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--g4-surface);
+  color: var(--g4-text);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  border: 1px solid var(--g4-border-strong);
+  box-shadow: var(--g4-shadow-elev);
+  box-sizing: border-box;
+}
+
+/* ── LiveOps `/ops` Command Center Grid ───────────────────────────────── */
+.g4-ops-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.g4-ops-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .g4-podium-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+  }
+  .g4-ops-kpi-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (min-width: 768px) {
+  .g4-kabar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .g4-modal-sheet-backdrop {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .g4-modal-sheet-panel {
+    border-radius: 20px;
+    max-height: 88vh;
+  }
+}
+
+@media (min-width: 900px) {
+  .g4-split-2col {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.9fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .g4-split-scoreboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .g4-ops-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
+    gap: 22px;
+    align-items: start;
+  }
+
+  .g4-clubhouse-grid {
+    display: grid;
+    grid-template-columns: minmax(270px, 0.82fr) minmax(0, 1.45fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .g4-clubhouse-right {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1160px) {
+  .g4-clubhouse-grid {
+    grid-template-columns: minmax(275px, 0.82fr) minmax(0, 1.45fr) minmax(290px, 0.86fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .g4-clubhouse-right {
+    grid-column: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: sticky;
+    top: 84px;
+  }
+
+  .g4-clubhouse-left {
+    position: sticky;
+    top: 84px;
+  }
+}

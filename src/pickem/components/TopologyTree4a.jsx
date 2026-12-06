@@ -9,12 +9,19 @@
  *                green/red official result highlights, and desktop auto-default)
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   nodesForPhase,
   resolveNodeTeams,
+  createEmptyTopologyState,
 } from '../playoffTopology.js';
 import { IconCheck, IconLock } from './icons4a.jsx';
+import ClubShield4a from './ClubShield4a.jsx';
+import {
+  BracketSvgConnectors4a,
+  BracketQuickToolbar4a,
+  applyQuickFillPreset,
+} from './BracketStudioOverlay4a.jsx';
 
 export default function TopologyTree4a({
   topology,
@@ -29,10 +36,15 @@ export default function TopologyTree4a({
   onPickWinner,
   onPickDetail,
   onPromoteGroup,
+  onApplyState,
 }) {
   const tx = (en, id) => (lang === 'id' ? id : en);
   const accent = skin?.accent || 'var(--g4-scarlet)';
   const isLocked = locked || readOnly;
+  const treeRef = useRef(null);
+  const outerWrapRef = useRef(null);
+  const [birdsEye, setBirdsEye] = useState(false);
+  const [fitScale, setFitScale] = useState({ scale: 1, height: null });
 
   const [viewMode, setViewMode] = useState(() => {
     if (defaultView) return defaultView;
@@ -62,6 +74,35 @@ export default function TopologyTree4a({
       setActiveStage(visibleStages[0]?.key || '');
     }
   }, [visibleStages, activeStage]);
+
+  const finalNode = useMemo(
+    () => topology?.nodes?.find((n) => n.isFinal) || topology?.nodes?.[topology.nodes.length - 1] || null,
+    [topology],
+  );
+  const championCode = finalNode ? state?.nodes?.[finalNode.id]?.winner || null : null;
+
+  useEffect(() => {
+    if (!birdsEye || viewMode !== 'tree') {
+      setFitScale({ scale: 1, height: null });
+      return undefined;
+    }
+    function recomputeScale() {
+      const outer = outerWrapRef.current;
+      const inner = treeRef.current;
+      if (!outer || !inner) return;
+      const availW = Math.max(260, outer.clientWidth - 28);
+      const naturalW = Math.max(availW, inner.scrollWidth || availW);
+      const naturalH = inner.scrollHeight || 360;
+      const s = Math.min(1, availW / naturalW);
+      setFitScale({ scale: s, height: Math.ceil(naturalH * s) + 12 });
+    }
+    const id = setTimeout(recomputeScale, 25);
+    window.addEventListener('resize', recomputeScale);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener('resize', recomputeScale);
+    };
+  }, [birdsEye, viewMode, topology, state]);
 
   if (!topology) return null;
 
@@ -159,16 +200,45 @@ export default function TopologyTree4a({
 
   return (
     <div style={S.wrap}>
+      {/* Quick-Fill Presets (`Unggulan`, `2 Kejutan`, `Acak Chaos`) + Bird's-Eye Fit */}
+      <BracketQuickToolbar4a
+        locked={locked}
+        readOnly={readOnly}
+        showQuickFill={Boolean(onApplyState)}
+        birdsEye={birdsEye && viewMode === 'tree'}
+        onToggleBirdsEye={() => {
+          setBirdsEye((prev) => {
+            const next = !prev;
+            if (next && viewMode !== 'tree') setViewMode('tree');
+            return next;
+          });
+        }}
+        onPreset={
+          onApplyState
+            ? (preset) => onApplyState(applyQuickFillPreset(topology, preset, phaseKey))
+            : undefined
+        }
+        onReset={
+          onApplyState
+            ? () => onApplyState(createEmptyTopologyState(topology))
+            : undefined
+        }
+        lang={lang}
+      />
+
       {/* Top bar: View Mode switcher (Cards vs Connected Tree) */}
       <div style={S.modeRow}>
         <div style={S.modeToggle} role="group" aria-label={tx('Bracket view', 'Tampilan bagan')}>
           <button
             type="button"
-            onClick={() => setViewMode('cards')}
+            onClick={() => {
+              setBirdsEye(false);
+              setViewMode('cards');
+            }}
             style={{
               ...S.modeBtn,
               ...(viewMode === 'cards'
-                ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' }
+                ? { background: 'var(--g4-ink-block)', color: 'var(--g4-on-ink)' }
                 : {}),
             }}
           >
@@ -180,7 +250,7 @@ export default function TopologyTree4a({
             style={{
               ...S.modeBtn,
               ...(viewMode === 'tree'
-                ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' }
+                ? { background: 'var(--g4-ink-block)', color: 'var(--g4-on-ink)' }
                 : {}),
             }}
           >
@@ -197,7 +267,11 @@ export default function TopologyTree4a({
 
       {/* ══ MODE 1: CONNECTED VISUAL BRACKET TREE ═══════════════════════════ */}
       {viewMode === 'tree' && (
-        <div style={S.treeOuter}>
+        <div
+          ref={outerWrapRef}
+          className={birdsEye ? 'g4-bracket-birdseye' : undefined}
+          style={S.treeOuter}
+        >
           {phaseKey === 'full' && topology.groups && (
             <div style={S.treeGroupsStrip}>
               {Object.keys(topology.groups).map((g) => {
@@ -216,11 +290,39 @@ export default function TopologyTree4a({
             </div>
           )}
 
-          <div style={S.treeScroller}>
-            {treeColumns.map((col, colIdx) => {
-              const hasNextCol = colIdx < treeColumns.length - 1;
-              return (
-                <div key={col.key} style={S.treeCol}>
+          <div
+            style={
+              birdsEye && fitScale.height
+                ? { height: fitScale.height, overflow: 'hidden', position: 'relative' }
+                : undefined
+            }
+          >
+            <div
+              ref={treeRef}
+              className={birdsEye ? 'g4-bracket-birdseye-stage' : undefined}
+              style={{
+                ...S.treeScroller,
+                position: 'relative',
+                gap: 28,
+                ...(birdsEye
+                  ? {
+                      overflowX: 'visible',
+                      width: 'max-content',
+                      transform: `scale(${fitScale.scale})`,
+                    }
+                  : null),
+              }}
+            >
+              <BracketSvgConnectors4a
+                containerRef={treeRef}
+                topology={topology}
+                state={state}
+                phaseKey={phaseKey}
+                championCode={championCode}
+              />
+
+              {treeColumns.map((col) => (
+                <div key={col.key} style={{ ...S.treeCol, position: 'relative', zIndex: 1 }}>
                   <div style={S.treeColHeader}>{col.label}</div>
                   <div style={S.treeColBody}>
                     {col.nodes.map((node) => {
@@ -234,9 +336,10 @@ export default function TopologyTree4a({
                       return (
                         <div key={node.id} style={S.treeNodeWrap}>
                           <div
+                            data-node-id={node.id}
                             style={{
                               ...S.treeNodeCard,
-                              ...(node.isFinal ? { border: `2px solid ${accent}` } : {}),
+                              ...(node.isFinal ? { border: `2px solid ${championCode ? '#10B981' : accent}` } : {}),
                             }}
                           >
                             <div style={S.treeNodeHead}>
@@ -270,9 +373,11 @@ export default function TopologyTree4a({
                                     cursor: canTap ? 'pointer' : 'default',
                                   }}
                                 >
-                                  <span style={S.treeSlotCode}>
-                                    {sl.team ? sl.team.code : '—'}
-                                  </span>
+                                  {sl.team ? (
+                                    <ClubShield4a name={sl.team.name} code={sl.team.code} size={17} />
+                                  ) : (
+                                    <span style={S.treeSlotCode}>—</span>
+                                  )}
                                   <span style={S.treeSlotName}>
                                     {sl.team ? sl.team.name : describeSlotPlaceholder(sl.src)}
                                   </span>
@@ -285,15 +390,13 @@ export default function TopologyTree4a({
                               );
                             })}
                           </div>
-                          {/* Horizontal connector arm to next round */}
-                          {hasNextCol && <div style={S.connectorArm} aria-hidden="true" />}
                         </div>
                       );
                     })}
                   </div>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
           {!isLocked && (
             <p style={S.treeFootHint}>
@@ -386,7 +489,7 @@ export default function TopologyTree4a({
                           >
                             #{idx + 1}
                           </span>
-                          <span style={S.teamCode}>{team.code}</span>
+                          <ClubShield4a name={team.name} code={team.code} size={20} />
                           <span style={S.teamName}>{team.name}</span>
                           {!isLocked && (
                             <span style={{ display: 'inline-flex', gap: 4 }}>
@@ -475,6 +578,9 @@ export default function TopologyTree4a({
                             }}
                           >
                             <span style={S.slotLeft}>
+                              {slot.team ? (
+                                <ClubShield4a name={slot.team.name} code={slot.team.code} size={20} />
+                              ) : null}
                               {slot.team?.seed && (
                                 <span
                                   style={{
@@ -486,9 +592,6 @@ export default function TopologyTree4a({
                                   {slot.team.seed}
                                 </span>
                               )}
-                              <span style={S.slotCode}>
-                                {slot.team ? slot.team.code : '—'}
-                              </span>
                               <span
                                 style={{
                                   ...S.slotName,

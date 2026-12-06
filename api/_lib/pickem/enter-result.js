@@ -39,11 +39,35 @@ export default async function handler(req, res) {
   }
   if (!isAdminRequest(req)) return res.status(401).json({ error: 'Unauthorized' });
   const body = parseBody(req);
-  if (!body || (!Array.isArray(body.fixtures) && !body.result)) {
-    return res.status(400).json({ error: 'send fixtures[] and/or result{}' });
+  if (!body || (!Array.isArray(body.fixtures) && !body.result && !body.live_update)) {
+    return res.status(400).json({ error: 'send fixtures[], live_update{}, and/or result{}' });
   }
 
   const out = { ok: true };
+
+  if (body.live_update) {
+    const lu = body.live_update;
+    const fxId = String(lu.fixture_id || '').trim();
+    const hScore = Number(lu.home_score);
+    const aScore = Number(lu.away_score);
+    const nextStatus = lu.status === 'scheduled' ? 'scheduled' : 'live';
+    if (!fxId || !Number.isFinite(hScore) || !Number.isFinite(aScore) || hScore < 0 || aScore < 0) {
+      return res.status(400).json({ error: 'live_update requires fixture_id and non-negative home_score/away_score' });
+    }
+    const admin = getSupabaseAdmin();
+    const { data: updatedFx, error: luErr } = await admin
+      .from('fixtures')
+      .update({
+        home_score: Math.floor(hScore),
+        away_score: Math.floor(aScore),
+        status: nextStatus,
+      })
+      .eq('id', fxId)
+      .select('id, league, stage, matchday, home_team, away_team, home_score, away_score, status')
+      .maybeSingle();
+    if (luErr) return res.status(400).json({ error: luErr.message });
+    out.live_fixture = updatedFx || null;
+  }
   if (Array.isArray(body.fixtures) && body.fixtures.length) {
     if (body.fixtures.length > 200) return res.status(400).json({ error: 'at most 200 fixtures per call' });
     const rows = [];

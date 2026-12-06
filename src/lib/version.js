@@ -8454,7 +8454,17 @@
 //     functions; cleared lint 0011 & lint 0028; 25/25 rls-attack.mjs passed).
 //   - Localized Ops4a back button aria-label (`Kembali` / `Back`).
 //   - Feature-frozen for Dec 2026 internal dogfooding ahead of Jan 14 M8 Beta.
-export const APP_VERSION = '2.1.0';
+// v3.0.0 — Floodlight Arena Redesign, LiveOps 5-Tab Command Center & Bilingual ASO Package:
+//   - Unified official Coral-on-Obsidian brand mark across all 8 PNG icon targets and favicon SVG.
+//   - 24/7 Floodlight Dark (#07090E) default theme + persistent Daylight Pitch (#F6F5F0) toggle.
+//   - Procedural IP-clean 2-color ClubShield4a kits + dual-club floodlight radial stadium mesh.
+//   - Arena Rapid-Pick Deck (score drums, margin bands, 1-tap Jagoan x2 star transfer, batch save).
+//   - Orthogonal SVG Bracket Studio + Quick-Fill presets (Favorites / 2 Upsets / Chaos) + Bird's-Eye Fit.
+//   - Client-rendered 1080x1350 WA Status / IG Story Ticket generator across Brackets, Standings, Grups & Survivor.
+//   - 3-Pane Grup Clubhouse + post-lock Grup Pick Matrix + Touchline Banter WA triggers.
+//   - 1320px 5-Tab LiveOps Command Center (/ops) with live_update pushes, Squiggle AFL probe, and table rescore.
+//   - Bilingual ID/EN App Store & Google Play ASO store-listing/1 package + Satori screenshots + What's New modal.
+export const APP_VERSION = '3.0.0';
 
 // Short ISO date. Vite replaces import.meta.env.VITE_BUILD_DATE at build
 // time if set (see vercel.json / build command); otherwise falls back to

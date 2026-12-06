@@ -31,6 +31,9 @@ import TabBar4a from './components/TabBar4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
 import NicknameNudge4a from './components/NicknameNudge4a.jsx';
+import RapidPickDeck4a from './components/RapidPickDeck4a.jsx';
+import ClubShield4a, { dualClubMeshStyle } from './components/ClubShield4a.jsx';
+import WhatsNewModal4a, { useWhatsNewAutoTrigger } from './components/WhatsNewModal4a.jsx';
 import {
   IconChevronRight,
   IconMoon,
@@ -90,6 +93,10 @@ function MainShellInner() {
   const [grups, setGrups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(() => Date.now());
+  const [pickMode, setPickMode] = useState('rapid');
+  const { open: whatsNewOpen, dismiss: dismissWhatsNew } = useWhatsNewAutoTrigger({
+    hasSession: Boolean(user),
+  });
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000);
@@ -147,6 +154,14 @@ function MainShellInner() {
     const soon = openFixtures.filter((f) => new Date(f.kickoff_at).getTime() <= cutoff);
     return (soon.length ? soon : openFixtures).slice(0, 4);
   }, [openFixtures, now]);
+
+  const matchdayDeck = useMemo(() => {
+    const sameRound =
+      currentMatchday != null
+        ? openFixtures.filter((f) => f.matchday === currentMatchday)
+        : openFixtures;
+    return (sameRound.length ? sameRound : openFixtures).slice(0, 10);
+  }, [openFixtures, currentMatchday]);
 
   const primaryGrup = grups[0] || null;
   const isNight = theme4a === 'dark';
@@ -300,7 +315,14 @@ function MainShellInner() {
               <p style={S.muted}>{tx('Loading arena…', 'Memuat arena…')}</p>
             </div>
           ) : unpicked.length > 0 ? (
-            <div style={S.heroStage}>
+            <div
+              style={{
+                ...S.heroStage,
+                ...(nextFixture
+                  ? dualClubMeshStyle(nextFixture.home_team, nextFixture.away_team, { alpha: 0.16 })
+                  : null),
+              }}
+            >
               <div style={S.heroTopMeta}>
                 <span style={{ ...S.stageTag, color: skin.accentHex }}>
                   <SportIcon sport={skin.key} size={14} />
@@ -315,9 +337,16 @@ function MainShellInner() {
                 )}
               </h1>
               {nextFixture && (
-                <p style={S.heroSub}>
-                  {tx('Up next:', 'Laga terdekat:')} <strong>{nextFixture.home_team} vs {nextFixture.away_team}</strong>
-                  {primaryGrup ? ` · ${primaryGrup.name}` : ''}
+                <p style={{ ...S.heroSub, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
+                  <span>{tx('Up next:', 'Laga terdekat:')}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--g4-text)', fontWeight: 700 }}>
+                    <ClubShield4a name={nextFixture.home_team} size={20} />
+                    <span>{nextFixture.home_team}</span>
+                    <span style={{ color: 'var(--g4-text-muted)', fontWeight: 600 }}>vs</span>
+                    <span>{nextFixture.away_team}</span>
+                    <ClubShield4a name={nextFixture.away_team} size={20} />
+                  </span>
+                  {primaryGrup ? <span>{`· ${primaryGrup.name}`}</span> : null}
                 </p>
               )}
               <div style={S.heroActions}>
@@ -516,36 +545,91 @@ function MainShellInner() {
           <NicknameNudge4a user={user} competitionKey={competitionKey} lang={lang} />
         )}
 
-        {/* Upcoming / Tonight's Matches */}
+        {/* Upcoming / Tonight's Matches + RapidPickDeck4a */}
         {tonight.length > 0 && (
           <section aria-label={tx('Upcoming matches', 'Jadwal pertandingan')}>
-            <div style={S.sectionHead}>
+            <div style={{ ...S.sectionHead, flexWrap: 'wrap', gap: 10 }}>
               <div>
                 <h2 style={S.sectionTitle}>
-                  {isNight ? tx('Tonight’s Slate', 'Jadwal Malam Ini') : tx('Upcoming Matches', 'Laga Berikutnya')}
+                  {isNight ? tx('Matchday Floodlight Deck', 'Arena Laga Pekan Ini') : tx('Upcoming Matchday', 'Jadwal Laga Berikutnya')}
                 </h2>
+                <p style={S.sectionSub}>
+                  {pickMode === 'rapid'
+                    ? tx(
+                        'Set exact scores or margins across the full round on one screen — zero login required.',
+                        'Atur skor akhir atau selisih poin seluruh pekan dalam satu layar — tanpa perlu daftar dulu.'
+                      )
+                    : tx(
+                        'Tap any match card to open its full prediction & crowd-pulse sheet.',
+                        'Ketuk kartu laga untuk membuka lembar prediksi lengkap & konsensus publik.'
+                      )}
+                </p>
               </div>
-              <span style={S.monoCount}>
-                {tx(`${tonight.length} matches`, `${tonight.length} laga`)}
-              </span>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {[
+                  { key: 'rapid', label: tx('Rapid Deck', 'Mode Cepat') },
+                  { key: 'cards', label: tx('Classic Cards', 'Kartu Klasik') },
+                ].map((m) => {
+                  const active = pickMode === m.key;
+                  return (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => setPickMode(m.key)}
+                      style={{
+                        appearance: 'none',
+                        border: active ? '1px solid var(--g4-accent)' : '1px solid var(--g4-border)',
+                        background: active ? 'var(--g4-accent)' : 'var(--g4-surface)',
+                        color: active ? '#FFFFFF' : 'var(--g4-text-muted)',
+                        borderRadius: 8,
+                        padding: '6px 11px',
+                        font: '700 11.5px/1 var(--g4-font-ui)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="g4-cards-grid">
-              {tonight.map((f) => (
-                <MatchCard
-                  key={f.id}
-                  skin={skin}
-                  eyebrow={`${(competition?.label || '').toUpperCase()} · R${f.matchday}`}
-                  timeLabel={formatMatchTime(f.kickoff_at, lang, effectiveTimeZone)}
-                  homeTeam={f.home_team}
-                  awayTeam={f.away_team}
-                  separator={skin.key === 'basket' ? '@' : 'vs'}
-                  options={skin.primaryLabels}
-                  selected={null}
-                  onSelect={() => goPick(f)}
-                  onToggleStar={() => goPick(f)}
-                />
-              ))}
-            </div>
+
+            {pickMode === 'rapid' ? (
+              <RapidPickDeck4a
+                fixtures={matchdayDeck}
+                competitionKey={competitionKey}
+                skin={skin}
+                user={user}
+                lang={lang}
+                effectiveTimeZone={effectiveTimeZone}
+                onOpenDetail={goPick}
+                onSaved={(ids) => {
+                  setPickedIds((prev) => {
+                    const next = new Set(prev);
+                    for (const id of ids || []) next.add(id);
+                    return next;
+                  });
+                }}
+              />
+            ) : (
+              <div className="g4-cards-grid">
+                {tonight.map((f) => (
+                  <MatchCard
+                    key={f.id}
+                    skin={skin}
+                    eyebrow={`${(competition?.label || '').toUpperCase()} · R${f.matchday}`}
+                    timeLabel={formatMatchTime(f.kickoff_at, lang, effectiveTimeZone)}
+                    homeTeam={f.home_team}
+                    awayTeam={f.away_team}
+                    separator={skin.key === 'basket' ? '@' : 'vs'}
+                    options={skin.primaryLabels}
+                    selected={null}
+                    onSelect={() => goPick(f)}
+                    onToggleStar={() => goPick(f)}
+                  />
+                ))}
+              </div>
+            )}
           </section>
         )}
 
@@ -607,6 +691,7 @@ function MainShellInner() {
                           <span style={{ ...S.miniRank, ...(idx === 0 ? { color: 'var(--g4-win)', fontWeight: 700 } : null) }}>
                             0{idx + 1}
                           </span>
+                          <ClubShield4a name={club?.name || code} code={code} accent={club?.accent} size={18} />
                           <span style={S.miniClubName}>{club?.name || code}</span>
                           <span style={S.miniClubCode}>{code}</span>
                         </div>
@@ -736,6 +821,7 @@ function MainShellInner() {
         <KasFooter4a lang={lang} />
       </div>
 
+      <WhatsNewModal4a open={whatsNewOpen} onClose={dismissWhatsNew} lang={lang} />
       <TabBar4a active="main" grupCode={primaryGrup?.invite_code} lang={lang} />
     </div>
   );

@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { sendMagicLink, signInWithGoogle } from './api.js';
 import Logo4a, { LogoLockup } from './components/Logo4a.jsx';
 import { WebMasthead4a } from './components/TabBar4a.jsx';
+import KasFooter4a from './components/KasFooter4a.jsx';
 import { IconChevronLeft } from './components/icons4a.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import SEO from '../components/SEO.jsx';
@@ -147,6 +148,9 @@ export default function Login4a() {
             </p>
           </form>
         )}
+      </div>
+      <div style={{ maxWidth: 920, margin: '0 auto', padding: '0 16px 32px' }}>
+        <KasFooter4a lang={lang} />
       </div>
     </div>
   );

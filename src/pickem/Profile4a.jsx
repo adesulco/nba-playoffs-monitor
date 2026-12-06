@@ -14,6 +14,7 @@ import { REGIONAL_TIMEZONES } from '../lib/timezone.js';
 import TabBar4a from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
+import WhatsNewModal4a from './components/WhatsNewModal4a.jsx';
 import { IconChevronLeft, IconCheck, IconMoon, IconSun } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
@@ -56,6 +57,7 @@ function ProfileInner() {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState(null);
   const [canInstall, setCanInstall] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   useEffect(() => onInstallAvailable(setCanInstall), []);
 
   // Zero-SDK-on-mount 60-min Playoff Lock Push opt-in (loads OneSignal only on click)
@@ -244,8 +246,9 @@ function ProfileInner() {
                     onClick={() => setCurrency(curr)}
                     style={{
                       ...S.miniPill,
-                      background: isOn ? 'var(--g4-ink-block)' : 'transparent',
-                      color: isOn ? 'var(--g4-paper)' : 'var(--g4-text)',
+                      background: isOn ? 'var(--g4-accent)' : 'transparent',
+                      color: isOn ? '#FFFFFF' : 'var(--g4-text)',
+                      borderColor: isOn ? 'var(--g4-accent)' : 'var(--g4-border-strong)',
                     }}
                   >
                     {CURRENCY_META[curr].symbol} {curr}
@@ -259,7 +262,7 @@ function ProfileInner() {
             <span style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>{tx('Theme', 'Tema')}</span>
             <button type="button" onClick={flipTheme} style={{ ...S.editPill, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               {theme4a === 'dark' ? <IconMoon size={13} /> : <IconSun size={13} />}
-              {theme4a === 'dark' ? tx('Night Edition', 'Edisi Malam') : tx('Paper Light', 'Terang Kertas')}
+              {theme4a === 'dark' ? tx('Floodlight Arena', 'Floodlight Arena') : tx('Daylight Pitch', 'Daylight Pitch')}
             </button>
           </div>
 
@@ -278,11 +281,18 @@ function ProfileInner() {
               disabled={pushBusy}
               style={{
                 ...S.editPill,
-                background: pushOn ? 'var(--g4-ink-block)' : 'transparent',
-                color: pushOn ? 'var(--g4-paper)' : 'var(--g4-text)',
+                background: pushOn ? 'var(--g4-win)' : 'transparent',
+                color: pushOn ? '#FFFFFF' : 'var(--g4-text)',
+                borderColor: pushOn ? 'var(--g4-win)' : 'var(--g4-border-strong)',
               }}
             >
               {pushBusy ? '…' : pushOn ? tx('On', 'Aktif') : tx('Enable', 'Aktifkan')}
+            </button>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <span style={{ font: '700 13px/1.2 var(--g4-font-ui)' }}>{tx('What’s New in v3.0', 'Apa yang Baru di v3.0')}</span>
+            <button type="button" onClick={() => setWhatsNewOpen(true)} style={S.editPill}>
+              {tx('Floodlight Tour →', 'Tur Floodlight →')}
             </button>
           </div>
           {pushNote && <div style={{ font: '600 11px/1.3 var(--g4-font-ui)', color: 'var(--g4-scarlet)' }}>{pushNote}</div>}
@@ -293,6 +303,7 @@ function ProfileInner() {
         <KasFooter4a lang={lang} />
       </div>
 
+      <WhatsNewModal4a open={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} lang={lang} />
       <TabBar4a active="main" lang={lang} />
     </div>
   );
@@ -315,7 +326,7 @@ const S = {
   body: { padding: '14px var(--g4-gutter) 0', display: 'flex', flexDirection: 'column', gap: 12 },
   card: { background: 'var(--g4-surface)', border: '1px solid var(--g4-border)', boxShadow: 'var(--g4-shadow-card)', borderRadius: 'var(--g4-radius-card)', padding: '16px' },
   identity: { display: 'flex', alignItems: 'center', gap: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 12, background: 'var(--g4-ink-block)', color: 'var(--g4-paper)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', font: '700 18px/1 var(--g4-font-display)', flex: 'none' },
+  avatar: { width: 44, height: 44, borderRadius: 12, background: 'var(--g4-ink-block)', color: 'var(--g4-on-ink)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', font: '700 18px/1 var(--g4-font-display)', flex: 'none' },
   name: { font: '700 17px/1.15 var(--g4-font-display)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   email: { font: '500 12px/1.35 var(--g4-font-ui)', color: 'var(--g4-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   input: { font: '600 15px/1.2 var(--g4-font-ui)', padding: '8px 10px', borderRadius: 10, border: '1px solid var(--g4-border-strong)', background: 'var(--g4-bg)', color: 'var(--g4-text)', flex: 1, minWidth: 0 },

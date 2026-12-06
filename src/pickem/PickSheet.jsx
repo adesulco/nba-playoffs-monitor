@@ -35,6 +35,9 @@ import { COMPETITIONS } from './competitions.js';
 import { skinForCompetition } from './sportSkins.js';
 import { PickChip, LockBadge, formatCountdown } from './components/primitives4a.jsx';
 import { IconChevronLeft, IconStar, IconCheck } from './components/icons4a.jsx';
+import { WebMasthead4a } from './components/TabBar4a.jsx';
+import ClubShield4a, { dualClubMeshStyle } from './components/ClubShield4a.jsx';
+import { IconBoltUnderdog } from './components/ArenaBadges4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import { formatMatchDayTime } from '../lib/timezone.js';
@@ -408,7 +411,7 @@ function PickSheetInner() {
   const totalQuestions = 2; // winner + exact score / margin. Props are R6-parked.
 
   return (
-    <Shell>
+    <Shell inviteCode={inviteCode}>
       <SEO
         title={`${home} vs ${away} — pick | gibol.co`}
         description={`Pick ${home} vs ${away} di gibol.co. Gratis — semua demi gengsi.`}
@@ -431,93 +434,170 @@ function PickSheetInner() {
         <Countdown4a lockAt={fixture.lock_at} locked={locked} lang={lang} />
       </header>
 
-      {/* Match banner — 2px ink border, scarlet strip */}
-      <div style={S.banner}>
-        <div style={{ ...S.bannerStrip, background: skin.accent }}>
-          <span>{stageLabel(fixture, lang)}</span>
-          <span>{kickoffLabel}</span>
-        </div>
-        <div style={S.bannerTeams}>
-          <span>{home}</span>
-          <span style={S.vs}>{skin.key === 'basket' ? '@' : 'vs'}</span>
-          <span>{away}</span>
-        </div>
-      </div>
-
-      {/* Progress */}
-      <div style={S.progressRow}>
-        <span style={S.progressLabel}>
-          {tx(`Pick ${answered} of ${totalQuestions}`, `Pick ${answered} dari ${totalQuestions}`)}
-        </span>
-        <div style={S.progressTrack}>
-          <div
-            style={{
-              ...S.progressFill,
-              width: `${(answered / totalQuestions) * 100}%`,
-              background: skin.accent,
-            }}
-          />
-        </div>
-      </div>
-
       <div className="g4-body" style={S.body}>
-        {/* Wave 3: Post-lock Crowd Consensus ("Suara Publik") + Underdog ⚡ ×1.5 indicator */}
-        {locked && consensus && consensus.total_picks > 0 && (
-          <section style={S.consensusBox} aria-label={tx('Crowd picks', 'Suara publik')}>
-            <div style={S.consensusHead}>
-              <span>
-                {tx(`CROWD PULSE · ${consensus.total_picks} PICKS`, `SUARA PUBLIK · ${consensus.total_picks} PICK`)}
+        <div className="g4-split-2col">
+          {/* Left Column: Floodlight Match Stage + Post-Lock Consensus + Round Queue */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div
+              style={{
+                ...S.banner,
+                ...dualClubMeshStyle(home, away, { alpha: 0.20 }),
+              }}
+            >
+              <div style={{ ...S.bannerStrip, background: skin.accent }}>
+                <span>{stageLabel(fixture, lang)}</span>
+                <span>{kickoffLabel}</span>
+              </div>
+              <div style={S.bannerTeams}>
+                <div style={S.bannerClubCol}>
+                  <ClubShield4a name={home} size={40} />
+                  <span>{home}</span>
+                </div>
+                <span style={S.vs}>{skin.key === 'basket' ? '@' : 'VS'}</span>
+                <div style={S.bannerClubCol}>
+                  <ClubShield4a name={away} size={40} />
+                  <span>{away}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Progress */}
+            <div style={S.progressRow}>
+              <span style={S.progressLabel}>
+                {tx(`Pick ${answered} of ${totalQuestions}`, `Pick ${answered} dari ${totalQuestions}`)}
               </span>
-              {consensus.star_pct > 0 && (
-                <span style={{ color: '#B87E00' }}>
-                  ★ {consensus.star_pct}% {tx('starred', 'pasang bintang')}
+              <div style={S.progressTrack}>
+                <div
+                  style={{
+                    ...S.progressFill,
+                    width: `${(answered / totalQuestions) * 100}%`,
+                    background: skin.accent,
+                  }}
+                />
+              </div>
+              {mwTotal > 0 && (
+                <span style={S.progressLabel}>
+                  {mwUnit}{fixture.matchday}: {mwPicked}/{mwTotal}
                 </span>
               )}
             </div>
-            <div style={S.consensusBar}>
-              {options.map((o) => {
-                const bucket = consensus.outcomes?.[o.value];
-                const pct = bucket?.pct || 0;
-                if (pct <= 0) return null;
-                const bg = o.value === 'H' ? skin.accent : o.value === 'A' ? 'var(--g4-ink-block)' : '#8E8477';
-                return (
-                  <div
-                    key={o.value}
-                    style={{ width: `${Math.max(pct, 6)}%`, background: bg, height: '100%' }}
-                    title={`${o.label}: ${pct}%`}
-                  />
-                );
-              })}
-            </div>
-            <div style={S.consensusChips}>
-              {options.map((o) => {
-                const bucket = consensus.outcomes?.[o.value] || { pct: 0, is_underdog: false };
-                return (
-                  <span key={o.value} style={S.consensusPill}>
-                    <strong>{o.label}</strong> {bucket.pct}%
-                    {bucket.is_underdog && (
-                      <span style={S.underdogBadge} title={tx('Under 25% crowd share · ×1.5 bonus', 'Di bawah 25% suara publik · poin ×1,5')}>
-                        ⚡ ×1.5
+
+            {/* Wave 3: Post-lock Crowd Consensus ("Suara Publik") + Underdog ×1.5 indicator */}
+            {locked && consensus && consensus.total_picks > 0 && (
+              <section style={S.consensusBox} aria-label={tx('Crowd picks', 'Suara publik')}>
+                <div style={S.consensusHead}>
+                  <span>
+                    {tx(`CROWD PULSE · ${consensus.total_picks} PICKS`, `SUARA PUBLIK · ${consensus.total_picks} PICK`)}
+                  </span>
+                  {consensus.star_pct > 0 && (
+                    <span style={{ color: 'var(--g4-gold)' }}>
+                      ★ {consensus.star_pct}% {tx('starred', 'pasang bintang')}
+                    </span>
+                  )}
+                </div>
+                <div style={S.consensusBar}>
+                  {options.map((o) => {
+                    const bucket = consensus.outcomes?.[o.value];
+                    const pct = bucket?.pct || 0;
+                    if (pct <= 0) return null;
+                    const bg = o.value === 'H' ? skin.accent : o.value === 'A' ? 'var(--g4-cyan)' : '#64748B';
+                    return (
+                      <div
+                        key={o.value}
+                        style={{ width: `${Math.max(pct, 6)}%`, background: bg, height: '100%' }}
+                        title={`${o.label}: ${pct}%`}
+                      />
+                    );
+                  })}
+                </div>
+                <div style={S.consensusChips}>
+                  {options.map((o) => {
+                    const bucket = consensus.outcomes?.[o.value] || { pct: 0, is_underdog: false };
+                    return (
+                      <span key={o.value} style={S.consensusPill}>
+                        <strong>{o.label}</strong> {bucket.pct}%
+                        {bucket.is_underdog && (
+                          <span style={S.underdogBadge} title={tx('Under 25% crowd share · ×1.5 bonus', 'Di bawah 25% suara publik · poin ×1,5')}>
+                            <IconBoltUnderdog size={11} /> ×1.5
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </span>
-                );
-              })}
-            </div>
-            {Array.isArray(consensus.top_scores) && consensus.top_scores.length > 0 && (
-              <div style={S.topScoresRow}>
-                <span style={{ color: 'var(--g4-text-muted)' }}>
-                  {tx('Top picks:', 'Skor favorit:')}
-                </span>
-                {consensus.top_scores.map((ts) => (
-                  <span key={`${ts.h}-${ts.a}`} style={S.scoreTag}>
-                    {formatConsensusScore(ts.h, ts.a, skin.key, home, away)} ({ts.pct}%)
-                  </span>
-                ))}
-              </div>
+                    );
+                  })}
+                </div>
+                {Array.isArray(consensus.top_scores) && consensus.top_scores.length > 0 && (
+                  <div style={S.topScoresRow}>
+                    <span style={{ color: 'var(--g4-text-muted)' }}>
+                      {tx('Top picks:', 'Skor favorit:')}
+                    </span>
+                    {consensus.top_scores.map((ts) => (
+                      <span key={`${ts.h}-${ts.a}`} style={S.scoreTag}>
+                        {formatConsensusScore(ts.h, ts.a, skin.key, home, away)} ({ts.pct}%)
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </section>
             )}
-          </section>
-        )}
+
+            {/* Matchweek Quick-Jump Strip */}
+            {mw.fixtures.length > 1 && (
+              <section style={S.card} aria-label={tx('Matchweek slate', 'Daftar laga pekan ini')}>
+                <div style={S.consensusHead}>
+                  <span>{tx(`${mwUnit}${fixture.matchday} MATCHES`, `DAFTAR LAGA ${mwUnit}${fixture.matchday}`)}</span>
+                  <span>{mwPicked}/{mwTotal}</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+                  {mw.fixtures.slice(0, 8).map((fx) => {
+                    const active = fx.id === fixtureId;
+                    const done = fx.id === fixtureId ? saved || mw.pickedIds.has(fx.id) : mw.pickedIds.has(fx.id);
+                    return (
+                      <button
+                        key={fx.id}
+                        type="button"
+                        onClick={() => {
+                          if (active) return;
+                          setSaved(false);
+                          setOutcome(null);
+                          setScore(null);
+                          setStar(false);
+                          setError(null);
+                          navigate(`/pick/${fx.id}?league=${encodeURIComponent(fixture.league)}${inviteCode ? `&invite=${encodeURIComponent(inviteCode)}` : ''}`);
+                        }}
+                        style={{
+                          appearance: 'none',
+                          border: active ? '1px solid var(--g4-accent)' : '1px solid var(--g4-border-soft)',
+                          background: active ? 'var(--g4-surface-2)' : 'var(--g4-bg)',
+                          color: 'var(--g4-text)',
+                          borderRadius: 9,
+                          padding: '7px 10px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          font: '600 12px/1.2 var(--g4-font-ui)',
+                          cursor: active ? 'default' : 'pointer',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                          <ClubShield4a name={fx.home_team} size={17} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {fx.home_team} vs {fx.away_team}
+                          </span>
+                        </span>
+                        <span style={{ color: done ? 'var(--g4-win)' : 'var(--g4-text-muted)', font: '700 10.5px/1 var(--g4-font-mono)', flexShrink: 0 }}>
+                          {done ? '✓' : active ? '•' : '→'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* Right Column: Questions 1 & 2 + Star + Desktop Confirm Card */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {/* Q1 — winner. The only required answer. */}
         <section style={S.card}>
@@ -626,10 +706,85 @@ function PickSheetInner() {
         </section>
 
         {error && <p style={S.error}>{error}</p>}
+
+            {/* Inline CTA card (always accessible on Desktop & Mobile scroll) */}
+            <div style={S.inlineActionCard}>
+              {locked ? (
+                <div style={{ ...S.cta, background: 'var(--g4-locked-chip-bg)', color: 'var(--g4-locked-chip-fg)' }}>
+                  {tx('Picks are locked', 'Pick sudah terkunci')}
+                </div>
+              ) : saved ? (
+                nextOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSaved(false); setOutcome(null); setScore(null); setStar(false); setError(null);
+                      navigate(`/pick/${nextOpen.id}?league=${encodeURIComponent(fixture.league)}${inviteCode ? `&invite=${encodeURIComponent(inviteCode)}` : ''}`);
+                    }}
+                    style={{ ...S.cta, background: 'var(--g4-scarlet)', color: '#fff', cursor: 'pointer' }}
+                  >
+                    <IconCheck size={17} /> {tx(`Saved · next: ${nextOpen.home_team} vs ${nextOpen.away_team} →`, `Tersimpan · berikutnya: ${nextOpen.home_team} vs ${nextOpen.away_team} →`)}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => navigate(inviteCode ? `/grup/${inviteCode}` : '/')}
+                    style={{ ...S.cta, background: 'var(--g4-win)', cursor: 'pointer' }}
+                  >
+                    <IconCheck size={17} /> {mwTotal > 0 && mwPicked >= mwTotal ? tx(`All ${mwUnit}${fixture.matchday} picks in`, `Semua pick ${mwUnit}${fixture.matchday} masuk`) : tx('Pick locked in', 'Pick kamu tersimpan')}
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  disabled={!outcome || saving}
+                  onClick={handleConfirm}
+                  style={{
+                    ...S.cta,
+                    background: outcome ? 'var(--g4-scarlet)' : 'var(--g4-locked-chip-bg)',
+                    color: outcome ? '#fff' : 'var(--g4-locked-chip-fg)',
+                    cursor: outcome && !saving ? 'pointer' : 'default',
+                  }}
+                >
+                  {saving
+                    ? tx('Saving…', 'Menyimpan…')
+                    : !outcome
+                      ? tx('Choose a winner first', 'Pilih pemenang dulu')
+                      : score
+                        ? tx('Lock my pick', 'Kunci pick')
+                        : tx('Lock my pick → add a score?', 'Kunci pick → tambah skor?')}
+                </button>
+              )}
+              {saved && outcome && (
+                <button
+                  type="button"
+                  style={S.shareBtn}
+                  onClick={() => shareCard({
+                    type: 'matchday',
+                    params: { home, away, pick: outcome === 'H' ? home : outcome === 'A' ? away : tx('Draw', 'Seri'), code: inviteCode },
+                    title: `${home} vs ${away}`,
+                    text: tx(`My pick: ${outcome === 'H' ? home : outcome === 'A' ? away : 'draw'}${score ? ` ${score[0]}–${score[1]}` : ''} · gibol.co`, `Pick-ku: ${outcome === 'H' ? home : outcome === 'A' ? away : 'seri'}${score ? ` ${score[0]}–${score[1]}` : ''} · gibol.co`),
+                    url: inviteCode ? `https://www.gibol.co/g/${inviteCode}` : 'https://www.gibol.co/',
+                  })}
+                >
+                  {tx('Share my pick', 'Bagikan pick-ku')}
+                </button>
+              )}
+              {!user && (
+                <p style={S.guestNote}>
+                  {tx(
+                    'No sign-up needed — your pick saves on this device and follows you when you join.',
+                    'Tanpa daftar — pickmu tersimpan di perangkat ini dan ikut waktu kamu gabung.'
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Sticky footer CTA */}
-      <footer style={S.footer}>
+      {/* Sticky mobile footer CTA (<900px only) */}
+      <footer className="g4-mobile-only" style={S.footer}>
         {locked ? (
           <div style={{ ...S.cta, background: 'var(--g4-locked-chip-bg)', color: 'var(--g4-locked-chip-fg)' }}>
             {tx('Picks are locked', 'Pick sudah terkunci')}
@@ -738,9 +893,12 @@ function formatConsensusScore(h, a, skinKey, home, away) {
   return `${h}–${a}`;
 }
 
-function Shell({ children }) {
+function Shell({ inviteCode, children }) {
   return (
-    <div className="g4-shell" style={S.shell}>{children}</div>
+    <div className="g4-shell g4-web-wide" style={S.shell}>
+      <WebMasthead4a grupCode={inviteCode || undefined} />
+      {children}
+    </div>
   );
 }
 
@@ -780,35 +938,49 @@ const S = {
     textAlign: 'center',
   },
   banner: {
-    margin: '4px var(--g4-gutter) 0',
-    background: 'var(--g4-surface)',
-    border: '2px solid var(--g4-text)',
+    backgroundColor: 'var(--g4-surface)',
+    border: '1px solid var(--g4-border-strong)',
     borderRadius: 'var(--g4-radius-card)',
     overflow: 'hidden',
+    boxShadow: 'var(--g4-shadow-card)',
   },
   bannerStrip: {
     color: '#fff',
     display: 'flex',
     justifyContent: 'space-between',
-    padding: '6px 14px',
-    font: '700 10px/1.3 var(--g4-font-ui)',
-    letterSpacing: '0.3px',
+    padding: '7px 14px',
+    font: '700 10px/1.3 var(--g4-font-mono)',
+    letterSpacing: '0.05em',
   },
   bannerTeams: {
-    display: 'flex',
-    justifyContent: 'space-between',
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
     alignItems: 'center',
-    padding: '12px 14px',
-    font: '800 21px/1.1 var(--g4-font-display)',
+    padding: '18px 14px',
+    font: '800 18px/1.15 var(--g4-font-display)',
     letterSpacing: 'var(--g4-track-display)',
-    gap: 8,
+    gap: 10,
+    textAlign: 'center',
   },
-  vs: { font: '600 11px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)', flex: 'none' },
+  bannerClubCol: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 8,
+    minWidth: 0,
+  },
+  vs: { font: '700 11px/1 var(--g4-font-mono)', color: 'var(--g4-text-muted)', flex: 'none' },
   progressRow: {
     display: 'flex',
     alignItems: 'center',
     gap: 8,
-    padding: '14px var(--g4-gutter) 4px',
+    padding: '4px 2px',
+  },
+  inlineActionCard: {
+    background: 'var(--g4-surface)',
+    border: '1px solid var(--g4-border)',
+    borderRadius: 'var(--g4-radius-card)',
+    padding: '12px 14px',
   },
   progressLabel: { font: '700 11px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)', flex: 'none' },
   progressTrack: {
@@ -872,11 +1044,14 @@ const S = {
     font: '600 11px/1.2 var(--g4-font-ui)',
   },
   underdogBadge: {
-    background: 'var(--g4-star-bg)',
-    color: '#9A6700',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 3,
+    background: 'var(--g4-gold-bg)',
+    color: 'var(--g4-gold)',
     borderRadius: 999,
     padding: '2px 6px',
-    font: '800 9px/1 var(--g4-font-ui)',
+    font: '800 9.5px/1 var(--g4-font-mono)',
   },
   topScoresRow: {
     display: 'flex',
@@ -932,9 +1107,9 @@ const S = {
   },
   hint: { font: '600 10px/1.4 var(--g4-font-ui)', color: 'var(--g4-text-muted)', margin: '7px 0 0' },
   starCard: {
-    background: 'var(--g4-ink-block)',
-    border: '1px solid var(--g4-ink-block-border)',
-    color: 'var(--g4-paper)',
+    background: 'var(--g4-obsidian-card)',
+    border: '1px solid var(--g4-obsidian-line)',
+    color: 'var(--g4-obsidian-ink)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',

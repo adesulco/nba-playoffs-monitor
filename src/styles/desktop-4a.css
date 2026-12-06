@@ -168,22 +168,25 @@ body:has(.g4-invite-page),
     display: none !important;
   }
 
-  .g4-shell:has(.g4-tabbar) .g4-pills-bar {
+  .g4-shell:has(.g4-tabbar) .g4-pills-bar,
+  .g4-shell:has(.g4-web-masthead) .g4-pills-bar {
     max-width: 920px;
     margin: 0 auto;
     padding-left: 0 !important;
     padding-right: 0 !important;
   }
 
-  /* Wide desktop web workspace */
-  .g4-shell:has(.g4-tabbar) {
+  /* Wide desktop web workspace — applies to both tabbar & masthead-only shells */
+  .g4-shell:has(.g4-tabbar),
+  .g4-shell:has(.g4-web-masthead) {
     max-width: 1320px !important;
-    padding: 82px 32px 56px !important;
+    padding: 86px 32px 56px !important;
     margin: 0 auto !important;
     box-sizing: border-box !important;
   }
 
-  .g4-shell:has(.g4-tabbar) > header {
+  .g4-shell:has(.g4-tabbar) > header,
+  .g4-shell:has(.g4-web-masthead) > header {
     max-width: 920px;
     margin: 0 auto 12px !important;
     padding-top: 4px !important;
@@ -193,7 +196,8 @@ body:has(.g4-invite-page),
     max-width: 100% !important;
   }
 
-  .g4-shell:has(.g4-tabbar):not(.g4-web-wide) .g4-body {
+  .g4-shell:has(.g4-tabbar):not(.g4-web-wide) .g4-body,
+  .g4-shell:has(.g4-web-masthead):not(.g4-web-wide) .g4-body {
     max-width: 920px !important;
     margin: 0 auto !important;
     padding: 8px 0 0 !important;

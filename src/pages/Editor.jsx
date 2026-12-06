@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { COLORS as C } from '../lib/constants.js';
 import SEO from '../components/SEO.jsx';
+import { WebMasthead4a } from '../pickem/components/TabBar4a.jsx';
+import { IconClipboardCheck, IconRocketPublish } from '../pickem/components/ArenaBadges4a.jsx';
 import {
   EDITOR_EMAIL,
   approveArticle,
@@ -68,7 +70,7 @@ const SCORE_TIERS = [
 const SORTS = [
   // Triage order (Phase 2 ship #26): pending first, time-sensitive
   // types first (recap → preview → standings → team → h2h), then
-  // newest, then score desc. One-click priority surface for ade.
+  // newest, then score desc. One-click priority surface for editorial desk.
   { id: 'triage', label: 'Triage order (recommended)' },
   { id: 'score-asc', label: 'Lint score (worst first)' },
   { id: 'score-desc', label: 'Lint score (best first)' },
@@ -344,13 +346,15 @@ function GeneratePanel({ open, onToggle }) {
         onClick={onToggle}
         style={{
           padding: '8px 14px', fontSize: 12, fontWeight: 700,
-          background: 'rgba(245,158,11,0.12)',
-          color: C.amber || '#F59E0B',
-          border: `1px solid ${(C.amber || '#F59E0B') + '55'}`,
-          borderRadius: 6, cursor: 'pointer',
+          background: 'rgba(255,82,56,0.12)',
+          color: '#FF5238',
+          border: '1px solid rgba(255,82,56,0.35)',
+          borderRadius: 8, cursor: 'pointer',
+          display: 'inline-flex', alignItems: 'center', gap: 6,
         }}
       >
-        ✨ Generate articles…
+        <IconRocketPublish size={14} />
+        <span>Generate articles…</span>
       </button>
     );
   }
@@ -469,7 +473,7 @@ function GeneratePanel({ open, onToggle }) {
   // them.
   const batchPresets = [
     {
-      label: '✨ Tonight: NBA + EPL + Liga 1',
+      label: '+ Tonight: NBA + EPL + Liga 1',
       lines: [
         'Recap yesterday\'s NBA games',
         'EPL fixtures today',
@@ -477,7 +481,7 @@ function GeneratePanel({ open, onToggle }) {
       ],
     },
     {
-      label: '✨ Weekly: standings + rankings',
+      label: '+ Weekly: standings + rankings',
       lines: [
         'EPL standings explainer',
         'Liga 1 standings explainer',
@@ -498,13 +502,14 @@ function GeneratePanel({ open, onToggle }) {
   return (
     <section style={{
       marginBottom: 16, padding: 14,
-      background: 'rgba(245,158,11,0.06)',
-      border: `1px solid ${(C.amber || '#F59E0B') + '55'}`,
-      borderRadius: 8,
+      background: 'var(--g4-surface)',
+      border: '1px solid rgba(255,82,56,0.35)',
+      borderRadius: 10,
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <h2 style={{ fontSize: 13, fontWeight: 800, color: C.amber || '#F59E0B', margin: 0, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-          ✨ Generate articles
+        <h2 style={{ fontSize: 13, fontWeight: 800, color: '#FF5238', margin: 0, textTransform: 'uppercase', letterSpacing: 0.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <IconRocketPublish size={14} />
+          <span>Generate articles</span>
         </h2>
         <button
           type="button"
@@ -520,8 +525,8 @@ function GeneratePanel({ open, onToggle }) {
       <p style={{ color: C.dim, fontSize: 11, marginBottom: 10, lineHeight: 1.5 }}>
         Describe what you want — <strong>one prompt per line</strong> for multi-sport batches.
         <br/>
-        <strong>🚀 Run + auto-deploy</strong> ships everything via GitHub Actions (commits + auto-redeploy).
-        <strong> 📋 Copy all</strong> falls back to local CLI in
+        <strong>Run + auto-deploy</strong> ships everything via GitHub Actions (commits + auto-redeploy).
+        <strong> Copy all</strong> falls back to local CLI in
         <code style={{ background: 'rgba(0,0,0,0.3)', padding: '0 4px', margin: '0 4px' }}>
           packages/content-engine/
         </code>.
@@ -531,12 +536,12 @@ function GeneratePanel({ open, onToggle }) {
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder={"e.g.\nprevíews for tomorrow's NBA playoff games\nEPL gameweek 36 previews\nATP rankings explainer"}
+          placeholder={"e.g.\npreviews for tomorrow's NBA playoff games\nEPL gameweek 36 previews\nATP rankings explainer"}
           disabled={busy}
           rows={4}
           style={{
             flex: 1, padding: '8px 10px',
-            background: '#000', color: C.text,
+            background: 'var(--g4-bg)', color: C.text,
             border: `1px solid ${C.line}`, borderRadius: 6,
             fontSize: 13, lineHeight: 1.4, resize: 'vertical',
             fontFamily: 'inherit',
@@ -551,8 +556,8 @@ function GeneratePanel({ open, onToggle }) {
           disabled={busy || prompt.trim().length < 5}
           style={{
             padding: '8px 16px', fontSize: 13, fontWeight: 800,
-            background: busy ? C.line : (C.amber || '#F59E0B'),
-            color: '#000', border: 'none', borderRadius: 6,
+            background: busy ? C.line : '#FF5238',
+            color: '#fff', border: 'none', borderRadius: 6,
             cursor: busy ? 'wait' : 'pointer',
             opacity: prompt.trim().length < 5 ? 0.5 : 1,
             whiteSpace: 'nowrap',
@@ -587,9 +592,9 @@ function GeneratePanel({ open, onToggle }) {
             disabled={busy}
             style={{
               padding: '4px 10px', fontSize: 10, fontWeight: 700,
-              color: C.amber || '#F59E0B',
-              background: 'rgba(245,158,11,0.08)',
-              border: `1px solid ${(C.amber || '#F59E0B') + '55'}`,
+              color: '#FF5238',
+              background: 'rgba(255,82,56,0.08)',
+              border: '1px solid rgba(255,82,56,0.35)',
               borderRadius: 4, cursor: 'pointer',
             }}
           >{bp.label}</button>
@@ -632,29 +637,38 @@ function GeneratePanel({ open, onToggle }) {
                       disabled={dispatching || dispatchResult?.ok}
                       style={{
                         padding: '6px 12px', fontSize: 11, fontWeight: 800,
-                        background: dispatchResult?.ok ? '#10B981' : '#7C3AED',
+                        background: dispatchResult?.ok ? '#10B981' : '#FF5238',
                         color: '#fff', border: 'none', borderRadius: 4,
                         cursor: dispatching ? 'wait' : (dispatchResult?.ok ? 'default' : 'pointer'),
                         whiteSpace: 'nowrap',
                         opacity: dispatching ? 0.7 : 1,
+                        display: 'inline-flex', alignItems: 'center', gap: 5,
                       }}
                     >
-                      {dispatchResult?.ok
-                        ? '✓ Dispatched'
-                        : dispatching
-                        ? 'Dispatching…'
-                        : '🚀 Run + auto-deploy'}
+                      <IconRocketPublish size={12} />
+                      <span>
+                        {dispatchResult?.ok
+                          ? '✓ Dispatched'
+                          : dispatching
+                          ? 'Dispatching…'
+                          : 'Run + auto-deploy'}
+                      </span>
                     </button>
                     <button
                       type="button"
                       onClick={copyAllCommands}
                       style={{
                         padding: '6px 12px', fontSize: 11, fontWeight: 700,
-                        background: copyState === 'copied' ? '#10B981' : (C.amber || '#F59E0B'),
-                        color: '#000', border: 'none', borderRadius: 4, cursor: 'pointer',
+                        background: copyState === 'copied' ? '#10B981' : 'var(--g4-surface-2)',
+                        color: copyState === 'copied' ? '#fff' : C.text,
+                        border: `1px solid ${C.line}`, borderRadius: 4, cursor: 'pointer',
                         whiteSpace: 'nowrap',
+                        display: 'inline-flex', alignItems: 'center', gap: 5,
                       }}
-                    >{copyState === 'copied' ? '✓ Copied' : '📋 Copy all (run local)'}</button>
+                    >
+                      <IconClipboardCheck size={12} />
+                      <span>{copyState === 'copied' ? '✓ Copied' : 'Copy all (run local)'}</span>
+                    </button>
                   </div>
                 )}
               </div>
@@ -701,7 +715,7 @@ function GeneratePanel({ open, onToggle }) {
                       {dispatchResult.error === 'GITHUB_PAT not configured' && (
                         <div style={{ marginTop: 6, color: C.dim, fontSize: 10 }}>
                           One-time setup: create a fine-grained GitHub PAT
-                          (Contents:Write + Actions:Write for adesulco/nba-playoffs-monitor)
+                          (Contents:Write + Actions:Write for the Gibol repository)
                           and add it to Vercel env as <code>GITHUB_PAT</code>.
                           Then redeploy. Local CLI fallback still works above.
                         </div>
@@ -1701,7 +1715,9 @@ export default function Editor() {
   sportStability.sort((a, b) => b.approved - a.approved);
 
   return (
-    <main style={{ maxWidth: 1300, margin: '0 auto', padding: '24px 20px 60px', fontFamily: 'var(--font-sans)' }}>
+    <div className="g4-shell g4-web-wide" style={{ minHeight: '100dvh', background: 'var(--g4-bg)', color: 'var(--g4-text)' }}>
+      <WebMasthead4a />
+      <main style={{ maxWidth: 1320, margin: '0 auto', padding: '24px 20px 60px', fontFamily: 'var(--g4-font-ui)' }}>
       <SEO
         title="Editor — Manual Review Queue · gibol.co"
         description="Editorial dashboard for content-engine generated articles."
@@ -1711,12 +1727,12 @@ export default function Editor() {
 
       <header style={{ marginBottom: 24, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, color: C.text, marginBottom: 4 }}>
+          <h1 style={{ fontSize: 28, fontWeight: 800, color: C.text, marginBottom: 4, fontFamily: 'var(--g4-font-display)' }}>
             Editor — Manual Review Queue
           </h1>
           <p style={{ color: C.dim, fontSize: 13 }}>
             Generated {fmtDate(data.generated_at)} · {data.article_count} total ·
-            {' '}<span style={{ color: pendingCount > 0 ? '#F59E0B' : C.dim }}>{pendingCount} pending</span>
+            {' '}<span style={{ color: pendingCount > 0 ? '#FACC15' : C.dim }}>{pendingCount} pending</span>
             {' '}· <span style={{ color: '#10B981' }}>{publishedCount} published</span>
             {rejectedCount > 0 && (
               <>{' '}· <span style={{ color: '#EF4444' }}>{rejectedCount} rejected</span></>
@@ -1726,6 +1742,17 @@ export default function Editor() {
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: C.dim }}>
+          <Link
+            to="/ops"
+            style={{
+              padding: '6px 12px', fontSize: 11.5, fontWeight: 700,
+              background: 'var(--g4-surface)', color: 'var(--g4-text)',
+              border: '1px solid var(--g4-border-strong)', borderRadius: 999,
+              textDecoration: 'none',
+            }}
+          >
+            → Konsol /ops
+          </Link>
           <span>{user.email}</span>
           <button
             type="button"
@@ -2304,13 +2331,14 @@ export default function Editor() {
 
       <footer style={{ marginTop: 40, paddingTop: 20, borderTop: `1px solid ${C.line}`, color: C.dim, fontSize: 11, lineHeight: 1.6 }}>
         <p>
-          Phase 1 ship #10. Click an article title to open in preview mode (your
+          Gibol Editorial Review Queue · KAS Studio (KAS-11). Click an article title to open in preview mode (your
           editor session is required to view unpublished bodies). Approve writes
           to ce_article_publishes; the public site reads that ledger to gate
           /preview, /match-recap, /standings rendering. Until approved, public
           visits redirect to home.
         </p>
       </footer>
-    </main>
+      </main>
+    </div>
   );
 }

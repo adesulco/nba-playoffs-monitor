@@ -268,7 +268,7 @@ function ConsentGate({ children }) {
 // `/^\/grup$/` is separate from `/^\/grup\//`: the bare Grup tab (GrupList)
 // is a 4a screen too, and without it the legacy masthead + footer wrapped
 // the new shell on that one tab (audit 2026-10-01).
-const FOUR_A_CHROME_ROUTES = [/^\/main$/, /^\/skor$/, /^\/grup$/, /^\/grup\//, /^\/pick\//, /^\/g\//, /^\/p\//, /^\/gugur\//, /^\/bagan(\/|$)/, /^\/simulasi(\/|$)/, /^\/tools(\/|$)/, /^\/ops$/, /^\/masuk$/, /^\/login$/, /^\/profil$/, /^\/papan$/, /^\/aturan$/, /^\/kabar$/];
+const FOUR_A_CHROME_ROUTES = [/^\/main$/, /^\/skor$/, /^\/grup$/, /^\/grup\//, /^\/pick\//, /^\/g\//, /^\/p\//, /^\/gugur\//, /^\/bagan(\/|$)/, /^\/simulasi(\/|$)/, /^\/tools(\/|$)/, /^\/ops$/, /^\/editor$/, /^\/masuk$/, /^\/login$/, /^\/profil$/, /^\/papan$/, /^\/aturan$/, /^\/kabar$/];
 
 /**
  * Renders children (the legacy masthead) only OUTSIDE the 4a shell.

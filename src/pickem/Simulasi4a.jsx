@@ -37,6 +37,9 @@ import TopologyTree4a from './components/TopologyTree4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
 import Logo4a from './components/Logo4a.jsx';
+import ClubShield4a, { dualClubMeshStyle } from './components/ClubShield4a.jsx';
+import StoryTicketModal4a from './components/StoryTicketModal4a.jsx';
+import { IconStoryCard } from './components/ArenaBadges4a.jsx';
 import { IconChevronLeft, IconShare, IconMoon, IconSun, IconSpark, SportIcon } from './components/icons4a.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import { resolveTheme, toggleTheme } from '../lib/theme4a.js';
@@ -75,6 +78,7 @@ export default function Simulasi4a() {
   });
 
   const [shareFeedback, setShareFeedback] = useState(null);
+  const [storyOpen, setStoryOpen] = useState(false);
 
   useEffect(() => {
     if (!topology) return;
@@ -308,11 +312,19 @@ export default function Simulasi4a() {
 
         {/* Champion Reveal + Viral Share / Grup Conversion Card */}
         {summary.champion && (
-          <div style={S.champCard}>
+          <div
+            style={{
+              ...S.champCard,
+              ...dualClubMeshStyle(summary.champion.name, summary.runnerUp?.name || summary.champion.name, { alpha: 0.24 }),
+            }}
+          >
             <div style={S.champEyebrow}>
               {tx('YOUR PREDICTED CHAMPION', 'JUARA VERSI BAGANMU')}
             </div>
-            <div style={S.champName}>{summary.champion.name}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 2 }}>
+              <ClubShield4a name={summary.champion.name} code={summary.champion.code} size={42} />
+              <div style={S.champName}>{summary.champion.name}</div>
+            </div>
             <div style={S.champMeta}>
               {summary.runnerUp
                 ? tx(
@@ -329,12 +341,18 @@ export default function Simulasi4a() {
                   'Tantang Grup WA pakai Bagan Ini →'
                 )}
               </button>
-              <button type="button" onClick={handleShare} style={S.shareBtn}>
-                <IconShare size={15} />
-                <span>
-                  {shareFeedback || tx('Share Champion Card (1080×1080)', 'Bagikan Kartu Juara ke WA')}
-                </span>
-              </button>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+                <button type="button" onClick={handleShare} style={S.shareBtn}>
+                  <IconShare size={15} />
+                  <span>
+                    {shareFeedback || tx('Share 1:1 Card', 'Kartu WA 1:1')}
+                  </span>
+                </button>
+                <button type="button" onClick={() => setStoryOpen(true)} style={S.shareBtn}>
+                  <IconStoryCard size={15} />
+                  <span>{tx('Story 1080×1350', 'Tiket Story 1080×1350')}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -350,6 +368,40 @@ export default function Simulasi4a() {
           onPickWinner={handlePickWinner}
           onPickDetail={handlePickDetail}
           onPromoteGroup={handlePromoteGroup}
+          onApplyState={(nextState) => persistLocal(nextState)}
+        />
+
+        <StoryTicketModal4a
+          open={storyOpen}
+          onClose={() => setStoryOpen(false)}
+          eyebrow={tx('DREAM BRACKET SCENARIO', 'SKENARIO BAGAN IMPIAN')}
+          competitionLabel={lang === 'id' ? competition?.labelI18n?.id : competition?.labelI18n?.en}
+          headline={summary.champion?.name || (lang === 'id' ? competition?.labelI18n?.id : competition?.labelI18n?.en)}
+          subheadline={
+            summary.runnerUp
+              ? tx(`Defeats ${summary.runnerUp.name} in Final${summary.finalDetail ? ` (${summary.finalDetail})` : ''}`, `Kalahkan ${summary.runnerUp.name} di Final${summary.finalDetail ? ` (${summary.finalDetail})` : ''}`)
+              : tx(`${summary.pickedCount}/${summary.totalNodes} matchups simulated`, `${summary.pickedCount}/${summary.totalNodes} laga disimulasikan`)
+          }
+          accentHex={skin.accentHex}
+          heroTeam={summary.champion?.name || ''}
+          rows={[
+            ...(summary.champion ? [{ rank: '#1', label: summary.champion.name, meta: tx('CHAMPION', 'JUARA'), highlight: true }] : []),
+            ...(summary.runnerUp ? [{ rank: '#2', label: summary.runnerUp.name, meta: tx('FINALIST', 'FINALIS') }] : []),
+            ...(topology?.nodes || [])
+              .filter((n) => !n.isFinal && state?.nodes?.[n.id]?.winner)
+              .slice(-3)
+              .map((n, idx) => {
+                const w = state.nodes[n.id].winner;
+                const t = topology.teams[w] || { name: w };
+                return { rank: `S${idx + 1}`, label: t.name, meta: state.nodes[n.id].detail || 'LOLOS' };
+              }),
+          ]}
+          shareUrl={shareUrl}
+          shareText={tx(
+            `My ${competition?.labelI18n?.en || compKey} champion scenario: ${summary.champion?.name || 'Gibol'}!`,
+            `Skenario juara ${competition?.labelI18n?.id || compKey} versiku: ${summary.champion?.name || 'Gibol'}!`
+          )}
+          lang={lang}
         />
 
         {/* Bottom persistent conversion card even before picking champion */}
@@ -515,13 +567,15 @@ const S = {
     cursor: 'pointer',
   },
   champCard: {
-    background: 'var(--g4-ink-block)',
-    color: 'var(--g4-paper)',
+    backgroundColor: 'var(--g4-obsidian-card)',
+    border: '1px solid rgba(16, 185, 129, 0.35)',
+    color: 'var(--g4-obsidian-ink)',
     borderRadius: 'var(--g4-radius-hero)',
-    padding: '16px',
+    padding: '18px',
     display: 'flex',
     flexDirection: 'column',
-    gap: 6,
+    gap: 8,
+    boxShadow: 'var(--g4-shadow-elev)',
   },
   champEyebrow: {
     font: '700 10px/1 var(--g4-font-ui)',

@@ -107,8 +107,8 @@ export default function UpgradeSheet4a({
   };
 
   return (
-    <div role="dialog" aria-modal="true" style={S.backdrop} onClick={onClose}>
-      <div style={S.sheet} onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" className="g4-modal-sheet-backdrop" onClick={onClose}>
+      <div className="g4-modal-sheet-panel" style={S.sheet} onClick={(e) => e.stopPropagation()}>
         <div style={S.topRow}>
           <span style={S.eyebrow}>{tx('GRUP IS FULL', 'GRUP PENUH')}</span>
           <div style={S.currSwitch} role="group" aria-label={tx('Currency', 'Mata uang')}>
@@ -224,13 +224,12 @@ export default function UpgradeSheet4a({
 }
 
 const S = {
-  backdrop: { position: 'fixed', inset: 0, background: 'rgba(23,19,16,0.58)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 65 },
-  sheet: { width: '100%', maxWidth: 480, background: 'var(--g4-bg)', color: 'var(--g4-text)', borderRadius: '18px 18px 0 0', padding: '18px var(--g4-gutter) 26px', boxSizing: 'border-box', fontFamily: 'var(--g4-font-ui)' },
+  sheet: { width: '100%', maxWidth: 480, background: 'var(--g4-surface)', color: 'var(--g4-text)', padding: '18px var(--g4-gutter) 24px', boxSizing: 'border-box', fontFamily: 'var(--g4-font-ui)' },
   topRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  eyebrow: { font: '700 10px/1 var(--g4-font-ui)', letterSpacing: '0.6px', color: 'var(--g4-accent)' },
-  currSwitch: { display: 'inline-flex', border: '1px solid var(--g4-text)', borderRadius: 999, padding: 2, gap: 2 },
+  eyebrow: { font: '700 10px/1 var(--g4-font-mono)', letterSpacing: '0.08em', color: 'var(--g4-accent)' },
+  currSwitch: { display: 'inline-flex', border: '1px solid var(--g4-border-strong)', borderRadius: 999, padding: 2, gap: 2 },
   currBtn: { appearance: 'none', border: 'none', background: 'transparent', color: 'var(--g4-text)', font: '700 10px/1 var(--g4-font-ui)', padding: '4px 7px', borderRadius: 999, cursor: 'pointer', whiteSpace: 'nowrap' },
-  currBtnOn: { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' },
+  currBtnOn: { background: 'var(--g4-accent)', color: '#FFFFFF' },
   title: { font: '800 20px/1.15 var(--g4-font-display)', margin: '8px 0 6px' },
   body: { font: '500 13px/1.45 var(--g4-font-ui)', color: 'var(--g4-text-muted)', margin: '0 0 14px' },
   tiers: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 },

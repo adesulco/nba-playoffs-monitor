@@ -25,6 +25,9 @@ import { listMyGrups, upsertTablePrediction } from './api.js';
 import Logo4a from './components/Logo4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
+import ClubShield4a from './components/ClubShield4a.jsx';
+import StoryTicketModal4a from './components/StoryTicketModal4a.jsx';
+import { IconStoryCard } from './components/ArenaBadges4a.jsx';
 import { IconChevronLeft, IconShare, IconCheck, IconMoon, IconSun, IconSpark, SportIcon } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
@@ -128,6 +131,20 @@ function ToolsHub() {
                 </div>
                 <div style={S.toolTitle}>{p.title[lang] || p.title.id}</div>
                 <div style={S.toolDesc}>{p.subtitle[lang] || p.subtitle.id}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                  {(saved?.slice(0, 3) || p.clubs.slice(0, 3).map((c) => c.code)).map((cCode) => {
+                    const cObj = clubsByCode[cCode];
+                    return (
+                      <ClubShield4a
+                        key={cCode}
+                        name={cObj?.name || cCode}
+                        code={cCode}
+                        accent={cObj?.accent}
+                        size={20}
+                      />
+                    );
+                  })}
+                </div>
                 {champName && (
                   <div style={S.savedDraftTag}>
                     <IconCheck size={12} /> {tx(`Saved #1: ${champName}`, `Tersimpan #1: ${champName}`)}
@@ -206,6 +223,7 @@ function TablePredictorScreen({ slug }) {
   const [lockBusy, setLockBusy] = useState(false);
   const [lockedResult, setLockedResult] = useState(null);
   const [lockErr, setLockErr] = useState(null);
+  const [storyOpen, setStoryOpen] = useState(false);
 
   useEffect(() => {
     const q = searchParams.get('t');
@@ -417,7 +435,10 @@ function TablePredictorScreen({ slug }) {
             <div style={S.summaryGrid}>
               <div>
                 <div style={S.kpiLabel}>{tx('#1 CHAMPION', '#1 JUARA')}</div>
-                <div style={S.kpiVal}>{champion?.name || '—'}</div>
+                <div style={{ ...S.kpiVal, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                  {champion ? <ClubShield4a name={champion.name} code={champion.code} accent={champion.accent} size={22} /> : null}
+                  <span>{champion?.name || '—'}</span>
+                </div>
               </div>
               <div>
                 <div style={S.kpiLabel}>{tx('BOTTOM SPOT', 'POSISI BAWAH')}</div>
@@ -464,15 +485,39 @@ function TablePredictorScreen({ slug }) {
                     opacity: dragIdx === idx ? 0.55 : 1,
                   }}
                 >
-                  <span
-                    style={{
-                      ...S.rankBadge,
-                      background: rank === 1 ? '#15803D' : zone?.color ? `${zone.color}18` : 'var(--g4-bg)',
-                      color: rank === 1 ? '#fff' : zone?.color || 'var(--g4-text)',
-                    }}
-                  >
-                    {rank}
-                  </span>
+                  <label style={{ position: 'relative', display: 'inline-flex', cursor: 'pointer' }}>
+                    <span
+                      style={{
+                        ...S.rankBadge,
+                        background: rank === 1 ? '#10B981' : zone?.color ? `${zone.color}18` : 'var(--g4-bg)',
+                        color: rank === 1 ? '#07090E' : zone?.color || 'var(--g4-text)',
+                      }}
+                      title={tx('Tap to jump to any rank', 'Ketuk angka buat lompat posisi')}
+                    >
+                      {rank}
+                    </span>
+                    <select
+                      aria-label={tx(`Set rank for ${club.name}`, `Posisi ${club.name}`)}
+                      value={idx}
+                      onChange={(e) => handleMove(idx, Number(e.target.value))}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        opacity: 0,
+                        cursor: 'pointer',
+                        width: '100%',
+                        height: '100%',
+                      }}
+                    >
+                      {order.map((_, rIdx) => (
+                        <option key={rIdx} value={rIdx}>
+                          #{rIdx + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <ClubShield4a name={club.name} code={club.code} accent={club.accent} size={24} />
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={S.clubNameRow}>
@@ -604,10 +649,16 @@ function TablePredictorScreen({ slug }) {
               </button>
             </div>
           )}
-          <button type="button" onClick={handleShare} style={S.primaryBtn}>
-            <IconShare size={15} />
-            <span>{shareFeedback || tx('Share Table Card & Link', 'Bagikan Kartu & Link Klasemen')}</span>
-          </button>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+            <button type="button" onClick={handleShare} style={S.primaryBtn}>
+              <IconShare size={15} />
+              <span>{shareFeedback || tx('Share 1:1 Card', 'Kartu WA 1:1')}</span>
+            </button>
+            <button type="button" onClick={() => setStoryOpen(true)} style={S.primaryBtn}>
+              <IconStoryCard size={15} />
+              <span>{tx('Story 1080×1350', 'Tiket Story')}</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={() =>
@@ -619,6 +670,37 @@ function TablePredictorScreen({ slug }) {
           </button>
         </div>
         </div>
+
+        <StoryTicketModal4a
+          open={storyOpen}
+          onClose={() => setStoryOpen(false)}
+          eyebrow={tx('SEASON STANDINGS PREDICTION', 'PREDIKSI KLASEMEN MUSIM')}
+          competitionLabel={compTitle}
+          headline={champion?.name || compTitle}
+          subheadline={tx(
+            `Top 4: ${topFourNames} · Bottom: ${bottomClub?.name || '—'}`,
+            `4 Besar: ${topFourNames} · Bawah: ${bottomClub?.name || '—'}`,
+          )}
+          accentHex={activePredictor.accent}
+          heroTeam={champion?.name || ''}
+          rows={order.slice(0, 6).map((cCode, rIdx) => {
+            const cObj = clubsByCode[cCode];
+            const z = zoneForRank(activePredictor, rIdx + 1);
+            return {
+              rank: `#${rIdx + 1}`,
+              label: cObj?.name || cCode,
+              meta: z?.badge ? (z.badge[lang] || z.badge.id) : cCode,
+              highlight: rIdx === 0,
+            };
+          })}
+          inviteCode={selectedGrupCode || grupQueryCode || ''}
+          shareUrl={`https://www.gibol.co/tools/${activePredictor.slug}?t=${encodeURIComponent(encodeTableQuery(activePredictor, order))}`}
+          shareText={tx(
+            `My ${compTitle} table prediction: #1 ${champion?.name}!`,
+            `Prediksi klasemen ${compTitle} versiku: #1 ${champion?.name}!`,
+          )}
+          lang={lang}
+        />
 
         <KasFooter4a lang={lang} />
       </div>

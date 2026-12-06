@@ -190,7 +190,7 @@ export async function upsertPrediction(payload) {
     const data = await readJson(res);
     if (!res.ok) return { ok: false, error: normalizeError(res, data) };
     trackOnce(`pred:${payload?.fixture_id}`, 'pickem_prediction_saved', { league: payload?.league });
-    invalidateReads('list-predictions', 'league-detail', 'list-leaderboard');
+    invalidateReads('list-predictions', 'league-detail', 'list-leaderboard', 'grup-matrix');
     return { ok: true, prediction: data?.prediction };
   } catch (err) {
     return { ok: false, error: String(err?.message || err) };
@@ -484,20 +484,42 @@ export async function opsPostPlayoff({ adminToken, ...payload }) {
   }
 }
 
-export async function opsEnterFixtures({ adminToken, fixtures, result }) {
+export async function opsEnterFixtures({ adminToken, fixtures, result, live_update }) {
   if (!adminToken) return { ok: false, error: 'admin_token_required' };
   try {
     const res = await fetch(buildUrl('enter-result'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
-      body: JSON.stringify({ fixtures, result }),
+      body: JSON.stringify({ fixtures, result, live_update }),
     });
     const data = await readJson(res);
     if (!res.ok || !data?.ok) return { ok: false, error: normalizeError(res, data) };
-    invalidateReads('list-fixtures', 'league-detail', 'list-leaderboard');
+    invalidateReads('list-fixtures', 'league-detail', 'list-leaderboard', 'grup-matrix');
     return data;
   } catch (err) {
     return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export async function opsGetHealth() {
+  try {
+    const res = await fetch(`${resolveApiOrigin()}/api/health/data-sources`);
+    const data = await readJson(res);
+    if (!data) return { ok: false, error: 'health_unavailable' };
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export async function opsGetEditorialQueue() {
+  try {
+    const res = await fetch(`${resolveApiOrigin()}/content/index.json`);
+    const data = await readJson(res);
+    const items = Array.isArray(data?.articles) ? data.articles : Array.isArray(data) ? data : [];
+    return { ok: true, items };
+  } catch {
+    return { ok: true, items: [] };
   }
 }
 
@@ -900,5 +922,27 @@ export async function listTableLeaderboard({ code, predictor_slug } = {}) {
     return { ok: true, ...data };
   } catch (err) {
     return { ok: false, error: String(err?.message || err), entries: [] };
+  }
+}
+
+/**
+ * getGrupMatrix({ code, matchday? })
+ * Wave R4 — Anti-peek post-lock Grup Pick Matrix. Sends auth bearer when signed
+ * in so the viewer's own open picks display alongside sealed lock badges for peers.
+ */
+export async function getGrupMatrix({ code, matchday } = {}) {
+  if (!code) return { ok: false, error: 'code required', fixtures: [], rows: [] };
+  try {
+    const token = await readBearer();
+    const { res, data } = await cachedGet(
+      buildUrl('grup-matrix', { code, matchday }),
+      token ? { headers: { Authorization: `Bearer ${token}` } } : {},
+    );
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data, 'matrix unavailable'), fixtures: [], rows: [] };
+    }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err), fixtures: [], rows: [] };
   }
 }

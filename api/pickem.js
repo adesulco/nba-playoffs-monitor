@@ -78,6 +78,7 @@ import opsPlayoffHandler from './_lib/pickem/ops-playoff.js';
 import fixtureConsensusHandler from './_lib/pickem/fixture-consensus.js';
 import upsertTablePredictionHandler from './_lib/pickem/upsert-table-prediction.js';
 import listTableLeaderboardHandler from './_lib/pickem/list-table-leaderboard.js';
+import grupMatrixHandler from './_lib/pickem/grup-matrix.js';
 
 const CAPACITOR_ORIGINS = new Set([
   'https://www.gibol.co',
@@ -146,6 +147,7 @@ export default async function handler(req, res) {
     case 'fixture-consensus':      return fixtureConsensusHandler(req, res);
     case 'upsert-table-prediction': return upsertTablePredictionHandler(req, res);
     case 'list-table-leaderboard': return listTableLeaderboardHandler(req, res);
+    case 'grup-matrix':            return grupMatrixHandler(req, res);
     default:
       return res.status(400).json({
         error: 'unknown_action',
@@ -159,7 +161,7 @@ export default async function handler(req, res) {
           'update-league-settings', 'league-detail', 'survivor-board', 'merge-guest',
           'approve-member', 'grant-entitlement', 'rollover-league', 'ops-playoff',
           'get-fixture', 'get-prediction', 'fixture-consensus', 'update-profile', 'leaderboard-national', 'enter-result',
-          'upsert-table-prediction', 'list-table-leaderboard',
+          'upsert-table-prediction', 'list-table-leaderboard', 'grup-matrix',
         ],
       });
   }

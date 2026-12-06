@@ -22,6 +22,12 @@ const CHECKS = [
   { name: 'openf1', url: 'https://api.openf1.org/v1/meetings?meeting_key=1252' },
   { name: 'jolpica-f1', url: 'https://api.jolpi.ca/ergast/f1/current.json' },
   { name: 'espn-soccer-eng1', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
+  {
+    name: 'squiggle-afl',
+    url: 'https://api.squiggle.com.au/?q=teams',
+    headers: { 'User-Agent': 'Gibol.co (halo@gibol.co)' },
+    validate: (body) => Array.isArray(body?.teams) && body.teams.length > 0,
+  },
   // v0.60.6 — football-data-eng probe dropped. Audit ref item #4:
   // free football-data tier doesn't serve EPL data, no hook in src/
   // calls it through the proxy (verified via grep), and the FOOTBALL_DATA_TOKEN

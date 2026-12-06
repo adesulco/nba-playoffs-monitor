@@ -20,6 +20,7 @@
  */
 
 import { IconStar, IconLock, IconLiveDot, IconChevronRight } from './icons4a.jsx';
+import ClubShield4a, { dualClubMeshStyle } from './ClubShield4a.jsx';
 
 const displayFont = 'var(--g4-font-display)';
 const uiFont = 'var(--g4-font-ui)';
@@ -129,7 +130,8 @@ export function MatchCard({
   return (
     <div
       style={{
-        background: 'var(--g4-surface)',
+        backgroundColor: 'var(--g4-surface)',
+        ...dualClubMeshStyle(homeTeam, awayTeam, { alpha: 0.11 }),
         border: '1px solid var(--g4-border)',
         borderRadius: 'var(--g4-radius-card)',
         padding: 'var(--g4-pad-card-sm) var(--g4-pad-card)',
@@ -149,14 +151,21 @@ export function MatchCard({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          margin: '8px 0 10px',
+          gap: 8,
+          margin: '9px 0 11px',
         }}
       >
-        <span style={{ font: `700 15px/1.2 ${uiFont}`, color: 'var(--g4-text)' }}>{homeTeam}</span>
-        <span style={{ font: `600 10px/1 ${uiFont}`, color: 'var(--g4-text-muted)' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, font: `700 14.5px/1.2 ${uiFont}`, color: 'var(--g4-text)' }}>
+          <ClubShield4a name={homeTeam} size={22} />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{homeTeam}</span>
+        </span>
+        <span style={{ font: `600 10px/1 ${monoFont}`, color: 'var(--g4-text-muted)', flexShrink: 0 }}>
           {separator || 'vs'}
         </span>
-        <span style={{ font: `700 15px/1.2 ${uiFont}`, color: 'var(--g4-text)' }}>{awayTeam}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, font: `700 14.5px/1.2 ${uiFont}`, color: 'var(--g4-text)' }}>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{awayTeam}</span>
+          <ClubShield4a name={awayTeam} size={22} />
+        </span>
       </div>
 
       <div style={{ display: 'flex', gap: 6 }}>
@@ -403,20 +412,29 @@ export function LiveTile({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 8,
           margin: '8px 0',
         }}
       >
-        <span style={{ font: `700 16px/1.2 ${uiFont}`, color: 'var(--g4-text)' }}>{homeTeam}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, font: `700 15px/1.2 ${uiFont}`, color: 'var(--g4-text)' }}>
+          <ClubShield4a name={homeTeam} size={22} />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{homeTeam}</span>
+        </span>
         <span
+          className="g4-tabular"
           style={{
-            font: `800 25px/1 ${displayFont}`,
+            font: `800 24px/1 ${displayFont}`,
             letterSpacing: 'var(--g4-track-display)',
             color: live ? 'var(--g4-accent)' : 'var(--g4-text)',
+            flexShrink: 0,
           }}
         >
           {homeScore}–{awayScore}
         </span>
-        <span style={{ font: `700 16px/1.2 ${uiFont}`, color: 'var(--g4-text)' }}>{awayTeam}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, font: `700 15px/1.2 ${uiFont}`, color: 'var(--g4-text)' }}>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{awayTeam}</span>
+          <ClubShield4a name={awayTeam} size={22} />
+        </span>
       </div>
 
       {pickStatus && (

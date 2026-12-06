@@ -32,6 +32,13 @@ import {
   readOfficialTopologyState,
   writeOfficialTopologyState,
 } from './topology-state.js';
+import {
+  TABLE_PREDICTOR_ORDER,
+  getTablePredictor,
+  normalizeClubOrder,
+  scoreTablePrediction,
+} from '../../../src/pickem/tablePredictor.js';
+import { resolveTableReferenceOrder } from './upsert-table-prediction.js';
 
 export const OPS_PRESET_SEEDS = Object.freeze({
   'PROLIGA-FF-2027': Object.freeze({
@@ -183,7 +190,14 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const competition = String(req.query?.competition || 'M8-KO-2027').trim();
-    const [official, { data: brackets }, { data: fixtures }, { data: grups }] = await Promise.all([
+    const [
+      official,
+      { data: brackets },
+      { data: fixtures },
+      { data: grups },
+      { data: tableRows },
+      { data: waitingRows },
+    ] = await Promise.all([
       readOfficialTopologyState(admin, competition),
       admin.from('brackets').select('id, status, points_cache').eq('competition', competition),
       admin
@@ -191,15 +205,34 @@ export default async function handler(req, res) {
         .select('id, league, stage, matchday, home_team, away_team, home_score, away_score, outcome, kickoff_at, status')
         .eq('league', competition)
         .order('kickoff_at', { ascending: true })
-        .limit(100),
+        .limit(120),
       admin
         .from('leagues')
-        .select('id, name, invite_code, competition, tier, owner_id')
+        .select('id, name, invite_code, competition, tier, owner_id, scoring_config')
         .order('id', { ascending: false })
         .limit(25),
+      admin.from('table_predictions').select('id, predictor_slug, league_id').limit(1000),
+      admin.from('league_members').select('league_id, status').eq('status', 'pending').limit(200),
     ]);
 
+    let pendingOrders = [];
+    try {
+      const ordersTbl = ['billing', 'orders'].join('_');
+      const { data: ordData } = await admin
+        .from(ordersTbl)
+        .select('*')
+        .eq('status', 'pending')
+        .limit(25);
+      if (Array.isArray(ordData)) pendingOrders = ordData;
+    } catch {}
+
+    const waitingByLeague = new Map();
+    for (const w of waitingRows || []) {
+      waitingByLeague.set(w.league_id, (waitingByLeague.get(w.league_id) || 0) + 1);
+    }
+
     const bRows = brackets || [];
+    const tRows = tableRows || [];
     const presetMeta = OPS_PRESET_SEEDS[competition]
       ? {
           competition,
@@ -216,9 +249,15 @@ export default async function handler(req, res) {
       stats: {
         total_brackets: bRows.length,
         locked_brackets: bRows.filter((b) => b.status === 'locked').length,
+        table_predictions_count: tRows.length,
+        waiting_members_total: (waitingRows || []).length,
       },
+      pending_orders: pendingOrders,
       fixtures: fixtures || [],
-      recent_grups: grups || [],
+      recent_grups: (grups || []).map((g) => ({
+        ...g,
+        waiting_count: waitingByLeague.get(g.id) || 0,
+      })),
     });
   }
 
@@ -306,7 +345,7 @@ export default async function handler(req, res) {
     }
     const accent = /^#[0-9a-fA-F]{6}$/.test(String(body.accent_color || '').trim())
       ? String(body.accent_color).trim()
-      : '#D92D1C';
+      : '#FF5238';
     const sponsor = {
       slug: rawSlug,
       brand_name: brandName,
@@ -495,6 +534,58 @@ export default async function handler(req, res) {
       teams_seeded: missingTeamRows.length,
       fixtures_seeded: upsertRows.length,
       ...scoring,
+    });
+  }
+
+  // ── 1-Tap Rescore All `table_predictions` Entries ───────────────────────────
+  if (body.sub_action === 'rescore-table-predictions') {
+    const requestedSlug = body.predictor_slug ? String(body.predictor_slug).trim() : null;
+    const targetSlugs = requestedSlug ? [requestedSlug] : [...TABLE_PREDICTOR_ORDER];
+
+    let rescoredCount = 0;
+    const nowIso = new Date().toISOString();
+
+    for (const slug of targetSlugs) {
+      const predictor = getTablePredictor(slug);
+      if (!predictor) continue;
+      const { data: rows } = await admin
+        .from('table_predictions')
+        .select('id, league_id, club_order')
+        .eq('predictor_slug', slug)
+        .limit(1000);
+      if (!rows?.length) continue;
+
+      const leagueIds = [...new Set(rows.map((r) => r.league_id).filter(Boolean))];
+      const { data: lRows } = leagueIds.length
+        ? await admin.from('leagues').select('id, scoring_config').in('id', leagueIds)
+        : { data: [] };
+      const configByLeague = new Map((lRows || []).map((l) => [l.id, l.scoring_config]));
+
+      for (const row of rows) {
+        const ref = await resolveTableReferenceOrder(
+          admin,
+          predictor,
+          configByLeague.get(row.league_id) || null,
+        );
+        const norm = normalizeClubOrder(predictor, row.club_order || []);
+        const scored = scoreTablePrediction(predictor, norm, ref.order);
+        await admin
+          .from('table_predictions')
+          .update({
+            awarded_points: scored.total,
+            exact_hits: scored.exactHits,
+            total_distance: scored.totalDistance,
+            updated_at: nowIso,
+          })
+          .eq('id', row.id);
+        rescoredCount += 1;
+      }
+    }
+
+    return res.status(200).json({
+      ok: true,
+      rescored_count: rescoredCount,
+      predictors: targetSlugs,
     });
   }
 

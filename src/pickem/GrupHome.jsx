@@ -23,6 +23,7 @@ import {
   peerBracket,
   rolloverGrup,
   listTableLeaderboard,
+  getGrupMatrix,
 } from './api.js';
 import {
   TABLE_PREDICTOR_ORDER,
@@ -47,7 +48,19 @@ import {
 import { LeaderboardRow } from './components/primitives4a.jsx';
 import NicknameNudge4a from './components/NicknameNudge4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
-import { IconChevronLeft, IconWhatsApp, IconCopy, IconCheck } from './components/icons4a.jsx';
+import KasFooter4a from './components/KasFooter4a.jsx';
+import ClubShield4a, { dualClubMeshStyle } from './components/ClubShield4a.jsx';
+import GrupPickMatrix4a from './components/GrupPickMatrix4a.jsx';
+import StoryTicketModal4a from './components/StoryTicketModal4a.jsx';
+import {
+  IconGiftReward,
+  IconCapTopi,
+  IconCrownChamp,
+  IconTargetExact,
+  IconBoltUnderdog,
+  IconStoryCard,
+} from './components/ArenaBadges4a.jsx';
+import { IconChevronLeft, IconWhatsApp, IconCopy, IconCheck, IconShield } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import SEO from '../components/SEO.jsx';
@@ -84,13 +97,19 @@ function GrupHomeInner() {
   const [approving, setApproving] = useState(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
 
-  // P1 + Wave A4: Klasemen filter ('total' | 'bracket' | 'match' | 'table')
-  const [boardTab, setBoardTab] = useState(() =>
-    searchParams.get('tab') === 'table' ? 'table' : 'total'
-  );
+  // P1 + Wave R4: Klasemen filter ('total' | 'matrix' | 'bracket' | 'match' | 'table')
+  const [boardTab, setBoardTab] = useState(() => {
+    const t = searchParams.get('tab');
+    if (t === 'table' || t === 'matrix') return t;
+    return 'total';
+  });
   const [tableSlug, setTableSlug] = useState(() => searchParams.get('predictor') || '');
   const [tableBoard, setTableBoard] = useState(null);
   const [tableLoading, setTableLoading] = useState(false);
+  const [matrixMatchday, setMatrixMatchday] = useState(null);
+  const [matrixData, setMatrixData] = useState(null);
+  const [matrixLoading, setMatrixLoading] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
   const [recapCopied, setRecapCopied] = useState(false);
 
   // P2: Peer Bracket X-Ray ("Intip Bagan Teman")
@@ -239,6 +258,23 @@ function GrupHomeInner() {
     })();
     return () => { cancelled = true; };
   }, [boardTab, league?.invite_code, activeTableSlug]);
+
+  useEffect(() => {
+    if (boardTab !== 'matrix' || !league?.invite_code) return undefined;
+    let cancelled = false;
+    setMatrixLoading(true);
+    (async () => {
+      const res = await getGrupMatrix({
+        code: league.invite_code,
+        matchday: matrixMatchday,
+      });
+      if (cancelled) return;
+      setMatrixLoading(false);
+      if (res?.ok) setMatrixData(res);
+    })();
+    return () => { cancelled = true; };
+  }, [boardTab, league?.invite_code, matrixMatchday]);
+
   const skin = useMemo(
     () => skinForCompetition(league?.competition, competition),
     [league?.competition, competition]
@@ -443,8 +479,9 @@ function GrupHomeInner() {
       <div className="g4-body" style={S.body}>
         {komandanBanner && (
           <div style={{ ...S.consensusCard, borderColor: 'var(--g4-win)', background: 'var(--g4-win-bg)' }}>
-            <div style={{ font: '800 12px/1.3 var(--g4-font-display)', color: 'var(--g4-win)' }}>
-              🎁 {tx('Komandan Rewards Unlocked!', 'Komandan Rewards Aktif!')}
+            <div style={{ font: '800 12px/1.3 var(--g4-font-display)', color: 'var(--g4-win)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <IconGiftReward size={14} />
+              <span>{tx('Komandan Rewards Unlocked!', 'Komandan Rewards Aktif!')}</span>
             </div>
             <div style={{ font: '500 11px/1.4 var(--g4-font-ui)', color: 'var(--g4-text)', marginTop: 3 }}>
               {tx(
@@ -452,72 +489,6 @@ function GrupHomeInner() {
                 'Grup aktifmu mendapat Playoff Pass gratis untuk turnamen baru ini.'
               )}
             </div>
-          </div>
-        )}
-
-        {league.sponsor?.brand_name && (
-          <div
-            style={{
-              ...S.card,
-              padding: '12px 14px',
-              borderTop: `4px solid ${league.sponsor.accent_color || 'var(--g4-scarlet)'}`,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <span
-                style={{
-                  font: '700 10px/1 var(--g4-font-ui)',
-                  letterSpacing: '0.5px',
-                  textTransform: 'uppercase',
-                  color: league.sponsor.accent_color || 'var(--g4-scarlet)',
-                }}
-              >
-                ✓ {tx('VERIFIED PARTNER', 'GRUP PARTNER RESMI')} · {league.sponsor.brand_name}
-              </span>
-              {league.sponsor.slug && (
-                <span style={{ font: '600 10px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)' }}>
-                  gibol.co/p/{league.sponsor.slug}
-                </span>
-              )}
-            </div>
-            {league.sponsor.tagline && (
-              <div style={{ font: '700 13px/1.3 var(--g4-font-ui)', marginTop: 6 }}>
-                {league.sponsor.tagline}
-              </div>
-            )}
-            {league.sponsor.prize_summary && (
-              <div style={{ font: '600 11px/1.35 var(--g4-font-ui)', color: 'var(--g4-text-muted)', marginTop: 4 }}>
-                🎁 {league.sponsor.prize_summary}
-              </div>
-            )}
-          </div>
-        )}
-
-        {!user && (
-          <div style={{ ...S.card, marginTop: 6 }}>
-            <div style={{ padding: '12px 14px 0' }}>
-              <div style={S.nextEyebrow}>{tx('YOUR PICKS ARE ON THIS DEVICE', 'PICKMU ADA DI PERANGKAT INI')}</div>
-              <div style={{ ...S.nextMatch, marginBottom: 4 }}>
-                {tx('Sign in once to claim them and join this grup.', 'Masuk sekali buat klaim pick dan gabung grup ini.')}
-              </div>
-            </div>
-            <button type="button" onClick={handleClaimAndJoin} style={S.pickCta}>
-              {tx('Claim picks & join →', 'Klaim pick & gabung →')}
-            </button>
-          </div>
-        )}
-        {user && !me && (
-          <div style={{ ...S.card, marginTop: 6 }}>
-            <div style={{ padding: '12px 14px 0' }}>
-              <div style={S.nextEyebrow}>{tx('NOT A MEMBER YET', 'BELUM JADI ANGGOTA')}</div>
-              <div style={{ ...S.nextMatch, marginBottom: 4 }}>
-                {tx('Your picks count here once you join.', 'Pickmu dihitung di sini begitu kamu gabung.')}
-              </div>
-            </div>
-            <button type="button" disabled={joining} onClick={handleJoin} style={S.pickCta}>
-              {joining ? tx('Joining…', 'Gabung…') : tx('Join grup →', 'Gabung grup →')}
-            </button>
-            {joinError && <p style={{ ...S.muted, padding: 10 }}>{joinError}</p>}
           </div>
         )}
 
@@ -529,144 +500,520 @@ function GrupHomeInner() {
           />
         )}
 
-        {/* P2: Grup Champion Consensus Strip (unlocked post-lock!) */}
-        {league.can_reveal_brackets && Array.isArray(league.champion_consensus) && league.champion_consensus.length > 0 && (
-          <div style={S.consensusCard}>
-            <div style={S.nextEyebrow}>
-              {tx('GRUP CHAMPION CONSENSUS', 'JAGOAN JUARA GRUP INI')}
-            </div>
-            <div style={S.consensusPills}>
-              {league.champion_consensus.map((c) => (
-                <span key={c.code} style={S.consensusChip}>
-                  <strong>{c.name}</strong> · {c.count}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Wave 2 + Wave 3: Superbru-style Topi Pekan (Yellow Cap Weekly Round Winner) + 1-Tap Share */}
-        {league.latest_round_cap && Array.isArray(league.latest_round_cap.winner_names) && league.latest_round_cap.winner_names.length > 0 && (
-          <div
-            style={{
-              ...S.consensusCard,
-              borderColor: '#C58B00',
-              background: 'var(--g4-star-bg)',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-            }}
-          >
-            <div style={{ minWidth: 0 }}>
-              <div style={{ ...S.nextEyebrow, color: '#9A6700' }}>
-                🧢 {tx(`ROUND ${league.latest_round_cap.matchday} WINNER · YELLOW CAP`, `TOPI PEKAN ${league.latest_round_cap.matchday} · JUARA PEKAN`)}
-              </div>
-              <div style={{ font: '700 13px/1.35 var(--g4-font-ui)', color: 'var(--g4-text)', marginTop: 3 }}>
-                {league.latest_round_cap.winner_names.join(', ')} · {league.latest_round_cap.points} {tx('pts', 'poin')}
-              </div>
-            </div>
-            <button
-              type="button"
-              style={{ ...S.copyPill, background: '#B87E00', color: '#fff' }}
-              onClick={() => {
-                const capWinners = league.latest_round_cap.winner_names.join(' & ');
-                const firstWinnerId = league.latest_round_cap.winner_ids?.[0];
-                const winnerMember = firstWinnerId ? active.find((m) => m.user_id === firstWinnerId) : null;
-                const capCount = winnerMember?.round_caps || 1;
-                shareCard({
-                  type: 'juara',
-                  params: {
-                    context: tx(`ROUND ${league.latest_round_cap.matchday} YELLOW CAP`, `TOPI PEKAN ${league.latest_round_cap.matchday}`),
-                    name: capCount > 1 ? `${capWinners} (Topi x${capCount})` : capWinners,
-                    points: league.latest_round_cap.points,
-                    members: active.length,
-                    grup: league.name,
-                    code: league.invite_code,
-                    ...(league.sponsor?.brand_name ? { sponsor: league.sponsor.brand_name } : {}),
-                    ...(league.sponsor?.accent_color ? { accent: league.sponsor.accent_color } : {}),
-                  },
-                  title: `${league.name} — Topi Pekan ${league.latest_round_cap.matchday}`,
-                  text: tx(
-                    `Round ${league.latest_round_cap.matchday} Yellow Cap in ${league.name}: ${capWinners} (${league.latest_round_cap.points} pts)!`,
-                    `Peraih Topi Pekan ${league.latest_round_cap.matchday} di grup ${league.name}: ${capWinners} (${league.latest_round_cap.points} poin)!`
-                  ),
-                  url: inviteUrl,
-                });
-              }}
-            >
-              {tx('Share cap', 'Bagikan Topi')}
-            </button>
-          </div>
-        )}
-
-        {/* Klasemen Header + Unified Total / Bagan / Laga / Klasemen Tebakan Filter Pills */}
-        <div style={{ ...S.sectionRule, flexWrap: 'wrap', gap: 6 }}>
-          <span style={S.sectionTitle}>{tx('Standings', 'Klasemen')}</span>
-          <div style={S.boardTabs}>
-            {(hasBracketMode
-              ? [
-                  { key: 'total', en: 'Total', id: 'Total' },
-                  { key: 'bracket', en: 'Bracket', id: 'Bagan' },
-                  { key: 'match', en: 'Matches', id: 'Laga' },
-                  { key: 'table', en: 'Table Contest', id: 'Klasemen Tebakan' },
-                ]
-              : [
-                  { key: 'total', en: 'Matches', id: 'Laga' },
-                  { key: 'table', en: 'Table Contest', id: 'Klasemen Tebakan' },
-                ]
-            ).map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setBoardTab(t.key)}
+        <div className="g4-clubhouse-grid">
+          {/* ══ PANE 1 (LEFT): NEXT MATCH, MEMBER ACTIONS & MODES ═════════════ */}
+          <div className="g4-clubhouse-left" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {league.sponsor?.brand_name && (
+              <div
                 style={{
-                  ...S.boardTabBtn,
-                  ...(boardTab === t.key
-                    ? { background: 'var(--g4-ink-block)', color: 'var(--g4-paper)' }
-                    : {}),
+                  ...S.card,
+                  padding: '12px 14px',
+                  borderTop: `4px solid ${league.sponsor.accent_color || '#FF5238'}`,
                 }}
               >
-                {lang === 'id' ? t.id : t.en}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {boardTab === 'table' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-              {TABLE_PREDICTOR_ORDER.map((slug) => {
-                const p = TABLE_PREDICTORS[slug];
-                const isOn = slug === activeTableSlug;
-                return (
-                  <button
-                    key={slug}
-                    type="button"
-                    onClick={() => setTableSlug(slug)}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span
                     style={{
-                      ...S.boardTabBtn,
-                      border: '1px solid var(--g4-border)',
-                      borderRadius: 999,
-                      padding: '5px 10px',
-                      whiteSpace: 'nowrap',
-                      ...(isOn ? { background: p.accent, color: '#fff', borderColor: p.accent } : {}),
+                      font: '700 10px/1 var(--g4-font-mono)',
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      color: league.sponsor.accent_color || '#FF5238',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
                     }}
                   >
-                    {p.region} · {slug === 'super-league' ? 'Super League' : slug === 'premier-league' ? 'EPL' : slug.toUpperCase()}
+                    <IconShield size={12} />
+                    <span>{tx('VERIFIED PARTNER', 'GRUP PARTNER RESMI')} · {league.sponsor.brand_name}</span>
+                  </span>
+                  {league.sponsor.slug && (
+                    <span style={{ font: '600 10px/1 var(--g4-font-mono)', color: 'var(--g4-text-muted)' }}>
+                      gibol.co/p/{league.sponsor.slug}
+                    </span>
+                  )}
+                </div>
+                {league.sponsor.tagline && (
+                  <div style={{ font: '700 13px/1.3 var(--g4-font-ui)', marginTop: 6 }}>
+                    {league.sponsor.tagline}
+                  </div>
+                )}
+                {league.sponsor.prize_summary && (
+                  <div style={{ font: '600 11px/1.35 var(--g4-font-ui)', color: 'var(--g4-gold)', marginTop: 5, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IconGiftReward size={13} />
+                    <span>{league.sponsor.prize_summary}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!user && (
+              <div style={S.card}>
+                <div style={{ padding: '12px 14px 0' }}>
+                  <div style={S.nextEyebrow}>{tx('YOUR PICKS ARE ON THIS DEVICE', 'PICKMU ADA DI PERANGKAT INI')}</div>
+                  <div style={{ ...S.nextMatch, marginBottom: 4 }}>
+                    {tx('Sign in once to claim them and join this grup.', 'Masuk sekali buat klaim pick dan gabung grup ini.')}
+                  </div>
+                </div>
+                <button type="button" onClick={handleClaimAndJoin} style={S.pickCta}>
+                  {tx('Claim picks & join →', 'Klaim pick & gabung →')}
+                </button>
+              </div>
+            )}
+            {user && !me && (
+              <div style={S.card}>
+                <div style={{ padding: '12px 14px 0' }}>
+                  <div style={S.nextEyebrow}>{tx('NOT A MEMBER YET', 'BELUM JADI ANGGOTA')}</div>
+                  <div style={{ ...S.nextMatch, marginBottom: 4 }}>
+                    {tx('Your picks count here once you join.', 'Pickmu dihitung di sini begitu kamu gabung.')}
+                  </div>
+                </div>
+                <button type="button" disabled={joining} onClick={handleJoin} style={S.pickCta}>
+                  {joining ? tx('Joining…', 'Gabung…') : tx('Join grup →', 'Gabung grup →')}
+                </button>
+                {joinError && <p style={{ ...S.muted, padding: 10 }}>{joinError}</p>}
+              </div>
+            )}
+
+            {nextFixture && (
+              <div
+                style={{
+                  ...S.card,
+                  ...dualClubMeshStyle(nextFixture.home_team, nextFixture.away_team, { alpha: 0.16 }),
+                }}
+              >
+                <div style={S.nextRow}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={S.nextEyebrow}>{tx('NEXT LOCK', 'LOCK BERIKUTNYA')}</div>
+                    <div style={{ ...S.nextMatch, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                      <ClubShield4a name={nextFixture.home_team} size={20} />
+                      <span>{nextFixture.home_team}</span>
+                      <span style={{ color: 'var(--g4-text-muted)', fontSize: 11 }}>vs</span>
+                      <span>{nextFixture.away_team}</span>
+                      <ClubShield4a name={nextFixture.away_team} size={20} />
+                    </div>
+                  </div>
+                  <Countdown4a lockAt={nextFixture.lock_at || nextFixture.kickoff_at} lang={lang} />
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(`/pick/${nextFixture.id}?league=${encodeURIComponent(league.competition)}&invite=${encodeURIComponent(league.invite_code)}`)
+                  }
+                  style={S.pickCta}
+                >
+                  {tx('Pick now →', 'Pick sekarang →')}
+                </button>
+              </div>
+            )}
+
+            {notPicked.length > 0 && (
+              <div style={{ ...S.nudge, background: skin.accent }}>
+                <div>
+                  <div style={S.nudgeTitle}>
+                    {league.bracket_nudge_mode
+                      ? tx(
+                          `${notPicked.length} ${notPicked.length === 1 ? 'member has' : 'members have'} no bracket yet`,
+                          `${notPicked.length} anggota belum isi bagan`
+                        )
+                      : tx(
+                          `${notPicked.length} ${notPicked.length === 1 ? 'member has' : 'members have'} not picked`,
+                          `${notPicked.length} anggota belum pick`
+                        )}
+                  </div>
+                  <div style={S.nudgeMeta}>
+                    {secondsLeft != null
+                      ? tx('nudge them before the lock', 'colek sebelum terkunci')
+                      : tx('nudge them on WhatsApp', 'colek mereka di WhatsApp')}
+                  </div>
+                </div>
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={S.waPill}
+                  onClick={() => trackEvent('pickem_share', { card: 'nudge', via: 'wa' })}
+                >
+                  <IconWhatsApp size={14} /> {tx('via WA', 'via WA')}
+                </a>
+              </div>
+            )}
+
+            {hasBracketMode && (
+              <button
+                type="button"
+                onClick={() => navigate(`/bagan/${encodeURIComponent(league.competition)}?grup=${encodeURIComponent(league.invite_code)}`)}
+                style={S.gugurStrip}
+              >
+                <span style={{ minWidth: 0, textAlign: 'left' }}>
+                  <span style={S.gugurTitle}>{tx('Playoff Bracket', 'Bagan Playoff')}</span>
+                  <span style={S.gugurMeta}>
+                    {tx(
+                      'Lock your full path to the Final + Babak Baru (0.75×) second chance.',
+                      'Kunci jalur juaramu sampai Final + tiket Babak Baru (0,75×).'
+                    )}
+                  </span>
+                </span>
+                <span style={S.gugurGo}>→</span>
+              </button>
+            )}
+
+            {league?.enabled_modes?.survivor ? (
+              <button
+                type="button"
+                onClick={() => navigate(`/gugur/${league.invite_code}`)}
+                style={S.gugurStrip}
+              >
+                <span style={{ minWidth: 0, textAlign: 'left' }}>
+                  <span style={S.gugurTitle}>Gugur</span>
+                  <span style={S.gugurMeta}>
+                    {tx('One team a week. Wrong once and out.', 'Satu tim per pekan. Salah sekali langsung gugur.')}
+                  </span>
+                </span>
+                <span style={S.gugurGo}>→</span>
+              </button>
+            ) : user?.id === league?.owner_id && competition?.hasSurvivor ? (
+              <button
+                type="button"
+                disabled={gugurToggling}
+                onClick={enableGugur}
+                style={{ ...S.gugurStrip, background: 'var(--g4-surface)', color: 'var(--g4-text)', border: '1px dashed var(--g4-border-strong)' }}
+              >
+                <span style={{ minWidth: 0, textAlign: 'left' }}>
+                  <span style={S.gugurTitle}>{tx('Turn on Gugur?', 'Aktifkan Gugur?')}</span>
+                  <span style={{ ...S.gugurMeta, opacity: 0.7 }}>
+                    {tx('Survivor mode — last one standing wins the grup.', 'Mode survivor — yang terakhir bertahan juara grup.')}
+                  </span>
+                </span>
+                <span style={S.gugurGo}>{gugurToggling ? '…' : '+'}</span>
+              </button>
+            ) : null}
+
+            {user?.id === league?.owner_id && members.some((m) => m.status === 'pending') && (
+              <div style={{ ...S.card, padding: '12px 14px' }}>
+                <div style={S.nextEyebrow}>{tx('WAITING TO JOIN', 'MENUNGGU DISETUJUI')}</div>
+                {members.filter((m) => m.status === 'pending').map((m) => (
+                  <div key={m.user_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0 0' }}>
+                    <span style={{ ...S.nextMatch, flex: 1, minWidth: 0 }}>{m.display_name}</span>
+                    <button type="button" disabled={!!approving} onClick={() => approve(m.user_id)} style={S.copyPill}>
+                      {approving === m.user_id ? '…' : tx('Approve', 'Setujui')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {user?.id === league?.owner_id && rolloverChoices.length > 0 && (
+              <div style={S.rollCard}>
+                {!rollOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setRollOpen(true)}
+                    style={S.rollTrigger}
+                  >
+                    <span style={{ textAlign: 'left' }}>
+                      <span style={{ display: 'block', font: '800 13px/1.2 var(--g4-font-display)' }}>
+                        {tx('Next Playoff Window / Clone Grup', 'Lanjut Turnamen Baru / Gandakan Grup')}
+                      </span>
+                      <span style={{ display: 'block', font: '500 11px/1.35 var(--g4-font-ui)', color: 'var(--g4-text-muted)', marginTop: 2 }}>
+                        {tx('Keep the same members & invite link across tournaments.', 'Bawa semua anggota ke turnamen berikutnya tanpa ganti link.')}
+                      </span>
+                    </span>
+                    <span style={{ font: '800 16px/1 var(--g4-font-display)' }}>→</span>
                   </button>
-                );
-              })}
+                ) : (
+                  <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={S.nextEyebrow}>{tx('COMMISSIONER ROLLOVER', 'KOMISIONER · TURNAMEN BARU')}</span>
+                      <button type="button" onClick={() => setRollOpen(false)} style={S.textClose}>✕</button>
+                    </div>
+                    <select
+                      value={rollTarget}
+                      onChange={(e) => setRollTarget(e.target.value)}
+                      style={S.select}
+                    >
+                      {rolloverChoices.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {(lang === 'id' ? c.labelLongI18n.id : c.labelLongI18n.en)} ({c.season})
+                        </option>
+                      ))}
+                    </select>
+                    {rollMsg && <p style={{ ...S.tapHint, color: 'var(--g4-scarlet)', margin: 0 }}>{rollMsg}</p>}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <button
+                        type="button"
+                        disabled={rollBusy}
+                        onClick={() => executeRollover('rollover')}
+                        style={S.rollPrimary}
+                      >
+                        {tx(
+                          'Archive Trophy & Move This Grup →',
+                          'Simpan Trofi & Pindahkan Grup Ini →'
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={rollBusy}
+                        onClick={() => executeRollover('clone')}
+                        style={S.rollSecondary}
+                      >
+                        {tx(
+                          'Overlapping? Clone Roster to Sibling Grup',
+                          'Jalan Bareng? Gandakan Anggota ke Grup Baru'
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* ══ PANE 2 (CENTER): STANDINGS, PICK MATRIX & TABLE CONTEST ══════ */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+            <div style={{ ...S.sectionRule, flexWrap: 'wrap', gap: 6 }}>
+              <span style={S.sectionTitle}>{tx('Clubhouse Arena', 'Klasemen & Matriks')}</span>
+              <div style={{ ...S.boardTabs, flexWrap: 'wrap' }}>
+                {(hasBracketMode
+                  ? [
+                      { key: 'total', en: 'Total', id: 'Total' },
+                      { key: 'matrix', en: 'Pick Matrix', id: 'Matrix Laga' },
+                      { key: 'bracket', en: 'Bracket', id: 'Bagan' },
+                      { key: 'match', en: 'Matches', id: 'Laga' },
+                      { key: 'table', en: 'Table Contest', id: 'Klasemen Tebakan' },
+                    ]
+                  : [
+                      { key: 'total', en: 'Standings', id: 'Klasemen' },
+                      { key: 'matrix', en: 'Pick Matrix', id: 'Matrix Laga' },
+                      { key: 'table', en: 'Table Contest', id: 'Klasemen Tebakan' },
+                    ]
+                ).map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setBoardTab(t.key)}
+                    style={{
+                      ...S.boardTabBtn,
+                      ...(boardTab === t.key
+                        ? { background: 'var(--g4-accent)', color: '#FFFFFF', borderColor: 'var(--g4-accent)' }
+                        : {}),
+                    }}
+                  >
+                    {lang === 'id' ? t.id : t.en}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {Array.isArray(tableBoard?.champion_consensus) && tableBoard.champion_consensus.length > 0 && (
+            {boardTab === 'matrix' ? (
+              <GrupPickMatrix4a
+                matrix={matrixData}
+                loading={matrixLoading}
+                skin={skin}
+                viewerUserId={user?.id || null}
+                onSelectMatchday={(md) => setMatrixMatchday(md)}
+                onOpenFixture={(fx) =>
+                  navigate(`/pick/${fx.id}?league=${encodeURIComponent(league.competition)}&invite=${encodeURIComponent(league.invite_code)}`)
+                }
+                lang={lang}
+              />
+            ) : boardTab === 'table' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+                  {TABLE_PREDICTOR_ORDER.map((slug) => {
+                    const p = TABLE_PREDICTORS[slug];
+                    const isOn = slug === activeTableSlug;
+                    return (
+                      <button
+                        key={slug}
+                        type="button"
+                        onClick={() => setTableSlug(slug)}
+                        style={{
+                          ...S.boardTabBtn,
+                          border: '1px solid var(--g4-border)',
+                          borderRadius: 999,
+                          padding: '5px 10px',
+                          whiteSpace: 'nowrap',
+                          ...(isOn ? { background: p.accent, color: '#fff', borderColor: p.accent } : {}),
+                        }}
+                      >
+                        {p.region} · {slug === 'super-league' ? 'Super League' : slug === 'premier-league' ? 'EPL' : slug.toUpperCase()}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {Array.isArray(tableBoard?.champion_consensus) && tableBoard.champion_consensus.length > 0 && (
+                  <div style={S.consensusCard}>
+                    <div style={S.nextEyebrow}>
+                      {tx('GRUP #1 TABLE CONSENSUS', 'JAGOAN #1 KLASEMEN GRUP')}
+                    </div>
+                    <div style={S.consensusPills}>
+                      {tableBoard.champion_consensus.map((c) => (
+                        <span key={c.code} style={S.consensusChip}>
+                          <strong>{c.name}</strong> · {c.count}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div style={S.card}>
+                  {tableLoading ? (
+                    <p style={{ ...S.muted, padding: 18 }}>
+                      {tx('Loading table standings…', 'Memuat klasemen tebakan…')}
+                    </p>
+                  ) : !tableBoard?.entries?.length ? (
+                    <div style={{ padding: '14px 14px 4px' }}>
+                      <div style={S.nextEyebrow}>
+                        {tx('SEASON TABLE CONTEST', 'KLASEMEN TEBAKAN MUSIM')}
+                      </div>
+                      <p style={{ ...S.muted, padding: '6px 0 10px', textAlign: 'left' }}>
+                        {tx(
+                          'No member has locked a season table prediction yet. Be the first in this grup!',
+                          'Belum ada anggota grup yang mengunci tebakan klasemen. Jadi yang pertama di grupmu!'
+                        )}
+                      </p>
+                    </div>
+                  ) : (
+                    tableBoard.entries.map((entry, idx) => (
+                      <LeaderboardRow
+                        key={entry.user_id}
+                        rank={idx + 1}
+                        name={`${entry.display_name} · ★${entry.champion_code} (±${entry.total_distance})`}
+                        avatarColor={avatarColor(entry.user_id)}
+                        points={entry.points}
+                        isYou={!!user && entry.user_id === user.id}
+                        last={idx === tableBoard.entries.length - 1}
+                      />
+                    ))
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(
+                        `/tools/${encodeURIComponent(activeTableSlug)}?grup=${encodeURIComponent(league.invite_code)}`
+                      )
+                    }
+                    style={S.pickCta}
+                  >
+                    {tx('Build / Update Your Table Prediction →', 'Susun / Ubah Klasemen Tebakanmu →')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div style={S.card}>
+                {active.length === 0 ? (
+                  <p style={{ ...S.muted, padding: 18 }}>
+                    {tx('No members yet.', 'Belum ada anggota.')}
+                  </p>
+                ) : (
+                  active.map((m, i) => {
+                    const shownPts =
+                      boardTab === 'bracket'
+                        ? (m.bracket_points ?? 0)
+                        : boardTab === 'match'
+                          ? (m.match_points ?? 0)
+                          : m.points;
+                    const capSuffix = (m.round_caps ?? 0) > 0
+                      ? ` · Topi${m.round_caps > 1 ? `×${m.round_caps}` : ''}`
+                      : '';
+                    const nameWithChamp =
+                      (league.can_reveal_brackets && m.champion_pick
+                        ? `${m.display_name} · ★${m.champion_pick.code}`
+                        : m.display_name) + capSuffix;
+                    return (
+                      <LeaderboardRow
+                        key={m.user_id}
+                        rank={i + 1}
+                        name={nameWithChamp}
+                        avatarColor={avatarColor(m.user_id)}
+                        points={shownPts}
+                        nyaris={boardTab !== 'bracket' ? m.nyaris_count : undefined}
+                        isYou={!!user && m.user_id === user.id}
+                        hasNotPicked={!m.picked_current_matchday}
+                        onClick={hasBracketMode ? () => handleInspectMember(m) : undefined}
+                        last={i === active.length - 1}
+                      />
+                    );
+                  })
+                )}
+              </div>
+            )}
+            {hasBracketMode && boardTab !== 'matrix' && (
+              <p style={S.tapHint}>
+                {league.can_reveal_brackets
+                  ? tx('Tap any member to X-ray their bracket & max alive points.', 'Ketuk nama anggota buat intip bagan & sisa poin maksimalnya.')
+                  : tx('Other members’ brackets unlock automatically once the tournament locks.', 'Bagan anggota lain terbuka otomatis begitu waktu lock tiba.')}
+              </p>
+            )}
+          </div>
+
+          {/* ══ PANE 3 (RIGHT): TOPI PEKAN, BANTER, STORY TICKET & INVITE ════ */}
+          <div className="g4-clubhouse-right" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {league.latest_round_cap && Array.isArray(league.latest_round_cap.winner_names) && league.latest_round_cap.winner_names.length > 0 && (
+              <div
+                style={{
+                  ...S.consensusCard,
+                  borderColor: 'var(--g4-gold)',
+                  background: 'var(--g4-gold-bg)',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ ...S.nextEyebrow, color: 'var(--g4-gold)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IconCapTopi size={13} />
+                    <span>{tx(`ROUND ${league.latest_round_cap.matchday} · YELLOW CAP`, `TOPI PEKAN ${league.latest_round_cap.matchday}`)}</span>
+                  </div>
+                  <div style={{ font: '700 13px/1.35 var(--g4-font-ui)', color: 'var(--g4-text)', marginTop: 4 }}>
+                    {league.latest_round_cap.winner_names.join(', ')} · {league.latest_round_cap.points} {tx('pts', 'poin')}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  style={{ ...S.copyPill, background: 'var(--g4-gold)', color: '#07090E' }}
+                  onClick={() => {
+                    const capWinners = league.latest_round_cap.winner_names.join(' & ');
+                    const firstWinnerId = league.latest_round_cap.winner_ids?.[0];
+                    const winnerMember = firstWinnerId ? active.find((m) => m.user_id === firstWinnerId) : null;
+                    const capCount = winnerMember?.round_caps || 1;
+                    shareCard({
+                      type: 'juara',
+                      params: {
+                        context: tx(`ROUND ${league.latest_round_cap.matchday} YELLOW CAP`, `TOPI PEKAN ${league.latest_round_cap.matchday}`),
+                        name: capCount > 1 ? `${capWinners} (Topi x${capCount})` : capWinners,
+                        points: league.latest_round_cap.points,
+                        members: active.length,
+                        grup: league.name,
+                        code: league.invite_code,
+                        ...(league.sponsor?.brand_name ? { sponsor: league.sponsor.brand_name } : {}),
+                        ...(league.sponsor?.accent_color ? { accent: league.sponsor.accent_color } : {}),
+                      },
+                      title: `${league.name} — Topi Pekan ${league.latest_round_cap.matchday}`,
+                      text: tx(
+                        `Round ${league.latest_round_cap.matchday} Yellow Cap in ${league.name}: ${capWinners} (${league.latest_round_cap.points} pts)!`,
+                        `Peraih Topi Pekan ${league.latest_round_cap.matchday} di grup ${league.name}: ${capWinners} (${league.latest_round_cap.points} poin)!`
+                      ),
+                      url: inviteUrl,
+                    });
+                  }}
+                >
+                  {tx('Share', 'Bagikan')}
+                </button>
+              </div>
+            )}
+
+            {league.can_reveal_brackets && Array.isArray(league.champion_consensus) && league.champion_consensus.length > 0 && (
               <div style={S.consensusCard}>
                 <div style={S.nextEyebrow}>
-                  {tx('GRUP #1 TABLE CONSENSUS', 'JAGOAN #1 KLASEMEN GRUP')}
+                  {tx('GRUP CHAMPION CONSENSUS', 'JAGOAN JUARA GRUP INI')}
                 </div>
                 <div style={S.consensusPills}>
-                  {tableBoard.champion_consensus.map((c) => (
-                    <span key={c.code} style={S.consensusChip}>
+                  {league.champion_consensus.map((c) => (
+                    <span key={c.code} style={{ ...S.consensusChip, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <ClubShield4a name={c.name} code={c.code} size={15} />
                       <strong>{c.name}</strong> · {c.count}
                     </span>
                   ))}
@@ -674,143 +1021,165 @@ function GrupHomeInner() {
               </div>
             )}
 
-            <div style={S.card}>
-              {tableLoading ? (
-                <p style={{ ...S.muted, padding: 18 }}>
-                  {tx('Loading table standings…', 'Memuat klasemen tebakan…')}
-                </p>
-              ) : !tableBoard?.entries?.length ? (
-                <div style={{ padding: '14px 14px 4px' }}>
-                  <div style={S.nextEyebrow}>
-                    {tx('SEASON TABLE CONTEST', 'KLASEMEN TEBAKAN MUSIM')}
-                  </div>
-                  <p style={{ ...S.muted, padding: '6px 0 10px', textAlign: 'left' }}>
-                    {tx(
-                      'No member has locked a season table prediction yet. Be the first in this grup!',
-                      'Belum ada anggota grup yang mengunci tebakan klasemen. Jadi yang pertama di grupmu!'
+            {/* Touchline Banter Quick-Pills -> WhatsApp */}
+            <div style={S.consensusCard}>
+              <div style={S.nextEyebrow}>
+                {tx('TOUCHLINE BANTER · 1-TAP WHATSAPP', 'KOMENTAR PINGGIR LAPANGAN · WA')}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                {[
+                  tx(`Cold at the top of ${league.name}!`, `Dingin banget di puncak klasemen ${league.name}!`),
+                  tx(`Exact score hit — Topi Pekan incoming!`, `Skor tepat mendarat — siap ambil Topi Pekan!`),
+                  tx(`Check the Pick Matrix before talking!`, `Cek Matrix Laga dulu baru komentar di grup!`),
+                ].map((quips, idx) => (
+                  <a
+                    key={idx}
+                    href={`https://wa.me/?text=${encodeURIComponent(`${quips} ${inviteUrl}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      ...S.consensusChip,
+                      textDecoration: 'none',
+                      color: 'var(--g4-text)',
+                      borderColor: 'var(--g4-border-strong)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <IconWhatsApp size={12} style={{ color: 'var(--g4-win)' }} />
+                    <span>{quips}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            {active.length > 0 && (
+              <div style={S.consensusCard}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={S.nextEyebrow}>
+                    {tx('WEEKLY WHATSAPP GRUP DIGEST', 'REKAP PEKAN GRUP WHATSAPP')}
+                  </span>
+                  <span style={{ font: '600 10px/1 var(--g4-font-mono)', color: 'var(--g4-text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {league.latest_round_cap && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                        <IconCapTopi size={11} /> Topi
+                      </span>
                     )}
-                  </p>
+                    {league.weekly_recap?.sharpest_tdm && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                        <IconTargetExact size={11} /> ±{league.weekly_recap.sharpest_tdm.margin_distance_avg}
+                      </span>
+                    )}
+                    {league.weekly_recap?.underdog_hits?.length > 0 && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                        <IconBoltUnderdog size={11} /> ×1.5
+                      </span>
+                    )}
+                  </span>
                 </div>
-              ) : (
-                tableBoard.entries.map((entry, idx) => (
-                  <LeaderboardRow
-                    key={entry.user_id}
-                    rank={idx + 1}
-                    name={`${entry.display_name} · ★${entry.champion_code} (±${entry.total_distance})`}
-                    avatarColor={avatarColor(entry.user_id)}
-                    points={entry.points}
-                    isYou={!!user && entry.user_id === user.id}
-                    last={idx === tableBoard.entries.length - 1}
-                  />
-                ))
-              )}
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
+                  <a
+                    href={weeklyRecapWaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      ...S.copyPill,
+                      flex: 1,
+                      justifyContent: 'center',
+                      textDecoration: 'none',
+                      background: 'var(--g4-win)',
+                      color: '#fff',
+                    }}
+                    onClick={() => trackEvent('pickem_share', { card: 'weekly_wa_recap', via: 'wa' })}
+                  >
+                    <IconWhatsApp size={14} /> {tx('Rekap Pekan WA', 'Rekap Pekan WA')}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopyWeeklyRecap}
+                    style={{
+                      ...S.copyPill,
+                      background: 'transparent',
+                      color: 'var(--g4-text)',
+                      border: '1px solid var(--g4-border-strong)',
+                    }}
+                  >
+                    {recapCopied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                    {recapCopied ? tx('Copied', 'Tersalin') : tx('Copy', 'Salin')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
               <button
                 type="button"
-                onClick={() =>
-                  navigate(
-                    `/tools/${encodeURIComponent(activeTableSlug)}?grup=${encodeURIComponent(league.invite_code)}`
-                  )
-                }
-                style={S.pickCta}
+                style={{ ...S.copyPill, justifyContent: 'center' }}
+                onClick={() => setStoryOpen(true)}
               >
-                {tx('Build / Update Your Table Prediction →', 'Susun / Ubah Klasemen Tebakanmu →')}
+                <IconStoryCard size={14} />
+                <span>{tx('Story 1080×1350', 'Tiket Story')}</span>
+              </button>
+              <button
+                type="button"
+                style={{ ...S.copyPill, justifyContent: 'center', background: 'transparent', color: 'var(--g4-text)', border: '1px solid var(--g4-border-strong)' }}
+                onClick={() => {
+                  const top = me || active[0];
+                  shareCard({
+                    type: 'juara',
+                    params: {
+                      name: top?.display_name || league.name,
+                      points: top?.points ?? 0,
+                      members: active.length,
+                      grup: league.name,
+                      code: league.invite_code,
+                      ...(league.sponsor?.brand_name ? { sponsor: league.sponsor.brand_name } : {}),
+                      ...(league.sponsor?.accent_color ? { accent: league.sponsor.accent_color } : {}),
+                    },
+                    title: league.name,
+                    text: tx(`${league.name} standings on Gibol`, `Klasemen ${league.name} di Gibol`),
+                    url: inviteUrl,
+                  });
+                }}
+              >
+                {tx('1:1 WA Card', 'Kartu 1:1 WA')}
               </button>
             </div>
-          </div>
-        ) : (
-          <div style={S.card}>
-            {active.length === 0 ? (
-              <p style={{ ...S.muted, padding: 18 }}>
-                {tx('No members yet.', 'Belum ada anggota.')}
-              </p>
-            ) : (
-              active.map((m, i) => {
-                const shownPts =
-                  boardTab === 'bracket'
-                    ? (m.bracket_points ?? 0)
-                    : boardTab === 'match'
-                      ? (m.match_points ?? 0)
-                      : m.points;
-                const capSuffix = (m.round_caps ?? 0) > 0
-                  ? ` · 🧢${m.round_caps > 1 ? `×${m.round_caps}` : ''}`
-                  : '';
-                const nameWithChamp =
-                  (league.can_reveal_brackets && m.champion_pick
-                    ? `${m.display_name} · ★${m.champion_pick.code}`
-                    : m.display_name) + capSuffix;
-                return (
-                  <LeaderboardRow
-                    key={m.user_id}
-                    rank={i + 1}
-                    name={nameWithChamp}
-                    avatarColor={avatarColor(m.user_id)}
-                    points={shownPts}
-                    nyaris={boardTab !== 'bracket' ? m.nyaris_count : undefined}
-                    isYou={!!user && m.user_id === user.id}
-                    hasNotPicked={!m.picked_current_matchday}
-                    onClick={hasBracketMode ? () => handleInspectMember(m) : undefined}
-                    last={i === active.length - 1}
-                  />
-                );
-              })
+
+            <div style={S.inviteCard}>
+              <div style={{ minWidth: 0 }}>
+                <div style={S.inviteTitle}>{tx('Invite a friend', 'Ajak teman baru')}</div>
+                <div style={S.inviteUrl}>{inviteUrl.replace('https://www.', '')}</div>
+              </div>
+              <button type="button" onClick={handleCopy} style={S.copyPill}>
+                {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                {copied ? tx('Copied', 'Tersalin') : tx('Copy link', 'Salin link')}
+              </button>
+            </div>
+
+            {Array.isArray(league.trophies) && league.trophies.length > 0 && (
+              <div style={S.trophyCard}>
+                <div style={S.nextEyebrow}>{tx('GRUP TROPHY CASE', 'LEMARI TROFI GRUP')}</div>
+                {league.trophies.map((t, idx) => (
+                  <div key={`${t.competition}-${idx}`} style={S.trophyRow}>
+                    <div>
+                      <div style={S.trophyComp}>{t.label || t.competition} · {t.season}</div>
+                      <div style={{ ...S.trophyWinner, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <IconCrownChamp size={14} style={{ color: 'var(--g4-gold)' }} />
+                        <span>
+                          {t.champion_name} ({t.champion_points} pts)
+                          {t.runner_up_name ? ` · #2 ${t.runner_up_name}` : ''}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
-        )}
-        {hasBracketMode && (
-          <p style={S.tapHint}>
-            {league.can_reveal_brackets
-              ? tx('Tap any member to X-ray their bracket & max alive points.', 'Ketuk nama anggota buat intip bagan & sisa poin maksimalnya.')
-              : tx('Other members’ brackets unlock automatically once the tournament locks.', 'Bagan anggota lain terbuka otomatis begitu waktu lock tiba.')}
-          </p>
-        )}
+        </div>
 
-        {/* WA Colek Nudge Banner */}
-        {notPicked.length > 0 && (
-          <div style={{ ...S.nudge, background: skin.accent }}>
-            <div>
-              <div style={S.nudgeTitle}>
-                {league.bracket_nudge_mode
-                  ? tx(
-                      `${notPicked.length} ${notPicked.length === 1 ? 'member has' : 'members have'} no bracket yet`,
-                      `${notPicked.length} anggota belum isi bagan`
-                    )
-                  : tx(
-                      `${notPicked.length} ${notPicked.length === 1 ? 'member has' : 'members have'} not picked`,
-                      `${notPicked.length} anggota belum pick`
-                    )}
-              </div>
-              <div style={S.nudgeMeta}>
-                {secondsLeft != null
-                  ? tx('nudge them before the lock', 'colek sebelum terkunci')
-                  : tx('nudge them on WhatsApp', 'colek mereka di WhatsApp')}
-              </div>
-            </div>
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={S.waPill}
-              onClick={() => trackEvent('pickem_share', { card: 'nudge', via: 'wa' })}
-            >
-              <IconWhatsApp size={14} /> {tx('via WA', 'via WA')}
-            </a>
-          </div>
-        )}
-
-        {/* Commissioner: Pending Members at Cap */}
-        {user?.id === league?.owner_id && members.some((m) => m.status === 'pending') && (
-          <div style={{ ...S.card, padding: '12px 14px' }}>
-            <div style={S.nextEyebrow}>{tx('WAITING TO JOIN', 'MENUNGGU DISETUJUI')}</div>
-            {members.filter((m) => m.status === 'pending').map((m) => (
-              <div key={m.user_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0 0' }}>
-                <span style={{ ...S.nextMatch, flex: 1, minWidth: 0 }}>{m.display_name}</span>
-                <button type="button" disabled={!!approving} onClick={() => approve(m.user_id)} style={S.copyPill}>
-                  {approving === m.user_id ? '…' : tx('Approve', 'Setujui')}
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
         <UpgradeSheet4a
           open={upgradeOpen}
           onClose={() => setUpgradeOpen(false)}
@@ -820,268 +1189,39 @@ function GrupHomeInner() {
           lang={lang}
         />
 
-        {/* Next Match Pick CTA */}
-        {nextFixture && (
-          <div style={S.card}>
-            <div style={S.nextRow}>
-              <div>
-                <div style={S.nextEyebrow}>{tx('NEXT LOCK', 'LOCK BERIKUTNYA')}</div>
-                <div style={S.nextMatch}>
-                  {nextFixture.home_team} vs {nextFixture.away_team}
-                </div>
-              </div>
-              <Countdown4a lockAt={nextFixture.lock_at || nextFixture.kickoff_at} lang={lang} />
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                navigate(`/pick/${nextFixture.id}?league=${encodeURIComponent(league.competition)}&invite=${encodeURIComponent(league.invite_code)}`)
-              }
-              style={S.pickCta}
-            >
-              {tx('Pick now →', 'Pick sekarang →')}
-            </button>
-          </div>
-        )}
+        <StoryTicketModal4a
+          open={storyOpen}
+          onClose={() => setStoryOpen(false)}
+          eyebrow={tx('WHATSAPP GRUP STANDINGS', 'KLASEMEN GRUP WHATSAPP')}
+          competitionLabel={competition?.label || league.competition || 'GIBOL'}
+          headline={league.name}
+          subheadline={tx(
+            `${active.length} players · Leader: ${active[0]?.display_name || '—'} (${active[0]?.points ?? 0} pts)`,
+            `${active.length} anggota · Puncak: ${active[0]?.display_name || '—'} (${active[0]?.points ?? 0} poin)`,
+          )}
+          accentHex={league.sponsor?.accent_color || skin.accentHex}
+          rows={active.slice(0, 6).map((m, idx) => ({
+            rank: `#${idx + 1}`,
+            label: m.display_name,
+            meta: `${m.points ?? 0} PTS`,
+            highlight: Boolean(user && m.user_id === user.id) || idx === 0,
+          }))}
+          inviteCode={league.invite_code}
+          shareUrl={inviteUrl}
+          shareText={tx(
+            `Standings in ${league.name} on Gibol!`,
+            `Klasemen grup ${league.name} di Gibol!`,
+          )}
+          lang={lang}
+        />
 
-        {/* Playoff Bracket Strip */}
-        {hasBracketMode && (
-          <button
-            type="button"
-            onClick={() => navigate(`/bagan/${encodeURIComponent(league.competition)}?grup=${encodeURIComponent(league.invite_code)}`)}
-            style={S.gugurStrip}
-          >
-            <span style={{ minWidth: 0, textAlign: 'left' }}>
-              <span style={S.gugurTitle}>{tx('Playoff Bracket', 'Bagan Playoff')}</span>
-              <span style={S.gugurMeta}>
-                {tx(
-                  'Lock your full path to the Final + Babak Baru (0.75×) second chance.',
-                  'Kunci jalur juaramu sampai Final + tiket Babak Baru (0,75×).'
-                )}
-              </span>
-            </span>
-            <span style={S.gugurGo}>→</span>
-          </button>
-        )}
-
-        {/* Legacy Gugur Strip (strictly for legacy competitions with hasSurvivor=true) */}
-        {league?.enabled_modes?.survivor ? (
-          <button
-            type="button"
-            onClick={() => navigate(`/gugur/${league.invite_code}`)}
-            style={S.gugurStrip}
-          >
-            <span style={{ minWidth: 0, textAlign: 'left' }}>
-              <span style={S.gugurTitle}>Gugur</span>
-              <span style={S.gugurMeta}>
-                {tx('One team a week. Wrong once — out.', 'Satu tim per pekan. Salah sekali — gugur.')}
-              </span>
-            </span>
-            <span style={S.gugurGo}>→</span>
-          </button>
-        ) : user?.id === league?.owner_id && competition?.hasSurvivor ? (
-          <button
-            type="button"
-            disabled={gugurToggling}
-            onClick={enableGugur}
-            style={{ ...S.gugurStrip, background: 'var(--g4-surface)', color: 'var(--g4-text)', border: '1.5px dashed var(--g4-text)' }}
-          >
-            <span style={{ minWidth: 0, textAlign: 'left' }}>
-              <span style={S.gugurTitle}>{tx('Turn on Gugur?', 'Nyalain Gugur?')}</span>
-              <span style={{ ...S.gugurMeta, opacity: 0.7 }}>
-                {tx('Survivor mode — last one standing wins the grup.', 'Mode survivor — yang terakhir bertahan juara grup.')}
-              </span>
-            </span>
-            <span style={S.gugurGo}>{gugurToggling ? '…' : '+'}</span>
-          </button>
-        ) : null}
-
-        {/* P5: Lemari Trofi (Trophy Case) */}
-        {Array.isArray(league.trophies) && league.trophies.length > 0 && (
-          <div style={S.trophyCard}>
-            <div style={S.nextEyebrow}>{tx('GRUP TROPHY CASE', 'LEMARI TROFI GRUP')}</div>
-            {league.trophies.map((t, idx) => (
-              <div key={`${t.competition}-${idx}`} style={S.trophyRow}>
-                <div>
-                  <div style={S.trophyComp}>{t.label || t.competition} · {t.season}</div>
-                  <div style={S.trophyWinner}>
-                    🏆 {t.champion_name} ({t.champion_points} pts)
-                    {t.runner_up_name ? ` · #2 ${t.runner_up_name}` : ''}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* P5: Commissioner 1-Tap Rollover / Clone Panel */}
-        {user?.id === league?.owner_id && rolloverChoices.length > 0 && (
-          <div style={S.rollCard}>
-            {!rollOpen ? (
-              <button
-                type="button"
-                onClick={() => setRollOpen(true)}
-                style={S.rollTrigger}
-              >
-                <span style={{ textAlign: 'left' }}>
-                  <span style={{ display: 'block', font: '800 13px/1.2 var(--g4-font-display)' }}>
-                    {tx('Next Playoff Window / Clone Grup', 'Lanjut Turnamen Baru / Gandakan Grup')}
-                  </span>
-                  <span style={{ display: 'block', font: '500 11px/1.35 var(--g4-font-ui)', color: 'var(--g4-text-muted)', marginTop: 2 }}>
-                    {tx('Keep the same members & invite link across tournaments.', 'Bawa semua anggota ke turnamen berikutnya tanpa ganti link.')}
-                  </span>
-                </span>
-                <span style={{ font: '800 16px/1 var(--g4-font-display)' }}>→</span>
-              </button>
-            ) : (
-              <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={S.nextEyebrow}>{tx('COMMISSIONER ROLLOVER', 'KOMISIONER · TURNAMEN BARU')}</span>
-                  <button type="button" onClick={() => setRollOpen(false)} style={S.textClose}>✕</button>
-                </div>
-                <select
-                  value={rollTarget}
-                  onChange={(e) => setRollTarget(e.target.value)}
-                  style={S.select}
-                >
-                  {rolloverChoices.map((c) => (
-                    <option key={c.key} value={c.key}>
-                      {(lang === 'id' ? c.labelLongI18n.id : c.labelLongI18n.en)} ({c.season})
-                    </option>
-                  ))}
-                </select>
-                {rollMsg && <p style={{ ...S.tapHint, color: 'var(--g4-scarlet)', margin: 0 }}>{rollMsg}</p>}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <button
-                    type="button"
-                    disabled={rollBusy}
-                    onClick={() => executeRollover('rollover')}
-                    style={S.rollPrimary}
-                  >
-                    {tx(
-                      'Archive Trophy & Move This Grup →',
-                      'Simpan Trofi & Pindahkan Grup Ini →'
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={rollBusy}
-                    onClick={() => executeRollover('clone')}
-                    style={S.rollSecondary}
-                  >
-                    {tx(
-                      'Overlapping? Clone Roster to Sibling Grup',
-                      'Jalan Bareng? Gandakan Anggota ke Grup Baru'
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Share Standings, Rekap Pekan WA & Rules */}
-        {active.length > 0 && (
-          <div style={S.consensusCard}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span style={S.nextEyebrow}>
-                {tx('WEEKLY WHATSAPP GRUP DIGEST', 'REKAP PEKAN GRUP WHATSAPP')}
-              </span>
-              <span style={{ font: '600 10px/1 var(--g4-font-ui)', color: 'var(--g4-text-muted)' }}>
-                {[
-                  league.latest_round_cap ? '🧢 Topi Pekan' : null,
-                  league.weekly_recap?.sharpest_tdm ? `🎯 TDM ±${league.weekly_recap.sharpest_tdm.margin_distance_avg}` : null,
-                  league.weekly_recap?.underdog_hits?.length ? `⚡ ×1,5 (${league.weekly_recap.underdog_hits.length})` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ') || tx('1-Tap Grup Summary', 'Ringkasan 1-Tap')}
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
-              <a
-                href={weeklyRecapWaHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  ...S.copyPill,
-                  flex: 1,
-                  justifyContent: 'center',
-                  textDecoration: 'none',
-                  background: '#15803D',
-                  color: '#fff',
-                }}
-                onClick={() => trackEvent('pickem_share', { card: 'weekly_wa_recap', via: 'wa' })}
-              >
-                <IconWhatsApp size={14} /> {tx('Rekap Pekan WA', 'Rekap Pekan WA')}
-              </a>
-              <button
-                type="button"
-                onClick={handleCopyWeeklyRecap}
-                style={{
-                  ...S.copyPill,
-                  background: 'transparent',
-                  color: 'var(--g4-text)',
-                  border: '1.5px solid var(--g4-text)',
-                }}
-              >
-                {recapCopied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                {recapCopied ? tx('Copied', 'Tersalin') : tx('Copy', 'Salin')}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button
-            type="button"
-            style={{ ...S.copyPill, flex: 1, justifyContent: 'center' }}
-            onClick={() => {
-              const top = me || active[0];
-              shareCard({
-                type: 'juara',
-                params: {
-                  name: top?.display_name || league.name,
-                  points: top?.points ?? 0,
-                  members: active.length,
-                  grup: league.name,
-                  code: league.invite_code,
-                  ...(league.sponsor?.brand_name ? { sponsor: league.sponsor.brand_name } : {}),
-                  ...(league.sponsor?.accent_color ? { accent: league.sponsor.accent_color } : {}),
-                },
-                title: league.name,
-                text: tx(`${league.name} standings on Gibol`, `Klasemen ${league.name} di Gibol`),
-                url: inviteUrl,
-              });
-            }}
-          >
-            {tx('Share standings', 'Bagikan klasemen')}
-          </button>
-          <button
-            type="button"
-            style={{ ...S.copyPill, flex: 1, justifyContent: 'center', background: 'transparent', color: 'var(--g4-text)', border: '1.5px solid var(--g4-text)' }}
-            onClick={() => navigate('/aturan')}
-          >
-            {tx('Rules & why free', 'Aturan & kenapa gratis')}
-          </button>
-        </div>
-
-        {/* Dashed Invite Card */}
-        <div style={S.inviteCard}>
-          <div style={{ minWidth: 0 }}>
-            <div style={S.inviteTitle}>{tx('Invite a friend', 'Ajak teman baru')}</div>
-            <div style={S.inviteUrl}>{inviteUrl.replace('https://www.', '')}</div>
-          </div>
-          <button type="button" onClick={handleCopy} style={S.copyPill}>
-            {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-            {copied ? tx('Copied', 'Tersalin') : tx('Copy link', 'Salin link')}
-          </button>
-        </div>
+        <KasFooter4a lang={lang} />
       </div>
 
       {/* P2: Peer Bracket X-Ray Modal ("Intip Bagan Teman") */}
       {xrayUser && (
-        <div role="dialog" aria-modal="true" style={S.modalBackdrop} onClick={() => setXrayUser(null)}>
-          <div style={S.modalSheet} onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" className="g4-modal-sheet-backdrop" onClick={() => setXrayUser(null)}>
+          <div className="g4-modal-sheet-panel" style={{ ...S.modalSheet, maxWidth: 780 }} onClick={(e) => e.stopPropagation()}>
             <div style={S.modalHead}>
               <div>
                 <div style={S.nextEyebrow}>{tx('BRACKET X-RAY', 'INTIP BAGAN')}</div>
@@ -1146,7 +1286,7 @@ function Tile({ value, label, accent, hint }) {
 
 function Shell({ children, code, lang = 'id' }) {
   return (
-    <div className="g4-shell" style={S.shell}>
+    <div className="g4-shell g4-web-wide" style={S.shell}>
       {children}
       <TabBar4a active="grup" grupCode={code} lang={lang} />
     </div>
@@ -1165,18 +1305,19 @@ const S = {
     boxSizing: 'border-box',
   },
   inkHeader: {
-    background: 'var(--g4-ink-block)',
-    color: 'var(--g4-paper)',
-    padding: '22px 20px 16px',
-    borderRadius: '0 0 22px 22px',
-    borderBottom: '1px solid var(--g4-ink-block-border)',
+    background: 'var(--g4-obsidian-card)',
+    color: 'var(--g4-obsidian-ink)',
+    padding: '22px 20px 18px',
+    borderRadius: 18,
+    border: '1px solid var(--g4-obsidian-line)',
+    margin: '6px var(--g4-gutter) 0',
   },
   inkTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   iconBtnLight: {
     appearance: 'none',
     background: 'none',
     border: 'none',
-    color: 'var(--g4-paper)',
+    color: 'var(--g4-obsidian-ink)',
     padding: 4,
     cursor: 'pointer',
     display: 'flex',
@@ -1216,12 +1357,12 @@ const S = {
   boardTabs: { display: 'inline-flex', gap: 4 },
   boardTabBtn: {
     appearance: 'none',
-    border: '1px solid var(--g4-text)',
-    background: 'transparent',
+    border: '1px solid var(--g4-border-strong)',
+    background: 'var(--g4-surface)',
     color: 'var(--g4-text)',
     borderRadius: 'var(--g4-radius-pill)',
-    padding: '4px 9px',
-    font: '700 10px/1 var(--g4-font-ui)',
+    padding: '5px 10px',
+    font: '700 10.5px/1 var(--g4-font-ui)',
     cursor: 'pointer',
   },
   consensusCard: {
@@ -1295,8 +1436,8 @@ const S = {
     display: 'block',
     width: 'calc(100% - 28px)',
     margin: '12px 14px 14px',
-    background: 'var(--g4-ink-block)',
-    color: 'var(--g4-paper)',
+    background: 'var(--g4-accent)',
+    color: '#FFFFFF',
     borderRadius: 'var(--g4-radius-cta)',
     padding: 13,
     font: '700 14px/1 var(--g4-font-ui)',
@@ -1304,10 +1445,10 @@ const S = {
   },
   gugurStrip: {
     appearance: 'none',
-    border: 'none',
+    border: '1px solid var(--g4-obsidian-line)',
     width: '100%',
-    background: 'var(--g4-ink-block)',
-    color: 'var(--g4-paper)',
+    background: 'var(--g4-obsidian-card)',
+    color: 'var(--g4-obsidian-ink)',
     borderRadius: 'var(--g4-radius-card)',
     padding: '13px 16px',
     display: 'flex',
@@ -1402,9 +1543,9 @@ const S = {
   },
   copyPill: {
     appearance: 'none',
-    border: 'none',
+    border: '1px solid var(--g4-border-strong)',
     background: 'var(--g4-ink-block)',
-    color: 'var(--g4-paper)',
+    color: 'var(--g4-on-ink)',
     font: '700 11px/1 var(--g4-font-ui)',
     padding: '8px 12px',
     borderRadius: 'var(--g4-radius-pill)',

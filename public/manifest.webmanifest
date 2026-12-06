@@ -1,19 +1,19 @@
 {
-  "name": "Gibol — Pick'em bareng grup",
+  "name": "Gibol: Tebak Skor & Klasemen",
   "short_name": "Gibol",
-  "description": "Tebak Skor Liga Inggris, Liga 1 dan NBA bareng grup WhatsApp kamu. Tiga tap per pick, gratis — semua demi gengsi.",
+  "description": "Tebak skor pertandingan, simulasi bagan playoff, dan susun klasemen musim bareng grup WhatsApp kamu di Floodlight Arena.",
   "id": "/",
   "start_url": "/?utm_source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FAF7F1",
-  "theme_color": "#FAF7F1",
+  "background_color": "#07090E",
+  "theme_color": "#07090E",
   "lang": "id-ID",
   "dir": "ltr",
   "categories": [
     "sports",
-    "news",
+    "games",
     "entertainment"
   ],
   "icons": [
@@ -50,9 +50,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Pick sekarang",
-      "short_name": "Pick",
-      "description": "Pick pertandingan yang belum kamu isi",
+      "name": "Mode Cepat",
+      "short_name": "Arena",
+      "description": "Isi tebakan skor pekan ini lewat Mode Cepat",
       "url": "/?utm_source=pwa_shortcut",
       "icons": [
         {
@@ -63,10 +63,10 @@
       ]
     },
     {
-      "name": "Grup saya",
-      "short_name": "Grup",
-      "description": "Klasemen grup kamu",
-      "url": "/grup?utm_source=pwa_shortcut",
+      "name": "Simulasi Bagan",
+      "short_name": "Bagan",
+      "description": "Buka studio simulasi bagan playoff",
+      "url": "/simulasi?utm_source=pwa_shortcut",
       "icons": [
         {
           "src": "/icons/shortcut-bracket.png",
@@ -76,10 +76,10 @@
       ]
     },
     {
-      "name": "Skor",
-      "short_name": "Skor",
-      "description": "Skor live dengan status pick kamu",
-      "url": "/skor?utm_source=pwa_shortcut",
+      "name": "Grup WhatsApp",
+      "short_name": "Grup",
+      "description": "Cek klasemen dan Matrix Laga grup kamu",
+      "url": "/grup?utm_source=pwa_shortcut",
       "icons": [
         {
           "src": "/icons/shortcut-ibl.png",

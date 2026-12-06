@@ -11,6 +11,7 @@ import './pickem/pickem.css';
 import './styles/tokens-4a.css';
 // Desktop/tablet layout for the 4a surfaces (mobile stays the inline default).
 import './styles/desktop-4a.css';
+import './styles/arena-v3.css';
 import { registerSW, installInstallPromptCapture } from './lib/pwa.js';
 import { initObservability } from './lib/observability.js';
 import { startThemeEngine } from './lib/theme4a.js';
