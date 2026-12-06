@@ -9,10 +9,10 @@
   "ios": {
     "contentInset": "automatic",
     "preferredContentMode": "mobile",
-    "backgroundColor": "#FAF7F2"
+    "backgroundColor": "#07090E"
   },
   "android": {
-    "backgroundColor": "#FAF7F2",
+    "backgroundColor": "#07090E",
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false
   },
@@ -20,12 +20,12 @@
     "SplashScreen": {
       "launchShowDuration": 800,
       "launchAutoHide": true,
-      "backgroundColor": "#141210",
+      "backgroundColor": "#07090E",
       "showSpinner": false
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#141210",
+      "backgroundColor": "#07090E",
       "overlaysWebView": false
     }
   }

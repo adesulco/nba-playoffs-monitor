@@ -130,4 +130,35 @@ describe('Gibol v3.0.0 store-listing/1 ASO & KAS Studio compliance', () => {
     expect(existsSync(fgPath)).toBe(true);
     expect(statSync(fgPath).size).toBeGreaterThan(15000);
   });
+
+  it('enforces 24-bit opaque RGB native icons/splashes (zero alpha channel) and #07090E Floodlight Obsidian Capacitor config', () => {
+    const rgbPngPaths = [
+      resolve(rootDir, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'),
+      resolve(rootDir, 'ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png'),
+      resolve(rootDir, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'),
+      resolve(rootDir, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png'),
+      resolve(rootDir, 'android/app/src/main/res/drawable/splash.png'),
+      resolve(rootDir, 'android/app/src/main/res/drawable-port-xxxhdpi/splash.png'),
+      resolve(rootDir, 'android/app/src/main/res/drawable-land-xxxhdpi/splash.png'),
+    ];
+
+    for (const pngPath of rgbPngPaths) {
+      expect(existsSync(pngPath), `missing native PNG ${pngPath}`).toBe(true);
+      const header = readFileSync(pngPath).subarray(0, 29);
+      // PNG signature (8 bytes) + IHDR length/type (8 bytes) + width (4) + height (4) + bitDepth (1) + colorType (1 at index 25)
+      expect(header[24], `${pngPath} bitDepth`).toBe(8);
+      expect(header[25], `${pngPath} colorType (must be 2 = RGB without alpha)`).toBe(2);
+    }
+
+    const iosIconHeader = readFileSync(rgbPngPaths[0]).subarray(0, 29);
+    expect(iosIconHeader.readUInt32BE(16)).toBe(1024);
+    expect(iosIconHeader.readUInt32BE(20)).toBe(1024);
+
+    const capConfig = JSON.parse(readFileSync(resolve(rootDir, 'capacitor.config.json'), 'utf8'));
+    expect(capConfig.appId).toBe('id.kasstudio.gibol');
+    expect(capConfig.ios.backgroundColor).toBe('#07090E');
+    expect(capConfig.android.backgroundColor).toBe('#07090E');
+    expect(capConfig.plugins.SplashScreen.backgroundColor).toBe('#07090E');
+    expect(capConfig.plugins.StatusBar.backgroundColor).toBe('#07090E');
+  });
 });

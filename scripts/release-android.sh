@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================================
 # Gibol (id.kasstudio.gibol) — Capacitor 8 Android App Bundle (.aab) Builder
-# Strictly resolves JDK 21 (Capacitor 8 + Gradle 8.14 requirement).
+# Strictly resolves JDK 21 (Capacitor 8 + Gradle 8.14 requirement) and forwards
+# optional `-Pandroid.injected.signing.*` flags when GIBOL_ANDROID_KEYSTORE_PATH
+# is set so credentials never live inside `android/app/build.gradle`.
 # ============================================================================
 set -euo pipefail
 
@@ -54,9 +56,25 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   exit 0
 fi
 
+GRADLE_SIGN_ARGS=()
+if [[ -n "${GIBOL_ANDROID_KEYSTORE_PATH:-}" ]]; then
+  : "${GIBOL_ANDROID_KEYSTORE_PASSWORD:?Set GIBOL_ANDROID_KEYSTORE_PASSWORD when GIBOL_ANDROID_KEYSTORE_PATH is set}"
+  : "${GIBOL_ANDROID_KEY_ALIAS:?Set GIBOL_ANDROID_KEY_ALIAS when GIBOL_ANDROID_KEYSTORE_PATH is set}"
+  : "${GIBOL_ANDROID_KEY_PASSWORD:?Set GIBOL_ANDROID_KEY_PASSWORD when GIBOL_ANDROID_KEYSTORE_PATH is set}"
+  GRADLE_SIGN_ARGS=(
+    "-Pandroid.injected.signing.store.file=${GIBOL_ANDROID_KEYSTORE_PATH}"
+    "-Pandroid.injected.signing.store.password=${GIBOL_ANDROID_KEYSTORE_PASSWORD}"
+    "-Pandroid.injected.signing.key.alias=${GIBOL_ANDROID_KEY_ALIAS}"
+    "-Pandroid.injected.signing.key.password=${GIBOL_ANDROID_KEY_PASSWORD}"
+  )
+  echo "[gibol-android] Injected release keystore signing enabled (${GIBOL_ANDROID_KEY_ALIAS})."
+else
+  echo "[gibol-android] Building unsigned release bundle (set GIBOL_ANDROID_KEYSTORE_PATH to sign)."
+fi
+
 APP_VER="$(node -p "require('./package.json').version")"
 cd "$ROOT_DIR/android"
-./gradlew bundleRelease
+./gradlew bundleRelease ${GRADLE_SIGN_ARGS[@]+"${GRADLE_SIGN_ARGS[@]}"}
 mkdir -p "$ROOT_DIR/release-out/android"
 cp app/build/outputs/bundle/release/app-release.aab "$ROOT_DIR/release-out/android/gibol-v${APP_VER}.aab"
 echo "[gibol-android] ✓ Built release-out/android/gibol-v${APP_VER}.aab"

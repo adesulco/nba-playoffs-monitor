@@ -13,6 +13,7 @@
     "check:seam": "node scripts/check-seam.mjs",
     "check:columns": "node scripts/check-api-columns.mjs",
     "sync:icons": "node scripts/sync-v3-brand-icons.mjs",
+    "native:assets": "node scripts/build-native-assets.mjs",
     "store-listing": "node scripts/build-store-listing.mjs",
     "store-screenshots": "node scripts/build-store-screenshots.mjs",
     "test": "vitest run",
