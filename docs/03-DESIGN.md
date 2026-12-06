@@ -1,27 +1,21 @@
-# 03 · Design — Sistem 4a
+# 03 · Design — Sistem 4a ("Floodlight Arena" v3.0.0)
 
-The design system every Pick'em screen is built from. Canvas and handoff: `design-handoff-pickem/` (the `#t4` screens). Tokens: `src/styles/tokens-4a.css`. Desktop promotion: `src/styles/desktop-4a.css`. Primitives: `src/pickem/components/primitives4a.jsx`, icons `icons4a.jsx`, logo `Logo4a.jsx`, tab bar `TabBar4a.jsx`, countdown `Countdown4a.jsx`, sheets `UpgradeSheet4a.jsx`.
+The design system every Gibol (`KAS-11` · `gibol.co`) surface is built from. Tokens: `src/styles/tokens-4a.css`. Desktop & multi-column workspaces: `src/styles/desktop-4a.css` + `src/styles/arena-v3.css`. Primitives: `src/pickem/components/primitives4a.jsx`, kit shields `ClubShield4a.jsx`, vector awards `ArenaBadges4a.jsx`, icons `icons4a.jsx`, locked brand mark `Logo4a.jsx`, navigation `TabBar4a.jsx`, rapid entry `RapidPickDeck4a.jsx`, bracket studio `BracketStudioOverlay4a.jsx`, vertical share cards `StoryTicketModal4a.jsx`.
 
 ## Principles
 
-- **Paper, ink, scarlet.** Light paper background (`--g4-paper #FAF7F1`), ink text and structural rules (`--g4-ink #171310`), one accent (`--g4-scarlet #D92D1C`) for the primary CTA and the selected pick. Edisi Malam (dark) swaps paper and ink after 23:00 WIB or on system preference.
-- **Two faces, self-hosted.** Bricolage Grotesque (display, 800) and Instrument Sans (UI). Static per-weight files only — Satori cannot parse variable fonts; run `scripts/test-satori-fonts.mjs` after any font change.
-- **Rules, not shadows.** 2 px ink rules carry structure; cards are 1.5 px borders on a surface; pills are full-radius.
-- **Register.** kamu/-mu, EN key + ID key, named mechanics keep their names (Tebak Skor, jagoan, colek, Nyaris, Gugur). No money vocabulary; `scripts/check-vocab.mjs` fails the build otherwise.
-- **Three taps.** Invite → outcome → lock. Anything that adds a tap to the first pick needs a reason written down.
+- **Floodlight dark default, persistent Daylight Pitch toggle.** Default 24/7 Stadium Pitch (`--g4-bg #07090E`), Elevated Slate (`--g4-surface #101520`), Recessed Well (`--g4-surface-2 #182032`), KAS Coral (`--g4-accent #FF5238`), Pitch Emerald (`--g4-win #10B981`), Championship Gold (`--g4-gold #FACC15`), Telemetry Cyan (`--g4-cyan #38BDF8`). Users can switch to Daylight Pitch (`#F6F5F0` / `#FFFFFF` / `#E03A20`) anytime via `theme4a.js` (`v: 3` storage).
+- **Locked official brand mark + IP-clean procedural kit shields.** `Logo4a.jsx` (`GibolMark`) and `public/brand/gibol-favicon.svg` / `gibol-icon.png` are strictly read-only. Club rows and match stages use procedural 2-color `ClubShield4a` SVG shields (`stripes`, `halves`, `sash`, `hoops`, `chevron`) and `dualClubMeshStyle` radial floodlight washes.
+- **Self-hosted static font faces.** `Space Grotesk` (display), `Instrument Sans` (UI), and `JetBrains Mono` (tabular numerals). Static per-weight `.ttf` instances power Satori (`api/og-recap.js` and `scripts/build-store-screenshots.mjs`).
+- **Register & zero wagering.** `kamu/-mu` register, `grup` for social pools, zero gambling/wagering vocabulary (`scripts/check-vocab.mjs`), and zero raw OS Unicode emojis (`ArenaBadges4a.jsx`).
+- **Under 15 seconds per slate.** `RapidPickDeck4a` lets fans step through every matchday scoreline, assign one `Jagoan ×2` star, and batch-save on Home without page hops.
 
 ## Layout
 
-Mobile-first inline styles capped at 480 px (`.g4-shell`, `.g4-body`, `--g4-gutter`). Desktop is CSS-only: `desktop-4a.css` promotes at ≥ 640 / 900 / 1200 px with a left nav rail and a right `SideRail4a`; overrides need `!important` because inline styles win. Both rails are positioned off the viewport centre — change a shell's max-width and you must change the rails' half-width. Verify every shell change at 390 px and 1440 px.
+Responsive dual-surface architecture: mobile (<900px) uses a thumb-friendly stack + frosted 4-tab `TabBar4a`; desktop (>=900px) promotes to sticky full-width `WebMasthead4a` + `1320px` multi-column workspaces (`.g4-web-wide`, `.g4-split-2col`, `.g4-clubhouse-grid`, `.g4-ops-grid`, `.g4-bento-4`, `.g4-podium-3`). Verify every layout change at `390×844` and `1440×900`.
 
-## Primitives
+## Share Cards & Store Screenshots
 
-`PickChip` (default / selected / locked), `MatchCard`, `LeaderboardRow` (rank, avatar, name, `kamu` and `belum pick` chips, nyaris chip, streak, points), `LiveTile` (sport-colour border, pick status strip, provisional points), `KabarCard`, `LockBadge` + `formatCountdown` (EN `1d 2h`, ID `1h 2j`), `Countdown4a` (the only thing that ticks).
-
-## Share cards
-
-`api/og-recap?type=g4-*` rendered by `api/_lib/og/share4a.js`: `g4-invite`, `g4-matchday`, `g4-juara`, `g4-streak`, `g4-gugur`; `size=og` for 1200×630, square otherwise. Edge functions return 200 with an empty body on a throw — verify with `%{size_download}`.
-
-## Skins
-
-`src/pickem/sportSkins.js`: Bola, Basket, MotoGP, Voli — accent, lock verb, rhythm, live-tile shape. The competition registry's `sport` key picks the skin; nothing else maps competitions to colours.
+- **Edge OG & Square Cards:** `api/og-recap?type=g4-*` rendered by `api/_lib/og/share4a.js` (`1200×630` & `1080×1080`).
+- **9:16 / 4:5 Story Tickets:** `StoryTicketModal4a.jsx` renders crisp `1080×1350` PNGs client-side for WhatsApp Status & Instagram Stories.
+- **Bilingual Store Screenshots:** `scripts/build-store-screenshots.mjs` renders 20 localized Apple (`1290×2796`) & Google Play (`1080×1920`) PNGs + `1024×500` Feature Graphic from `store-listing/listing.json`.

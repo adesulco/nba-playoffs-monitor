@@ -19,8 +19,16 @@ const CHECKS = [
   // v0.2.0 in audits/2026-05-15-state-and-proposals.md item #3.
   // Probe a stable historical meeting (Abu Dhabi GP 2024,
   // meeting_key=1252) — year-independent, deterministic, ~800 bytes.
-  { name: 'openf1', url: 'https://api.openf1.org/v1/meetings?meeting_key=1252' },
-  { name: 'jolpica-f1', url: 'https://api.jolpi.ca/ergast/f1/current.json' },
+  {
+    name: 'openf1',
+    url: 'https://api.openf1.org/v1/meetings?meeting_key=1252',
+    headers: { 'User-Agent': 'Gibol.co/3.0 (halo@gibol.co)' },
+  },
+  {
+    name: 'jolpica-f1',
+    url: 'https://api.jolpi.ca/ergast/f1/current.json',
+    headers: { 'User-Agent': 'Gibol.co/3.0 (halo@gibol.co)' },
+  },
   { name: 'espn-soccer-eng1', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard' },
   {
     name: 'squiggle-afl',

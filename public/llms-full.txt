@@ -18,8 +18,8 @@
 ### 2.1 Interactive Pick'em, Bracket & Table Predictors
 | Surface | Canonical URL | Login Required? | Description |
 | --- | --- | --- | --- |
-| KAS Arena Home | `https://www.gibol.co/` | No (Guest picks saved locally until sign-in) | Matchday pick'em slate, featured playoff simulator, standings predictor shortcut, and live group leaderboard preview. |
-| Playoff Bracket Simulator | `https://www.gibol.co/simulasi` | No | Interactive tournament tree simulator supporting single-elimination, double-elimination (upper/lower bracket), group-to-knockout, Best-of-5, and Best-of-7 series. |
+| Floodlight Arena Home | `https://www.gibol.co/` | No (Guest picks saved locally until sign-in) | Rapid-Pick Deck (`Mode Cepat`) matchday scoreline slate, `Jagoan ×2` star boost, featured playoff simulator, standings predictor bento, and live grup leaderboard preview. |
+| Playoff Bracket Studio | `https://www.gibol.co/simulasi` | No | Interactive orthogonal SVG tournament tree studio supporting single-elimination, double-elimination, two-leg aggregate, group-to-knockout, Best-of-5/Best-of-7, Quick-Fill presets (`Unggulan`, `2 Kejutan`, `Acak Chaos`), and `1080×1350` Story Tickets. |
 | M8 MLBB Knockout Simulator | `https://www.gibol.co/simulasi/M8-KO-2027` | No | Mobile Legends: Bang Bang M8 World Championship double-elimination playoff bracket simulator. |
 | UEFA Champions League Simulator | `https://www.gibol.co/simulasi/UCL-KO-2026-27` | No | UEFA Champions League knockout phase path-to-final simulator. |
 | NBA Playoffs Bracket Simulator | `https://www.gibol.co/simulasi/NBA-Playoffs-2027` | No | East & West 16-team Best-of-7 NBA Playoffs bracket simulator. |

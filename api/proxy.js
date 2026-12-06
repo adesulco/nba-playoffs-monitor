@@ -73,12 +73,12 @@ const PROVIDERS = {
 
   'openf1': {
     base: 'https://api.openf1.org/v1',
-    headers: () => ({ accept: 'application/json' }),
+    headers: () => ({ accept: 'application/json', 'user-agent': 'Gibol.co/3.0 (halo@gibol.co)' }),
     cacheS: 15,
   },
   'jolpica-f1': {
     base: 'https://api.jolpi.ca/ergast/f1',
-    headers: () => ({ accept: 'application/json' }),
+    headers: () => ({ accept: 'application/json', 'user-agent': 'Gibol.co/3.0 (halo@gibol.co)' }),
     cacheS: 3600,
   },
 

@@ -32,9 +32,9 @@ on:
         default: '14'
         type: string
       lookback_days:
-        description: 'Days backward to refresh finalised games (default 3, max 7)'
+        description: 'Days backward to refresh finalised games (default 7, max 14)'
         required: false
-        default: '3'
+        default: '7'
         type: string
   schedule:
     # Every 6 hours. NBA playoff games run roughly 02:00-08:00 UTC; this
@@ -70,7 +70,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://egzacjfbmgbcwhtvqixc.supabase.co' }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           WINDOW_DAYS: ${{ github.event.inputs.window_days || '14' }}
-          LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '3' }}
+          LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '7' }}
         run: |
           if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "FATAL: SUPABASE_SERVICE_ROLE_KEY secret is not set"

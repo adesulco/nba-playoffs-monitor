@@ -8,8 +8,8 @@ Full machine-readable documentation: [https://www.gibol.co/llms-full.txt](https:
 
 ## Core Interactive Arenas & Simulators (Zero Login Required)
 
-- [KAS Arena Home — Multi-Sport Pick'em & Live Hub](https://www.gibol.co/): Pick match winners & exact scores in 3 taps, create private WhatsApp groups, or jump straight into bracket and table simulators.
-- [Playoff Bracket Simulator Hub](https://www.gibol.co/simulasi): Simulate single-elimination, double-elimination, Best-of-5/Best-of-7, and group-to-knockout brackets in 30 seconds and export 1080×1080 dark share cards (`g4-bracket`).
+- [Floodlight Arena Home — Rapid-Pick Deck & Multi-Sport Hub](https://www.gibol.co/): Lock an entire matchday slate in under 15 seconds via `Mode Cepat` (`RapidPickDeck4a`) with `Jagoan ×2` captain boosts, create private WhatsApp groups (`grup`), or jump into bracket and standings predictors.
+- [Playoff Bracket Simulator Studio](https://www.gibol.co/simulasi): Simulate 5 knockout formats (single-elimination, double-elimination, two-leg aggregate, Best-of-5/Best-of-7, and group-to-knockout) with 1-tap `Unggulan` / `2 Kejutan` / `Acak Chaos` presets, `Layar Penuh` bird's-eye zoom, and `1080×1350` Story Cards + `1080×1080` OG share cards.
   - [M8 World Championship MLBB Knockout Simulator](https://www.gibol.co/simulasi/M8-KO-2027)
   - [UEFA Champions League Knockout Simulator](https://www.gibol.co/simulasi/UCL-KO-2026-27)
   - [NBA Playoffs Bracket Simulator](https://www.gibol.co/simulasi/NBA-Playoffs-2027)

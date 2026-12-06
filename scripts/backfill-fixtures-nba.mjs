@@ -115,7 +115,7 @@ const WINDOW_DAYS = Math.min(30, parseInt(process.env.WINDOW_DAYS || '14', 10));
 // since the last run pick up scores + outcome. 3 days back is enough
 // for NBA (no game stays in 'live' or 'scheduled' longer than that
 // without ESPN's status flipping to 'post'). Tunable via env if needed.
-const LOOKBACK_DAYS = Math.min(7, parseInt(process.env.LOOKBACK_DAYS || '3', 10));
+const LOOKBACK_DAYS = Math.min(14, parseInt(process.env.LOOKBACK_DAYS || '7', 10));
 // ─── Registry (doc 17 §2.1) ─────────────────────────────────────────────────
 // --competition picks the row (default: the first active basket row). The
 // row carries the ESPN season type (2 regular, 3 postseason), the week
