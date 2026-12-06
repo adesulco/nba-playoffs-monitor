@@ -11,7 +11,7 @@
  *   - `BracketQuickToolbar4a` — Quick-Fill + `Layar Penuh` Bird's-Eye Fit toggle
  */
 
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   nodesForPhase,
   createEmptyTopologyState,
@@ -147,15 +147,19 @@ export function BracketSvgConnectors4a({
   phaseKey = 'full',
   championCode = null,
 }) {
+  const probeRef = useRef(null);
   const [paths, setPaths] = useState([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
   useLayoutEffect(() => {
-    const el = containerRef?.current;
-    if (!el || !topology) return undefined;
+    if (!topology) return undefined;
+
+    function resolveHost() {
+      return containerRef?.current || probeRef.current?.parentElement || null;
+    }
 
     function measure() {
-      const container = containerRef.current;
+      const container = resolveHost();
       if (!container) return;
       const edges = extractTopologyEdges(topology, phaseKey);
       const w = container.scrollWidth || container.clientWidth || 0;
@@ -207,31 +211,40 @@ export function BracketSvgConnectors4a({
     }
 
     measure();
+    const rafId = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(measure) : null;
     let ro = null;
-    if (typeof ResizeObserver !== 'undefined') {
+    const host = resolveHost();
+    if (host && typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(() => measure());
-      ro.observe(el);
+      ro.observe(host);
     }
     window.addEventListener('resize', measure);
     return () => {
+      if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
       if (ro) ro.disconnect();
       window.removeEventListener('resize', measure);
     };
   }, [containerRef, topology, state, phaseKey, championCode]);
 
-  if (!paths.length || size.w === 0 || size.h === 0) return null;
+  if (!paths.length || size.w === 0 || size.h === 0) {
+    return <span ref={probeRef} aria-hidden="true" style={{ display: 'none' }} />;
+  }
 
   return (
     <svg
+      ref={probeRef}
       width={size.w}
       height={size.h}
       viewBox={`0 0 ${size.w} ${size.h}`}
       fill="none"
       aria-hidden="true"
+      className="g4-bracket-connectors-svg"
       style={{
         position: 'absolute',
         top: 0,
         left: 0,
+        width: size.w,
+        height: size.h,
         pointerEvents: 'none',
         zIndex: 0,
       }}
