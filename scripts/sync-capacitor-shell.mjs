@@ -28,7 +28,7 @@ function run(cmd) {
 run('npx vite build');
 
 // 2. Prune web-only SEO/editorial directories from dist/ (never touches public/)
-for (const webOnly of ['content', 'og', 'sitemap.xml', 'llms.txt', 'robots.txt']) {
+for (const webOnly of ['content', 'og', 'play', 'sitemap.xml', 'llms.txt', 'robots.txt']) {
   const p = join(ROOT, 'dist', webOnly);
   if (existsSync(p)) rmSync(p, { recursive: true, force: true });
 }

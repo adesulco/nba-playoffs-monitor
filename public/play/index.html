@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gibol Interactive Playable Previews · KAS Studio</title>
+  <meta name="description" content="Coba langsung mini-arena interaktif Gibol v3.0 Floodlight: Mode Cepat 15 Detik & Studio Bagan Playoff M8/UCL." />
+  <link rel="icon" type="image/svg+xml" href="/brand/gibol-favicon.svg" />
+  <script defer src="https://admin.kasstudio.id/beacon.js" data-brand="gibol" data-creative="gibol_playable_hub"></script>
+  <style>
+    :root { color-scheme: dark; --bg: #07090e; --card: #111520; --border: #242c3e; --ink: #f8fafc; --dim: #94a3b8; --coral: #ff5238; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: radial-gradient(circle at 50% 0%, rgba(255,82,56,0.16), transparent 45%), var(--bg); color: var(--ink); font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif; min-height: 100vh; padding: 28px 20px 64px; }
+    .container { max-width: 980px; margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 17px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .cta-top { background: var(--coral); color: #fff; text-decoration: none; padding: 9px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 700; }
+    h1 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.025em; margin-bottom: 6px; }
+    .lead { color: var(--dim); font-size: 14.5px; margin-bottom: 22px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .tab { background: var(--card); border: 1px solid var(--border); color: var(--ink); padding: 10px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .tab.active { border-color: var(--coral); background: rgba(255,82,56,0.16); }
+    .stage { display: grid; grid-template-columns: minmax(300px, 410px) 1fr; gap: 24px; align-items: center; }
+    @media (max-width: 780px) { .stage { grid-template-columns: 1fr; } }
+    .phone { width: 100%; max-width: 390px; height: 690px; margin: 0 auto; border-radius: 34px; border: 8px solid #1e2638; overflow: hidden; background: #07090e; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .info { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+    .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: var(--coral); text-transform: uppercase; }
+    .info h2 { font-size: 20px; letter-spacing: -0.02em; }
+    .info p, .info li { color: var(--dim); font-size: 14px; line-height: 1.6; }
+    .info ul { padding-left: 18px; display: grid; gap: 6px; }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    .btn { padding: 10px 15px; border-radius: 10px; font-size: 13px; font-weight: 700; text-decoration: none; }
+    .btn-primary { background: var(--coral); color: #fff; }
+    .btn-ghost { border: 1px solid var(--border); color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="/"><img src="/brand/gibol-favicon.svg" alt="Gibol" /><span>Gibol · Interactive Playables</span></a>
+      <a class="cta-top" href="/">Buka Arena Penuh →</a>
+    </header>
+    <h1>Gibol v3.0 Floodlight — Mini-Arena Interaktif</h1>
+    <p class="lead">Coba langsung 2 pengalaman interaktif Gibol dalam 15 detik sebelum masuk ke grup WhatsApp temanmu. 100% gratis, murni adu akurasi skor.</p>
+    <div class="tabs">
+      <button class="tab active" id="t-a" onclick="pick('a')">Playable A · Mode Cepat 15 Detik</button>
+      <button class="tab" id="t-b" onclick="pick('b')">Playable B · Studio Bagan Playoff M8</button>
+    </div>
+    <div class="stage">
+      <div class="phone"><iframe id="frame" src="/play/a/index.html" title="Gibol Playable Preview"></iframe></div>
+      <div class="info">
+        <div class="kicker">KAS STUDIO · KAS-11 · HTML5 PLAYABLE SPEC</div>
+        <h2 id="info-title">Playable A — Kunci 3 Big Match dalam 15 Detik</h2>
+        <p id="info-desc">Rasakan cepatnya mengunci 3 skor pertandingan sekaligus dengan bintang Jagoan x2 dan ringkasan Tiket Story siap kirim ke WhatsApp.</p>
+        <ul>
+          <li>Ukuran paket ultra-ringan (&lt; 20 KB, 0 request eksternal di semua platform)</li>
+          <li>Kompatibel penuh dengan Meta Reels/Stories, TikTok/Pangle, Google App Campaigns &amp; MRAID 2.0</li>
+          <li>100% hiburan prediksi olahraga sosial · Dikelola oleh KAS Studio (Jakarta Selatan)</li>
+        </ul>
+        <div class="links">
+          <a class="btn btn-primary" id="open-full" href="/play/a/index.html" target="_blank" rel="noopener">Buka Layar Penuh ↗</a>
+          <a class="btn btn-ghost" href="/simulasi/M8-KO-2027">Coba Bagan 8-Tim Lengkap →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function pick(k) {
+      document.getElementById('frame').src = '/play/' + k + '/index.html';
+      document.getElementById('open-full').href = '/play/' + k + '/index.html';
+      document.getElementById('t-a').className = 'tab' + (k === 'a' ? ' active' : '');
+      document.getElementById('t-b').className = 'tab' + (k === 'b' ? ' active' : '');
+      document.getElementById('info-title').textContent = k === 'a'
+        ? 'Playable A — Kunci 3 Big Match dalam 15 Detik'
+        : 'Playable B — Studio Bagan Playoff M8 & UCL';
+      document.getElementById('info-desc').textContent = k === 'a'
+        ? 'Rasakan cepatnya mengunci 3 skor pertandingan sekaligus dengan bintang Jagoan x2 dan ringkasan Tiket Story siap kirim ke WhatsApp.'
+        : 'Ketuk pemenang Semifinal hingga Juara Grand Final dengan konektor bagan menyala otomatis atau tombol Acak Kejutan 1-tap.';
+    }
+  </script>
+</body>
+</html>

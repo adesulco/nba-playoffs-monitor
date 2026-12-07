@@ -192,5 +192,26 @@ describe('Gibol v3.0.0 store-listing/1 ASO & KAS Studio compliance', () => {
     expect(existsSync(djkiPath)).toBe(true);
     expect(statSync(djkiPath).size).toBeGreaterThan(20000);
     expect(statSync(djkiPath).size).toBeLessThan(2_000_000);
+
+    for (const playRel of ['public/play/index.html', 'public/play/a/index.html', 'public/play/b/index.html']) {
+      const p = resolve(rootDir, playRel);
+      expect(existsSync(p), `missing playable showcase ${playRel}`).toBe(true);
+      const html = readFileSync(p, 'utf8');
+      expect(html).toContain('data-brand="gibol"');
+      expect(html).not.toMatch(ANTI_WAGERING_RE);
+    }
+
+    const carouselFiles = [
+      'slide-01-debat-grup-wa.png',
+      'slide-02-bagan-playoff-5-format.png',
+      'slide-03-prediksi-klasemen-musim.png',
+      'slide-04-matrix-laga-anti-contek.png',
+      'slide-05-skor-live-cta.png',
+    ];
+    for (const cf of carouselFiles) {
+      const cp = resolve(storeDir, 'social/ig-carousel-4x5', cf);
+      expect(existsSync(cp), `missing carousel slide ${cf}`).toBe(true);
+      expect(statSync(cp).size).toBeGreaterThan(50000);
+    }
   });
 });

@@ -225,6 +225,18 @@
     {
       "source": "/privasi",
       "destination": "/privacy.html"
+    },
+    {
+      "source": "/play",
+      "destination": "/play/index.html"
+    },
+    {
+      "source": "/play/a",
+      "destination": "/play/a/index.html"
+    },
+    {
+      "source": "/play/b",
+      "destination": "/play/b/index.html"
     }
   ],
   "redirects": [
