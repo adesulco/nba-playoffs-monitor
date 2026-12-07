@@ -201,6 +201,14 @@ describe('Gibol v3.0.0 store-listing/1 ASO & KAS Studio compliance', () => {
       expect(html).not.toMatch(ANTI_WAGERING_RE);
     }
 
+    const vercelCfg = JSON.parse(readFileSync(resolve(rootDir, 'vercel.json'), 'utf8'));
+    const playHeaderRule = vercelCfg.headers.find((h) => h.source === '/play(/.*)?');
+    expect(playHeaderRule).toBeDefined();
+    expect(playHeaderRule.headers.find((h) => h.key === 'X-Frame-Options')?.value).toBe('SAMEORIGIN');
+    expect(playHeaderRule.headers.find((h) => h.key === 'Content-Security-Policy')?.value).toContain(
+      "frame-ancestors 'self' https://admin.kasstudio.id"
+    );
+
     const carouselFiles = [
       'slide-01-debat-grup-wa.png',
       'slide-02-bagan-playoff-5-format.png',
