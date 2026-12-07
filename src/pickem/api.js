@@ -962,3 +962,27 @@ export async function getGrupMatrix({ code, matchday } = {}) {
     return { ok: false, error: String(err?.message || err), fixtures: [], rows: [] };
   }
 }
+
+/**
+ * opsSyncLiveScores({ adminToken, competition? })
+ * Forces an immediate server-side ESPN live-score sweep + `pickem_score_fixture` settlement.
+ */
+export async function opsSyncLiveScores({ adminToken, competition } = {}) {
+  try {
+    const res = await fetch(buildUrl('sync-live', competition ? { competition, force: '1' } : { force: '1' }), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(adminToken ? { 'x-admin-token': adminToken } : {}),
+      },
+      body: JSON.stringify({ force: true, ...(competition ? { competition } : {}) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data, 'live sync failed') };
+    }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}

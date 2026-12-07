@@ -23,6 +23,7 @@ import { computeProvisional } from './useProvisionalPoints.js';
 import { listGuestPredictions } from './guestStore.js';
 import { COMPETITIONS } from './competitions.js';
 import { skinForCompetition } from './sportSkins.js';
+import useLiveScoreboard from './useLiveScoreboard.js';
 import { LiveTile } from './components/primitives4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
@@ -72,6 +73,7 @@ function SkorTabInner() {
   const [predictions, setPredictions] = useState(new Map());
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const { overlayByMatchKey } = useLiveScoreboard({ enabled: true });
 
   // Fixtures across every board competition, refreshed on a poll so a live
   // score moves without a manual reload.
@@ -123,13 +125,44 @@ function SkorTabInner() {
     return () => { cancelled = true; };
   }, [user]);
 
+  // Overlay 25s real-time edge scoreboard onto DB fixtures so live clocks, in-play scores,
+  // and just-finished FT games update immediately between Supabase cron sweeps.
+  const enrichedRows = useMemo(() => {
+    if (!overlayByMatchKey || overlayByMatchKey.size === 0) return rows;
+    return rows.map((f) => {
+      const day = String(f.kickoff_at || '').slice(0, 10);
+      const ov = overlayByMatchKey.get(`${f.home_team}:${f.away_team}:${day}`);
+      if (!ov) return f;
+      if (ov.state === 'live') {
+        return {
+          ...f,
+          status: 'live',
+          home_score: ov.homeScore ?? f.home_score,
+          away_score: ov.awayScore ?? f.away_score,
+          liveClock: ov.clockLabel,
+        };
+      }
+      if (ov.state === 'final' && f.status !== 'final' && ov.homeScore != null && ov.awayScore != null) {
+        const outcome = ov.homeScore > ov.awayScore ? 'H' : ov.awayScore > ov.homeScore ? 'A' : 'D';
+        return {
+          ...f,
+          status: 'final',
+          home_score: ov.homeScore,
+          away_score: ov.awayScore,
+          outcome: f.outcome || outcome,
+        };
+      }
+      return f;
+    });
+  }, [rows, overlayByMatchKey]);
+
   const filtered = useMemo(() => {
-    if (filter === 'all') return rows;
-    return rows.filter((f) => {
+    if (filter === 'all') return enrichedRows;
+    return enrichedRows.filter((f) => {
       const comp = COMPETITIONS[f.league];
       return skinForCompetition(f.league, comp).key === filter;
     });
-  }, [rows, filter]);
+  }, [enrichedRows, filter]);
 
   const live = filtered.filter((f) => f.status === 'live');
   const finished = filtered
@@ -155,8 +188,8 @@ function SkorTabInner() {
     <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
         title={tx(
-          'Live Scores & Matchday Schedule (WIB · SGT · AEST) | Gibol · KAS Studio',
-          'Skor Live & Jadwal Laga Hari Ini (WIB · SGT · AEST) | Gibol · KAS Studio'
+          'Live Scores & Matchday Schedule (WIB · SGT · AEST) | Gibol',
+          'Skor Live & Jadwal Laga Hari Ini (WIB · SGT · AEST) | Gibol'
         )}
         description={tx(
           'Real-time multi-sport scores and upcoming fixtures with live provisional status on your Gibol predictions.',
@@ -331,7 +364,9 @@ function ScoreTile({ fixture: f, prediction, lang, live }) {
     <LiveTile
       skin={skin}
       live={live}
-      statusLabel={`${COMPETITIONS[f.league]?.label || f.league} · ${f.stage === 'regular' ? `MD${f.matchday}` : f.stage}`}
+      statusLabel={`${COMPETITIONS[f.league]?.label || f.league} · ${
+        f.liveClock ? f.liveClock : f.stage === 'regular' ? `MD${f.matchday}` : f.stage
+      }`}
       homeTeam={f.home_team}
       awayTeam={f.away_team}
       homeScore={f.home_score ?? 0}

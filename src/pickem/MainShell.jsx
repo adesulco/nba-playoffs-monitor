@@ -1,22 +1,22 @@
 /**
- * `/` & `/main` — Gibol × KAS Studio Arena Home (v2.0.0).
+ * `/` & `/main` — Gibol Home Arena (v3.1.0).
  *
- * True Desktop Web + Mobile App architecture:
- *   - Desktop (>=900px): sticky full-width WebMasthead4a + 1256px multi-column
- *     editorial workspace (7fr/5fr asymmetric split hero, 4-column broadcast
- *     standings bento grid, 4-column multi-sport bracket grid, KAS Studio footer)
- *   - Mobile (<900px): slim single-row mobile header + crisp thumb-friendly stack
- *     + frosted 4-tab bottom navigation
+ * Designed for instant first-visit clarity & live matchday action:
+ *   1. Clear Gibol Brand Hero & 3-Mode Action Switcher (Matchday Picks · Playoff Brackets · Club Tables)
+ *   2. Real-Time 25s Live & Today Scoreboard Strip (Champions League · Premier League · NBA · Super League)
+ *   3. Live-First Matchday Arena (defaults to active in-season matches with immediate 15s Rapid-Pick Deck,
+ *      followed by upcoming Playoff Bracket tentpoles) + Private WhatsApp Grup Command Card
+ *   4. 4-Column Club Standings Predictors & Playoff Bracket Studio Showcases
+ *   5. Gibol Footer with subtle bottom KAS Studio · South Jakarta signature
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { listFixtures, listPredictions, listMyGrups } from './api.js';
 import { listGuestPredictions, getGuestBracket } from './guestStore.js';
 import {
   COMPETITIONS,
-  PLAYOFF_COMPETITION_ORDER,
-  defaultPlayoffCompetitionKey,
+  getHomeCompetitions,
 } from './competitions.js';
 import {
   TABLE_PREDICTOR_ORDER,
@@ -25,6 +25,7 @@ import {
 } from './tablePredictor.js';
 import { skinForCompetition } from './sportSkins.js';
 import { getTopology } from './playoffTopology.js';
+import useLiveScoreboard from './useLiveScoreboard.js';
 import { MatchCard } from './components/primitives4a.jsx';
 import Countdown4a from './components/Countdown4a.jsx';
 import TabBar4a from './components/TabBar4a.jsx';
@@ -44,6 +45,7 @@ import {
   IconCheck,
   IconShield,
   IconLiveDot,
+  IconTable,
   SportIcon,
 } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
@@ -70,6 +72,7 @@ export default function MainShell() {
 
 function MainShellInner() {
   const navigate = useNavigate();
+  const arenaRef = useRef(null);
   const { lang, toggleLang, effectiveTimeZone, tzLabel, tzPref, cycleTzPref } = useApp();
   const { user } = useAuth();
   const tx = (en, id) => (lang === 'id' ? id : en);
@@ -80,13 +83,18 @@ function MainShellInner() {
     setTheme4aState(next);
   };
 
-  const [competitionKey, setCompetitionKey] = useState(() => defaultPlayoffCompetitionKey());
+  const homeComps = useMemo(() => getHomeCompetitions(), []);
+  const liveNowSet = useMemo(() => new Set(homeComps.liveNowKeys), [homeComps]);
+
+  const [competitionKey, setCompetitionKey] = useState(() => homeComps.defaultKey);
   const competition = COMPETITIONS[competitionKey];
   const topology = getTopology(competitionKey);
   const skin = useMemo(
     () => skinForCompetition(competitionKey, competition),
     [competitionKey, competition]
   );
+
+  const { games: liveGames, liveCount } = useLiveScoreboard({ enabled: true });
 
   const [openFixtures, setOpenFixtures] = useState([]);
   const [pickedIds, setPickedIds] = useState(() => new Set());
@@ -113,11 +121,29 @@ function MainShellInner() {
       const open = (res?.fixtures || [])
         .filter((f) => new Date(f.lock_at || f.kickoff_at).getTime() > nowMs)
         .sort((a, b) => new Date(a.kickoff_at) - new Date(b.kickoff_at));
+
+      // If default live competition happens to have 0 scheduled rows in DB yet, auto-advance once to the next live key with open fixtures.
+      if (open.length === 0 && competitionKey === homeComps.defaultKey && homeComps.liveNowKeys.length > 1) {
+        for (const altKey of homeComps.liveNowKeys.slice(1)) {
+          const altRes = await listFixtures({ league: altKey, status: 'scheduled', limit: 60 });
+          if (cancelled) return;
+          const altOpen = (altRes?.fixtures || []).filter(
+            (f) => new Date(f.lock_at || f.kickoff_at).getTime() > nowMs
+          );
+          if (altOpen.length > 0) {
+            setCompetitionKey(altKey);
+            return;
+          }
+        }
+      }
+
       setOpenFixtures(open);
       setLoading(false);
     })();
-    return () => { cancelled = true; };
-  }, [competitionKey]);
+    return () => {
+      cancelled = true;
+    };
+  }, [competitionKey, homeComps]);
 
   useEffect(() => {
     let cancelled = false;
@@ -130,7 +156,9 @@ function MainShellInner() {
         setPickedIds(new Set(listGuestPredictions(competitionKey).map((p) => p.fixture_id)));
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [user, competitionKey]);
 
   useEffect(() => {
@@ -140,7 +168,9 @@ function MainShellInner() {
       const res = await listMyGrups();
       if (!cancelled && res?.ok) setGrups(res.grups || []);
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   const nextFixture = openFixtures[0] || null;
@@ -177,7 +207,7 @@ function MainShellInner() {
       competition.openAt,
       lang,
       { day: 'numeric', month: 'short', year: 'numeric' },
-      effectiveTimeZone,
+      effectiveTimeZone
     );
   }, [competition?.openAt, lang, effectiveTimeZone]);
 
@@ -194,16 +224,25 @@ function MainShellInner() {
     navigate(`/pick/${f.id}?league=${encodeURIComponent(competitionKey)}`);
   }
 
+  function jumpToLiveMatchday() {
+    if (!liveNowSet.has(competitionKey) && homeComps.liveNowKeys[0]) {
+      setCompetitionKey(homeComps.liveNowKeys[0]);
+    }
+    arenaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  const tickerGames = useMemo(() => liveGames.slice(0, 8), [liveGames]);
+
   return (
     <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
         title={tx(
-          "Gibol — Playoff Bracket, Standings Predictor & Score Pick'em | KAS Studio",
-          "Gibol — Simulasi Bagan, Prediksi Klasemen & Tebak Skor Grup WA | KAS Studio"
+          "Gibol — Match Predictions, Playoff Brackets & Club Standings",
+          "Gibol — Tebak Skor, Bagan Playoff & Prediksi Klasemen Grup WA"
         )}
         description={tx(
-          'Simulate playoff brackets in 30 seconds, rank club standings, and play score Pick’em with your WhatsApp grup. 100% free by KAS Studio.',
-          'Simulasikan bagan playoff dalam 30 detik, susun prediksi klasemen klub, dan tebak skor bareng grup WhatsApp kamu. 100% gratis karya KAS Studio.'
+          'Predict today’s matchday scores in 15 seconds, simulate playoff brackets in 30 seconds, and rank club standings with your WhatsApp grup. 100% free.',
+          'Kunci tebakan skor hari ini dalam 15 detik, simulasikan bagan playoff dalam 30 detik, dan susun prediksi klasemen klub bareng grup WhatsApp kamu. 100% gratis.'
         )}
       />
 
@@ -255,28 +294,235 @@ function MainShellInner() {
       </header>
 
       <div className="g4-body" style={S.body}>
-        {/* Tournament Calendar Selector Strip (Vector Sport Icons, Zero Emojis) */}
-        <section aria-label={tx('Tournament calendar', 'Kalender turnamen')}>
+        {/* 1. INSTANT CLARITY BRAND HERO — What Gibol Is & 3 Ways to Play */}
+        <section style={S.brandHero} aria-label={tx('Welcome to Gibol', 'Selamat datang di Gibol')}>
+          <div style={S.brandHeroTop}>
+            <div style={S.brandHeroCopy}>
+              <div style={S.brandKicker}>
+                <IconLiveDot size={7} style={{ color: 'var(--g4-scarlet-soft)' }} />
+                <span>
+                  {tx(
+                    'SOCIAL SPORTS PREDICTIONS · 100% FREE · ZERO WAGERING',
+                    'ARENA PREDIKSI OLAHRAGA SOSIAL · 100% GRATIS · MURNI GENGSI'
+                  )}
+                </span>
+              </div>
+              <h1 style={S.brandTitle}>
+                {tx(
+                  'Predict Today’s Matches. Build Brackets. Rule Your Grup.',
+                  'Tebak Skor Hari Ini. Rakit Bagan Juara. Rajai Grup WA-mu.'
+                )}
+              </h1>
+              <p style={S.brandSub}>
+                {tx(
+                  'Gibol is your free sports prediction clubhouse for Football, NBA, Esports & Badminton — play right away without an account, then invite friends into a private WhatsApp grup.',
+                  'Gibol adalah rumah prediksi olahraga gratis untuk Sepak Bola, NBA, Esports & Bulu Tangkis — langsung main tanpa akun, lalu ajak teman adu akurasi di grup WhatsApp.'
+                )}
+              </p>
+            </div>
+
+            <div style={S.brandCtaBox}>
+              {primaryGrup ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/grup/${primaryGrup.invite_code}`)}
+                  style={S.heroGrupCard}
+                >
+                  <div style={S.grupPanelEyebrow}>{tx('YOUR ACTIVE GRUP', 'GRUP AKTIFMU')}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
+                    <span
+                      style={{
+                        ...S.grupAvatar,
+                        background: avatarColor(primaryGrup.id || primaryGrup.name),
+                      }}
+                    >
+                      {(primaryGrup.name || 'G').charAt(0).toUpperCase()}
+                    </span>
+                    <div style={{ textAlign: 'left', minWidth: 0, flex: 1 }}>
+                      <div style={S.grupPanelTitle}>{primaryGrup.name}</div>
+                      <div style={S.grupPanelSub}>
+                        {primaryGrup.my_rank
+                          ? tx(`Rank #${primaryGrup.my_rank}`, `Peringkat #${primaryGrup.my_rank}`)
+                          : tx('Open standings & matrix', 'Buka klasemen & matrix')}
+                        {primaryGrup.member_count
+                          ? tx(` · ${primaryGrup.member_count} players`, ` · ${primaryGrup.member_count} anggota`)
+                          : ''}
+                      </div>
+                    </div>
+                    <IconChevronRight size={16} />
+                  </div>
+                </button>
+              ) : (
+                <div style={S.heroNewGrupCard}>
+                  <div style={S.grupPanelEyebrow}>{tx('PLAY WITH FRIENDS', 'MAIN BARENG TEMAN')}</div>
+                  <div style={S.heroNewGrupTitle}>
+                    {tx('Start a private WhatsApp grup in 10 seconds', 'Buat grup WhatsApp pribadi dalam 10 detik')}
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/grup/baru?competition=${encodeURIComponent(competitionKey)}`)}
+                      style={S.panelPrimaryBtn}
+                    >
+                      + {tx('Create Free Grup', 'Buat Grup Gratis')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/pickem/grup/join')}
+                      style={S.panelOutlineBtn}
+                    >
+                      {tx('Enter Code', 'Pakai Kode')}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 3 Crystal-Clear Pillar Cards */}
+          <div style={S.pillarsGrid}>
+            <button type="button" onClick={jumpToLiveMatchday} className="g4-interactive-card" style={S.pillarCard}>
+              <div style={S.pillarHead}>
+                <span style={{ ...S.pillarBadge, background: 'rgba(255, 82, 56, 0.14)', color: 'var(--g4-scarlet-soft)' }}>
+                  <IconSpark size={14} /> 01 · {tx('15 SECONDS', '15 DETIK')}
+                </span>
+                <span style={S.pillarGo}>{tx('Play below ↓', 'Main di bawah ↓')}</span>
+              </div>
+              <div style={S.pillarTitle}>{tx('Matchday Score Picks', 'Tebak Skor Pekan Ini')}</div>
+              <div style={S.pillarDesc}>
+                {tx(
+                  'Lock exact scores (+5 pts) & your Jagoan ×2 captain star before kickoff. Sealed till whistle!',
+                  'Kunci skor laga hari ini (+5 poin) & bintang Jagoan ×2 sebelum kick-off. Anti-contek!'
+                )}
+              </div>
+            </button>
+
+            <button type="button" onClick={() => navigate('/simulasi')} className="g4-interactive-card" style={S.pillarCard}>
+              <div style={S.pillarHead}>
+                <span style={{ ...S.pillarBadge, background: 'rgba(56, 189, 248, 0.14)', color: '#38BDF8' }}>
+                  <IconBracket size={14} /> 02 · {tx('ZERO LOGIN', 'TANPA AKUN')}
+                </span>
+                <span style={S.pillarGo}>{tx('Simulate →', 'Buka studio →')}</span>
+              </div>
+              <div style={S.pillarTitle}>{tx('30s Playoff Brackets', 'Simulasi Bagan Playoff')}</div>
+              <div style={S.pillarDesc}>
+                {tx(
+                  'Map champions across M8 MLBB, Champions League, NBA & BWF trees and export a 9:16 Story Card.',
+                  'Rakit skenario juara M8 MLBB, Liga Champions, NBA & BWF lalu unduh kartu Story 9:16.'
+                )}
+              </div>
+            </button>
+
+            <button type="button" onClick={() => navigate('/tools')} className="g4-interactive-card" style={S.pillarCard}>
+              <div style={S.pillarHead}>
+                <span style={{ ...S.pillarBadge, background: 'rgba(16, 185, 129, 0.14)', color: '#10B981' }}>
+                  <IconTable size={14} /> 03 · {tx('4 COMPETITIONS', '4 KOMPETISI')}
+                </span>
+                <span style={S.pillarGo}>{tx('Rank clubs →', 'Susun tabel →')}</span>
+              </div>
+              <div style={S.pillarTitle}>{tx('Club Standings Predictor', 'Prediksi Klasemen Klub')}</div>
+              <div style={S.pillarDesc}>
+                {tx(
+                  'Drag & rank clubs from #1 champion to relegation in Super League, Premier League, SPL & AFL.',
+                  'Urutkan klub #1 juara sampai zona bawah di Super League, Premier League, SPL & AFL.'
+                )}
+              </div>
+            </button>
+          </div>
+        </section>
+
+        {/* 2. REAL-TIME 25s LIVE & TODAY SCOREBOARD STRIP */}
+        {tickerGames.length > 0 && (
+          <section aria-label={tx('Live and today scores', 'Skor live dan jadwal hari ini')}>
+            <div style={S.ribbonBar}>
+              <span style={S.monoEyebrow}>
+                <IconLiveDot size={7} style={{ color: liveCount > 0 ? '#10B981' : 'var(--g4-scarlet-soft)' }} />
+                {liveCount > 0
+                  ? tx(`LIVE SCOREBOARD · ${liveCount} IN PLAY (AUTO-UPDATES 25s)`, `SKOR LIVE · ${liveCount} SEDANG BERMAIN (UPDATE 25d)`)
+                  : tx('TODAY & THIS WEEK SCOREBOARD (LIVE FEED)', 'SKOR & JADWAL HARI INI (UMPAN LIVE)')}
+              </span>
+              <Link to="/skor" style={S.subtleLink}>
+                {tx('Full live scoreboard →', 'Buka semua skor live →')}
+              </Link>
+            </div>
+
+            <div style={S.tickerStrip}>
+              {tickerGames.map((g) => {
+                const isLive = g.state === 'live';
+                const isFinal = g.state === 'final';
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => navigate('/skor')}
+                    style={{
+                      ...S.tickerCard,
+                      borderLeft: isLive ? '3px solid #10B981' : '1px solid var(--g4-border)',
+                    }}
+                  >
+                    <div style={S.tickerMeta}>
+                      <span style={S.tickerComp}>{g.leagueShort}</span>
+                      <span
+                        style={{
+                          ...S.tickerStatus,
+                          color: isLive ? '#10B981' : isFinal ? 'var(--g4-muted)' : 'var(--g4-scarlet-soft)',
+                        }}
+                      >
+                        {isLive
+                          ? `● ${g.clockLabel}`
+                          : isFinal
+                          ? 'FT'
+                          : formatMatchTime(g.kickoffAt, lang, effectiveTimeZone)}
+                      </span>
+                    </div>
+                    <div style={S.tickerTeamsRow}>
+                      <div style={S.tickerTeamLine}>
+                        <ClubShield4a name={g.homeName} code={g.homeCode} size={16} />
+                        <span style={S.tickerTeamCode}>{g.homeCode}</span>
+                        <span style={S.tickerScore}>{g.homeScore ?? '–'}</span>
+                      </div>
+                      <div style={S.tickerTeamLine}>
+                        <ClubShield4a name={g.awayName} code={g.awayCode} size={16} />
+                        <span style={S.tickerTeamCode}>{g.awayCode}</span>
+                        <span style={S.tickerScore}>{g.awayScore ?? '–'}</span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Nickname nudge for signed-in users */}
+        {user && (
+          <NicknameNudge4a user={user} competitionKey={competitionKey} lang={lang} />
+        )}
+
+        {/* 3. ACTIVE MATCHDAY & TOURNAMENT ARENA (LIVE COMPETITIONS FIRST!) */}
+        <section ref={arenaRef} id="matchday-arena" aria-label={tx('Active matchday and tournaments', 'Laga aktif dan turnamen')}>
           <div style={S.ribbonBar}>
             <span style={S.monoEyebrow}>
-              <IconLiveDot size={7} style={{ color: 'var(--g4-scarlet)' }} />
-              {tx('TOURNAMENT SLATE', 'KALENDER TURNAMEN')}
+              <IconLiveDot size={7} style={{ color: '#10B981' }} />
+              {tx('SELECT COMPETITION — LIVE IN-SEASON FIRST', 'PILIH KOMPETISI — LAGA AKTIF HARI INI DI DEPAN')}
             </span>
             <Link to="/aturan" style={S.subtleLink}>
-              {tx('How points work →', 'Panduan hitung poin →')}
+              {tx('Scoring rules (+5 / ×2) →', 'Aturan hitung poin (+5 / ×2) →')}
             </Link>
           </div>
+
           <div style={S.tentpoleRibbon} role="tablist">
-            {PLAYOFF_COMPETITION_ORDER.map((k) => {
+            {homeComps.allKeys.map((k) => {
               const c = COMPETITIONS[k];
               if (!c) return null;
               const active = k === competitionKey;
+              const isLiveWindow = liveNowSet.has(k);
               const cSkin = skinForCompetition(k, c);
               const startShort = formatShortDate(
                 c.openAt,
                 lang,
                 { day: 'numeric', month: 'short' },
-                effectiveTimeZone,
+                effectiveTimeZone
               );
               return (
                 <button
@@ -291,7 +537,7 @@ function MainShellInner() {
                       ? {
                           background: 'var(--g4-ink-block)',
                           color: 'var(--g4-on-ink)',
-                          borderColor: 'var(--g4-ink-block)',
+                          borderColor: 'var(--g4-scarlet-soft)',
                         }
                       : {}),
                   }}
@@ -300,355 +546,220 @@ function MainShellInner() {
                     <SportIcon sport={cSkin.key} size={14} />
                   </span>
                   <span>{lang === 'id' ? c.labelI18n.id : c.labelI18n.en}</span>
-                  <span style={S.tentpoleDate}>{startShort}</span>
+                  {isLiveWindow ? (
+                    <span style={S.livePillBadge}>{tx('LIVE', 'AKTIF')}</span>
+                  ) : (
+                    <span style={S.tentpoleDate}>{startShort}</span>
+                  )}
                 </button>
               );
             })}
           </div>
-        </section>
 
-        {/* ASYMMETRIC SPLIT HERO: Main Playoff Stage (Left) + Command & Guide Panel (Right) */}
-        <div className="g4-hero-split">
-          {/* Left Stage: Featured Tournament / Open Matchday */}
-          {loading ? (
-            <div style={S.heroStage}>
-              <p style={S.muted}>{tx('Loading arena…', 'Memuat arena…')}</p>
-            </div>
-          ) : unpicked.length > 0 ? (
-            <div
-              style={{
-                ...S.heroStage,
-                ...(nextFixture
-                  ? dualClubMeshStyle(nextFixture.home_team, nextFixture.away_team, { alpha: 0.16 })
-                  : null),
-              }}
-            >
-              <div style={S.heroTopMeta}>
-                <span style={{ ...S.stageTag, color: skin.accentHex }}>
-                  <SportIcon sport={skin.key} size={14} />
-                  {tx('MATCHDAY OPEN', 'PICK LAGA DIBUKA')} · {(lang === 'id' ? competition?.labelI18n?.id : competition?.labelI18n?.en || competitionKey).toUpperCase()}
-                </span>
-                {nextFixture?.lock_at && <Countdown4a lockAt={nextFixture.lock_at} style={S.countdownChip} lang={lang} />}
+          {/* Main Interactive Arena Content */}
+          <div style={{ marginTop: 14 }}>
+            {loading ? (
+              <div style={S.heroStage}>
+                <p style={S.muted}>{tx('Loading matchday fixtures…', 'Memuat jadwal pertandingan…')}</p>
               </div>
-              <h1 style={S.heroHeadline}>
-                {tx(
-                  `${unpicked.length} match prediction${unpicked.length === 1 ? '' : 's'} ready to lock`,
-                  `${unpicked.length} prediksi laga siap kamu kunci`
+            ) : openFixtures.length > 0 ? (
+              <div style={S.liveDeckContainer}>
+                <div style={{ ...S.sectionHead, marginBottom: 14 }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <span style={{ ...S.stageTag, color: '#10B981' }}>
+                        <SportIcon sport={skin.key} size={14} />
+                        {tx('OPEN FOR PREDICTIONS', 'PREDIKSI LAGA DIBUKA')} · {(lang === 'id' ? competition?.labelI18n?.id : competition?.labelI18n?.en || competitionKey).toUpperCase()}
+                      </span>
+                      {nextFixture?.lock_at && <Countdown4a lockAt={nextFixture.lock_at} style={S.countdownChip} lang={lang} />}
+                    </div>
+                    <h2 style={S.sectionTitle}>
+                      {tx(
+                        `Lock ${matchdayDeck.length} Upcoming Match Picks in 15 Seconds`,
+                        `Kunci ${matchdayDeck.length} Tebakan Skor Laga Terdekat dalam 15 Detik`
+                      )}
+                    </h2>
+                    <p style={S.sectionSub}>
+                      {tx(
+                        'Tap + / − to set scores, star one Jagoan ×2 match for double points, and save instantly — no account required to start.',
+                        'Ketuk + / − untuk atur skor, pilih satu bintang Jagoan ×2 untuk poin ganda, lalu simpan — langsung jalan tanpa daftar dulu.'
+                      )}
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {[
+                      { key: 'rapid', label: tx('Rapid 15s Deck', 'Mode Cepat 15d') },
+                      { key: 'cards', label: tx('Match Cards', 'Kartu Laga') },
+                    ].map((m) => {
+                      const active = pickMode === m.key;
+                      return (
+                        <button
+                          key={m.key}
+                          type="button"
+                          onClick={() => setPickMode(m.key)}
+                          style={{
+                            appearance: 'none',
+                            border: active ? '1px solid var(--g4-accent)' : '1px solid var(--g4-border)',
+                            background: active ? 'var(--g4-accent)' : 'var(--g4-surface)',
+                            color: active ? '#FFFFFF' : 'var(--g4-text-muted)',
+                            borderRadius: 8,
+                            padding: '7px 12px',
+                            font: '700 11.5px/1 var(--g4-font-ui)',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {m.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {pickMode === 'rapid' ? (
+                  <RapidPickDeck4a
+                    fixtures={matchdayDeck}
+                    competitionKey={competitionKey}
+                    skin={skin}
+                    user={user}
+                    lang={lang}
+                    effectiveTimeZone={effectiveTimeZone}
+                    onOpenDetail={goPick}
+                    onSaved={(ids) => {
+                      setPickedIds((prev) => {
+                        const next = new Set(prev);
+                        for (const id of ids || []) next.add(id);
+                        return next;
+                      });
+                    }}
+                  />
+                ) : (
+                  <div className="g4-cards-grid">
+                    {tonight.map((f) => (
+                      <MatchCard
+                        key={f.id}
+                        skin={skin}
+                        eyebrow={`${(competition?.label || '').toUpperCase()} · R${f.matchday}`}
+                        timeLabel={formatMatchTime(f.kickoff_at, lang, effectiveTimeZone)}
+                        homeTeam={f.home_team}
+                        awayTeam={f.away_team}
+                        separator={skin.key === 'basket' ? '@' : 'vs'}
+                        options={skin.primaryLabels}
+                        selected={null}
+                        onSelect={() => goPick(f)}
+                        onToggleStar={() => goPick(f)}
+                      />
+                    ))}
+                  </div>
                 )}
-              </h1>
-              {nextFixture && (
-                <p style={{ ...S.heroSub, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
-                  <span>{tx('Up next:', 'Laga terdekat:')}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--g4-text)', fontWeight: 700 }}>
-                    <ClubShield4a name={nextFixture.home_team} size={20} />
-                    <span>{nextFixture.home_team}</span>
-                    <span style={{ color: 'var(--g4-text-muted)', fontWeight: 600 }}>vs</span>
-                    <span>{nextFixture.away_team}</span>
-                    <ClubShield4a name={nextFixture.away_team} size={20} />
+              </div>
+            ) : topology ? (
+              <div
+                style={{
+                  ...S.heroStage,
+                  ...(nextFixture
+                    ? dualClubMeshStyle(nextFixture.home_team, nextFixture.away_team, { alpha: 0.16 })
+                    : null),
+                }}
+              >
+                <div style={S.heroTopMeta}>
+                  <span style={{ ...S.stageTag, color: skin.accentHex }}>
+                    <SportIcon sport={skin.key} size={14} />
+                    {tx('UPCOMING BRACKET PREVIEW', 'SIMULASI AWAL BAGAN')} · {shapeBadgeLabel(topology).toUpperCase()}
                   </span>
-                  {primaryGrup ? <span>{`· ${primaryGrup.name}`}</span> : null}
+                  {topology.lockAt && <Countdown4a lockAt={topology.lockAt} style={S.countdownChip} lang={lang} />}
+                </div>
+
+                <h2 style={S.heroHeadline}>
+                  {lang === 'id' ? competition?.labelLongI18n?.id : competition?.labelLongI18n?.en}
+                </h2>
+
+                <p style={S.heroSub}>
+                  {topology.seedNote
+                    ? lang === 'id'
+                      ? topology.seedNote.id
+                      : topology.seedNote.en
+                    : tx(
+                        `Official lock opens ${opensDateLabel}. Simulate your dream bracket in 30 seconds right now — zero sign-up required.`,
+                        `Penguncian resmi dibuka ${opensDateLabel}. Simulasikan bagan impianmu dalam 30 detik sekarang juga — tanpa perlu akun.`
+                      )}
                 </p>
-              )}
-              <div style={S.heroActions}>
-                <button type="button" onClick={() => goPick(unpicked[0])} style={S.primaryBtn}>
-                  {tx('Make Match Pick →', 'Isi Prediksi Laga →')}
-                </button>
-                {topology && (
+
+                {guestBracket?.slots?.length > 0 && (
+                  <div style={S.savedDraftBanner}>
+                    <IconCheck size={14} />
+                    <span>
+                      {tx('Draft bracket saved on this device', 'Draf bagan tersimpan di perangkat ini')}
+                    </span>
+                  </div>
+                )}
+
+                <div style={S.heroActions}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/simulasi/${encodeURIComponent(competitionKey)}`)}
+                    style={S.primaryBtn}
+                  >
+                    <IconSpark size={15} />
+                    <span>{tx('Simulate Bracket Free (30s)', 'Simulasi Bagan Gratis (30d)')}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => navigate(`/bagan/${encodeURIComponent(competitionKey)}`)}
                     style={S.secondaryBtn}
                   >
-                    {tx('View Official Bracket', 'Buka Bagan Resmi')}
+                    <IconBracket size={15} />
+                    <span>{tx('Lock Official Grup Bracket', 'Kunci Bagan Resmi Grup')}</span>
                   </button>
-                )}
-              </div>
-            </div>
-          ) : topology ? (
-            <div style={S.heroStage}>
-              <div style={S.heroTopMeta}>
-                <span style={{ ...S.stageTag, color: skin.accentHex }}>
-                  <SportIcon sport={skin.key} size={14} />
-                  {shapeBadgeLabel(topology).toUpperCase()}
-                </span>
-                {topology.lockAt && <Countdown4a lockAt={topology.lockAt} style={S.countdownChip} lang={lang} />}
-              </div>
-
-              <h1 style={S.heroHeadline}>
-                {lang === 'id' ? competition?.labelLongI18n?.id : competition?.labelLongI18n?.en}
-              </h1>
-
-              <p style={S.heroSub}>
-                {topology.seedNote
-                  ? (lang === 'id' ? topology.seedNote.id : topology.seedNote.en)
-                  : tx(
-                      `Bracket window opens ${opensDateLabel}. Build and share your scenario in 30 seconds — no sign-up required to try.`,
-                      `Jendela bagan dibuka ${opensDateLabel}. Susun & bagikan skenario juaramu dalam 30 detik — bisa langsung dicoba tanpa akun.`
-                    )}
-              </p>
-
-              {guestBracket?.slots?.length > 0 && (
-                <div style={S.savedDraftBanner}>
-                  <IconCheck size={14} />
-                  <span>
-                    {tx('Draft bracket saved on this device', 'Draf bagan sudah tersimpan di perangkat ini')}
-                  </span>
                 </div>
-              )}
-
-              <div style={S.heroActions}>
-                <button
-                  type="button"
-                  onClick={() => navigate(`/simulasi/${encodeURIComponent(competitionKey)}`)}
-                  style={S.primaryBtn}
-                >
-                  <IconSpark size={15} />
-                  <span>{tx('Simulate Bracket Free', 'Mulai Simulasi Bagan')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate(`/bagan/${encodeURIComponent(competitionKey)}`)}
-                  style={S.secondaryBtn}
-                >
-                  <IconBracket size={15} />
-                  <span>{tx('Lock Official Bracket', 'Kunci Bagan Resmi')}</span>
-                </button>
               </div>
-            </div>
-          ) : (
-            <div style={S.heroStage}>
-              <div style={S.heroTopMeta}>
-                <span style={{ ...S.stageTag, color: skin.accentHex }}>
-                  <SportIcon sport={skin.key} size={14} />
-                  {tx('5-WEEK TITLE RUN-IN', '5 PEKAN PENENTUAN JUARA')}
-                </span>
-              </div>
-              <h1 style={S.heroHeadline}>
-                {lang === 'id' ? competition?.labelLongI18n?.id : competition?.labelLongI18n?.en}
-              </h1>
-              <p style={S.heroSub}>
-                {tx(
-                  `Window opens ${opensDateLabel}. Create your private WhatsApp grup early and invite up to 10 friends for free.`,
-                  `Jendela dibuka ${opensDateLabel}. Siapkan grup WhatsApp pribadimu lebih awal — gratis hingga 10 teman.`
-                )}
-              </p>
-              <div style={S.heroActions}>
-                <button
-                  type="button"
-                  onClick={() => navigate(`/grup/baru?competition=${encodeURIComponent(competitionKey)}`)}
-                  style={S.primaryBtn}
-                >
-                  {tx('Create WhatsApp Grup →', 'Buat Grup WhatsApp →')}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Right Command Panel: Your WA Grup + Crisp 3-Step Overview */}
-          <aside style={S.commandPanel} aria-label={tx('Your grup and quick guide', 'Grup kamu dan panduan cepat')}>
-            {primaryGrup ? (
-              <button
-                type="button"
-                onClick={() => navigate(`/grup/${primaryGrup.invite_code}`)}
-                className="g4-interactive-card"
-                style={S.activeGrupPanel}
-              >
-                <div style={S.grupPanelTop}>
-                  <span style={S.grupPanelEyebrow}>{tx('YOUR ACTIVE GRUP', 'GRUP AKTIFMU')}</span>
-                  <IconChevronRight size={16} />
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
-                  <span
-                    style={{
-                      ...S.grupAvatar,
-                      background: avatarColor(primaryGrup.id || primaryGrup.name),
-                    }}
-                  >
-                    {(primaryGrup.name || 'G').charAt(0).toUpperCase()}
-                  </span>
-                  <div style={{ textAlign: 'left', minWidth: 0 }}>
-                    <div style={S.grupPanelTitle}>{primaryGrup.name}</div>
-                    <div style={S.grupPanelSub}>
-                      {primaryGrup.my_rank
-                        ? tx(`Rank #${primaryGrup.my_rank}`, `Peringkat #${primaryGrup.my_rank}`)
-                        : tx('Open grup standings', 'Lihat klasemen grup')}
-                      {primaryGrup.member_count
-                        ? tx(` · ${primaryGrup.member_count} players`, ` · ${primaryGrup.member_count} anggota`)
-                        : ''}
-                    </div>
-                  </div>
-                </div>
-              </button>
             ) : (
-              <div style={S.startGrupPanel}>
-                <div style={S.grupPanelEyebrow}>{tx('PRIVATE WHATSAPP GRUP', 'GRUP WHATSAPP PRIBADI')}</div>
-                <div style={S.startGrupTitle}>
-                  {tx('Play together — free up to 10 friends.', 'Main bareng teman — gratis s/d 10 anggota.')}
+              <div style={S.heroStage}>
+                <div style={S.heroTopMeta}>
+                  <span style={{ ...S.stageTag, color: skin.accentHex }}>
+                    <SportIcon sport={skin.key} size={14} />
+                    {tx('UPCOMING COMPETITION', 'KOMPETISI MENDATANG')}
+                  </span>
                 </div>
-                <p style={S.startGrupSub}>
+                <h2 style={S.heroHeadline}>
+                  {lang === 'id' ? competition?.labelLongI18n?.id : competition?.labelLongI18n?.en}
+                </h2>
+                <p style={S.heroSub}>
                   {tx(
-                    'One invite link for brackets, season standings, and match scores. Zero ads, zero money.',
-                    'Satu link undangan untuk adu bagan, klasemen musim, dan tebak skor. Tanpa iklan, murni gengsi.'
+                    `Matchday window opens ${opensDateLabel}. Create your private WhatsApp grup early and invite friends for free.`,
+                    `Jendela pertandingan dibuka ${opensDateLabel}. Siapkan grup WhatsApp pribadimu lebih awal secara gratis.`
                   )}
                 </p>
-                <div style={S.startGrupBtns}>
+                <div style={S.heroActions}>
                   <button
                     type="button"
                     onClick={() => navigate(`/grup/baru?competition=${encodeURIComponent(competitionKey)}`)}
-                    style={S.panelPrimaryBtn}
+                    style={S.primaryBtn}
                   >
-                    + {tx('Create Grup', 'Buat Grup')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/pickem/grup/join')}
-                    style={S.panelGhostBtn}
-                  >
-                    {tx('Have a code?', 'Punya kode?')}
+                    {tx('Create WhatsApp Grup →', 'Buat Grup WhatsApp →')}
                   </button>
                 </div>
               </div>
             )}
+          </div>
+        </section>
 
-            <div style={S.howPanel}>
-              <div style={S.howHeader}>
-                <span>{tx('HOW IT WORKS', '3 LANGKAH MAIN')}</span>
-                <span style={{ color: 'var(--g4-win)' }}>{tx('100% Free', '100% Gratis')}</span>
-              </div>
-              <div style={S.howRow}>
-                <span style={S.howIconWrap}><IconSpark size={14} /></span>
-                <div>
-                  <div style={S.howTitle}>{tx('Simulate Instantly', 'Simulasi Tanpa Akun')}</div>
-                  <div style={S.howSub}>{tx('Test brackets & tables in 30 seconds', 'Racik bagan & klasemen dalam 30 detik')}</div>
-                </div>
-              </div>
-              <div style={S.howRow}>
-                <span style={S.howIconWrap}><IconBracket size={14} /></span>
-                <div>
-                  <div style={S.howTitle}>{tx('Lock Your Predictions', 'Kunci Prediksimu')}</div>
-                  <div style={S.howSub}>{tx('Exact scores (+5), Jagoan (×2), Underdog (×1.5)', 'Skor tepat (+5), Jagoan (×2), Kejutan (×1.5)')}</div>
-                </div>
-              </div>
-              <div style={{ ...S.howRow, borderBottom: 'none', paddingBottom: 0 }}>
-                <span style={S.howIconWrap}><IconTrophy size={14} /></span>
-                <div>
-                  <div style={S.howTitle}>{tx('Climb Grup Standings', 'Adu Gengsi Grup WA')}</div>
-                  <div style={S.howSub}>{tx('Earn Topi Pekan & share 1-tap WA recaps', 'Raih Topi Pekan & kirim rekap otomatis ke WA')}</div>
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
-
-        {/* Nickname nudge for signed-in users */}
-        {user && (
-          <NicknameNudge4a user={user} competitionKey={competitionKey} lang={lang} />
-        )}
-
-        {/* Upcoming / Tonight's Matches + RapidPickDeck4a */}
-        {tonight.length > 0 && (
-          <section aria-label={tx('Upcoming matches', 'Jadwal pertandingan')}>
-            <div style={{ ...S.sectionHead, flexWrap: 'wrap', gap: 10 }}>
-              <div>
-                <h2 style={S.sectionTitle}>
-                  {isNight ? tx('Matchday Floodlight Deck', 'Arena Laga Pekan Ini') : tx('Upcoming Matchday', 'Jadwal Laga Berikutnya')}
-                </h2>
-                <p style={S.sectionSub}>
-                  {pickMode === 'rapid'
-                    ? tx(
-                        'Set exact scores or margins across the full round on one screen — zero login required.',
-                        'Atur skor akhir atau selisih poin seluruh pekan dalam satu layar — tanpa perlu daftar dulu.'
-                      )
-                    : tx(
-                        'Tap any match card to open its full prediction & crowd-pulse sheet.',
-                        'Ketuk kartu laga untuk membuka lembar prediksi lengkap & konsensus publik.'
-                      )}
-                </p>
-              </div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                {[
-                  { key: 'rapid', label: tx('Rapid Deck', 'Mode Cepat') },
-                  { key: 'cards', label: tx('Classic Cards', 'Kartu Klasik') },
-                ].map((m) => {
-                  const active = pickMode === m.key;
-                  return (
-                    <button
-                      key={m.key}
-                      type="button"
-                      onClick={() => setPickMode(m.key)}
-                      style={{
-                        appearance: 'none',
-                        border: active ? '1px solid var(--g4-accent)' : '1px solid var(--g4-border)',
-                        background: active ? 'var(--g4-accent)' : 'var(--g4-surface)',
-                        color: active ? '#FFFFFF' : 'var(--g4-text-muted)',
-                        borderRadius: 8,
-                        padding: '6px 11px',
-                        font: '700 11.5px/1 var(--g4-font-ui)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {m.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {pickMode === 'rapid' ? (
-              <RapidPickDeck4a
-                fixtures={matchdayDeck}
-                competitionKey={competitionKey}
-                skin={skin}
-                user={user}
-                lang={lang}
-                effectiveTimeZone={effectiveTimeZone}
-                onOpenDetail={goPick}
-                onSaved={(ids) => {
-                  setPickedIds((prev) => {
-                    const next = new Set(prev);
-                    for (const id of ids || []) next.add(id);
-                    return next;
-                  });
-                }}
-              />
-            ) : (
-              <div className="g4-cards-grid">
-                {tonight.map((f) => (
-                  <MatchCard
-                    key={f.id}
-                    skin={skin}
-                    eyebrow={`${(competition?.label || '').toUpperCase()} · R${f.matchday}`}
-                    timeLabel={formatMatchTime(f.kickoff_at, lang, effectiveTimeZone)}
-                    homeTeam={f.home_team}
-                    awayTeam={f.away_team}
-                    separator={skin.key === 'basket' ? '@' : 'vs'}
-                    options={skin.primaryLabels}
-                    selected={null}
-                    onSelect={() => goPick(f)}
-                    onToggleStar={() => goPick(f)}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* 4-COLUMN DESKTOP BENTO: Regional Standings Predictors */}
+        {/* 4. 4-COLUMN DESKTOP BENTO: Club Standings Predictors */}
         <section aria-label={tx('Season standings predictors', 'Prediksi klasemen musim')}>
           <div style={S.sectionHead}>
             <div>
               <h2 style={S.sectionTitle}>
-                {tx('Season Standings Predictors', 'Prediksi Klasemen Musim')}
+                {tx('Season Club Standings Predictors', 'Prediksi Klasemen Klub Musim Penuh')}
               </h2>
               <p style={S.sectionSub}>
                 {tx(
-                  'Drag or tap to rank clubs from #1 champion to relegation — instant share card & grup contest.',
-                  'Susun urutan klub dari #1 juara hingga papan bawah — bagikan kartu atau kunci ke klasemen grup.'
+                  'Drag or tap to rank clubs from #1 champion to relegation — instant 9:16 share card & grup contest.',
+                  'Susun urutan klub dari #1 juara hingga papan bawah — bagikan kartu 9:16 atau adu di grup.'
                 )}
               </p>
             </div>
             <button type="button" onClick={() => navigate('/tools')} style={S.sectionLinkBtn}>
-              {tx('View all predictors →', 'Semua alat prediksi →')}
+              {tx('View all 4 predictors →', 'Buka semua prediksi klasemen →')}
             </button>
           </div>
 
@@ -707,7 +818,7 @@ function MainShellInner() {
                     ) : (
                       <span style={S.bentoMutedHint}>{tx('Zero login', 'Tanpa daftar')}</span>
                     )}
-                    <span style={S.bentoAction}>{tx('Rank table →', 'Susun →')}</span>
+                    <span style={S.bentoAction}>{tx('Rank clubs →', 'Susun →')}</span>
                   </div>
                 </button>
               );
@@ -715,17 +826,17 @@ function MainShellInner() {
           </div>
         </section>
 
-        {/* 4-COLUMN DESKTOP BENTO: Multi-Sport Playoff Bracket Simulators */}
+        {/* 5. 4-COLUMN DESKTOP BENTO: Multi-Sport Playoff Bracket Simulators */}
         <section aria-label={tx('Playoff bracket simulators', 'Simulator bagan playoff')}>
           <div style={S.sectionHead}>
             <div>
               <h2 style={S.sectionTitle}>
-                {tx('Playoff Bracket Arena', 'Arena Simulasi Bagan Playoff')}
+                {tx('30-Second Playoff Bracket Studio', 'Studio Simulasi Bagan Playoff 30 Detik')}
               </h2>
               <p style={S.sectionSub}>
                 {tx(
-                  'Interactive knockout trees across Football, Esports, Badminton, Basketball, and Footy.',
-                  'Pohon bagan interaktif lintas Sepak Bola, Esports, Bulu Tangkis, Basket, dan Footy.'
+                  'Interactive knockout trees across Esports, Football, Badminton, Basketball & Footy — try upsets in 1 tap.',
+                  'Pohon bagan gugur interaktif lintas Esports, Sepak Bola, Bulu Tangkis, Basket & Footy — coba skenario kejutan 1-ketuk.'
                 )}
               </p>
             </div>
@@ -773,7 +884,7 @@ function MainShellInner() {
           </div>
         </section>
 
-        {/* Community & Leaderboard Strip (2-column on desktop) */}
+        {/* 6. Community & Leaderboard Strip */}
         <section aria-label={tx('Leaderboards and community', 'Papan nasional dan komunitas')}>
           <div className="g4-cards-grid">
             <button
@@ -787,8 +898,8 @@ function MainShellInner() {
                 <div style={S.featureTitle}>{tx('National Leaderboard', 'Papan Klasemen Nasional')}</div>
                 <div style={S.featureSub}>
                   {tx(
-                    'Compare your accuracy, exact-score hits, and TDM tiebreakers nationwide.',
-                    'Bandingkan akurasi tebakan, skor tepat, dan selisih TDM kamu secara nasional.'
+                    'Compare your accuracy, exact-score hits, and Topi Pekan crowns nationwide.',
+                    'Bandingkan akurasi tebakan, skor tepat, dan koleksi Topi Pekan secara nasional.'
                   )}
                 </div>
               </div>
@@ -805,11 +916,11 @@ function MainShellInner() {
                 <IconShield size={18} />
               </span>
               <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
-                <div style={S.featureTitle}>{tx('Verified Watch-Party & Community Pools', 'Contoh Grup Partner & Nobar Komunitas')}</div>
+                <div style={S.featureTitle}>{tx('Cafe & Creator Watch-Party Grups (Nobar)', 'Contoh Grup Kafe & Nobar Komunitas')}</div>
                 <div style={S.featureSub}>
                   {tx(
-                    'Preview how cafés, creators, and campus clubs host custom branded pools.',
-                    'Lihat contoh tampilan grup komunitas & acara nobar resmi dengan slot apresiasi merch.'
+                    'See how cafes, creators, and campus clubs host live big-screen matchday grups.',
+                    'Lihat cara kafe, kreator, dan komunitas menggelar adu tebak skor saat nobar.'
                   )}
                 </div>
               </div>
@@ -900,22 +1011,216 @@ const S = {
     cursor: 'pointer',
   },
   body: {
-    padding: '14px var(--g4-gutter) 0',
+    padding: '18px var(--g4-gutter) 0',
     display: 'flex',
     flexDirection: 'column',
-    gap: 24,
+    gap: 28,
+  },
+  brandHero: {
+    background: 'radial-gradient(circle at 12% 0%, rgba(255, 82, 56, 0.14), transparent 52%), var(--g4-surface)',
+    border: '1px solid var(--g4-border-strong)',
+    borderRadius: 'var(--g4-radius-hero)',
+    padding: '24px 24px 22px',
+    boxShadow: 'var(--g4-shadow-card)',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 20,
+  },
+  brandHeroTop: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 20,
+  },
+  brandHeroCopy: {
+    flex: '1 1 520px',
+    minWidth: 0,
+  },
+  brandKicker: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 7,
+    font: '700 10.5px/1.2 var(--g4-font-mono)',
+    letterSpacing: '0.1em',
+    color: 'var(--g4-scarlet-soft)',
+    marginBottom: 10,
+  },
+  brandTitle: {
+    font: '800 clamp(24px, 3vw, 34px)/1.1 var(--g4-font-display)',
+    letterSpacing: '-0.035em',
+    margin: '0 0 10px',
+    color: 'var(--g4-text)',
+  },
+  brandSub: {
+    font: '400 14.5px/1.55 var(--g4-font-ui)',
+    color: 'var(--g4-text-muted)',
+    margin: 0,
+    maxWidth: 680,
+  },
+  brandCtaBox: {
+    flex: '1 1 300px',
+    maxWidth: 380,
+  },
+  heroGrupCard: {
+    appearance: 'none',
+    width: '100%',
+    background: 'var(--g4-bg)',
+    color: 'var(--g4-text)',
+    border: '1px solid var(--g4-border-strong)',
+    borderRadius: 14,
+    padding: '14px 16px',
+    cursor: 'pointer',
+    boxSizing: 'border-box',
+  },
+  heroNewGrupCard: {
+    background: 'var(--g4-bg)',
+    border: '1px solid var(--g4-border-strong)',
+    borderRadius: 14,
+    padding: '15px 16px',
+  },
+  heroNewGrupTitle: {
+    font: '700 15px/1.3 var(--g4-font-display)',
+    color: 'var(--g4-text)',
+    marginTop: 5,
+  },
+  panelOutlineBtn: {
+    appearance: 'none',
+    border: '1px solid var(--g4-border-strong)',
+    background: 'var(--g4-surface)',
+    color: 'var(--g4-text)',
+    borderRadius: 8,
+    padding: '9px 12px',
+    font: '600 12.5px/1.1 var(--g4-font-ui)',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  },
+  pillarsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+    gap: 12,
+  },
+  pillarCard: {
+    appearance: 'none',
+    textAlign: 'left',
+    background: 'var(--g4-bg)',
+    border: '1px solid var(--g4-border)',
+    borderRadius: 13,
+    padding: '14px 15px',
+    cursor: 'pointer',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 7,
+    color: 'var(--g4-text)',
+  },
+  pillarHead: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  pillarBadge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    padding: '4px 8px',
+    borderRadius: 7,
+    font: '700 10px/1 var(--g4-font-mono)',
+    letterSpacing: '0.07em',
+  },
+  pillarGo: {
+    font: '600 11.5px/1 var(--g4-font-ui)',
+    color: 'var(--g4-accent)',
+  },
+  pillarTitle: {
+    font: '700 16px/1.2 var(--g4-font-display)',
+    letterSpacing: '-0.02em',
+  },
+  pillarDesc: {
+    font: '400 12.5px/1.45 var(--g4-font-ui)',
+    color: 'var(--g4-text-muted)',
+  },
+  tickerStrip: {
+    display: 'flex',
+    gap: 10,
+    overflowX: 'auto',
+    paddingBottom: 4,
+    scrollbarWidth: 'none',
+  },
+  tickerCard: {
+    appearance: 'none',
+    textAlign: 'left',
+    minWidth: 168,
+    flexShrink: 0,
+    background: 'var(--g4-surface)',
+    border: '1px solid var(--g4-border)',
+    borderRadius: 11,
+    padding: '10px 12px',
+    cursor: 'pointer',
+    color: 'var(--g4-text)',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 7,
+  },
+  tickerMeta: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 6,
+    font: '700 10px/1 var(--g4-font-mono)',
+    letterSpacing: '0.06em',
+  },
+  tickerComp: {
+    color: 'var(--g4-muted)',
+  },
+  tickerStatus: {
+    fontWeight: 700,
+  },
+  tickerTeamsRow: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+  },
+  tickerTeamLine: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 7,
+  },
+  tickerTeamCode: {
+    font: '700 12.5px/1.2 var(--g4-font-ui)',
+    flex: 1,
+  },
+  tickerScore: {
+    font: '700 13px/1.2 var(--g4-font-mono)',
+  },
+  livePillBadge: {
+    padding: '2px 6px',
+    borderRadius: 999,
+    background: 'rgba(16, 185, 129, 0.16)',
+    color: '#10B981',
+    font: '700 9.5px/1.1 var(--g4-font-mono)',
+    letterSpacing: '0.06em',
+  },
+  liveDeckContainer: {
+    background: 'var(--g4-surface)',
+    border: '1px solid var(--g4-border-strong)',
+    borderRadius: 'var(--g4-radius-hero)',
+    padding: '20px',
+    boxShadow: 'var(--g4-shadow-card)',
   },
   ribbonBar: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: 8,
   },
   monoEyebrow: {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 6,
-    font: '600 10.5px/1 var(--g4-font-mono)',
+    font: '700 10.5px/1 var(--g4-font-mono)',
     letterSpacing: '0.09em',
     color: 'var(--g4-text-muted)',
   },
@@ -974,7 +1279,7 @@ const S = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 6,
-    font: '600 11px/1.1 var(--g4-font-mono)',
+    font: '700 11px/1.1 var(--g4-font-mono)',
     letterSpacing: '0.07em',
   },
   countdownChip: {
@@ -991,7 +1296,7 @@ const S = {
     font: '400 14px/1.55 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
     margin: 0,
-    maxWidth: 620,
+    maxWidth: 640,
   },
   savedDraftBanner: {
     display: 'inline-flex',
@@ -1040,61 +1345,18 @@ const S = {
     cursor: 'pointer',
     whiteSpace: 'nowrap',
   },
-  commandPanel: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 12,
-  },
-  activeGrupPanel: {
-    appearance: 'none',
-    width: '100%',
-    background: 'var(--g4-ink-block)',
-    color: 'var(--g4-on-ink)',
-    border: '1px solid var(--g4-ink-block-border)',
-    borderRadius: 'var(--g4-radius-card)',
-    padding: '15px 16px',
-    cursor: 'pointer',
-    boxSizing: 'border-box',
-  },
-  grupPanelTop: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    opacity: 0.72,
-  },
   grupPanelEyebrow: {
-    font: '600 10px/1 var(--g4-font-mono)',
+    font: '700 10px/1 var(--g4-font-mono)',
     letterSpacing: '0.1em',
     color: 'var(--g4-scarlet-soft)',
   },
   grupPanelTitle: {
-    font: '700 16px/1.2 var(--g4-font-display)',
+    font: '700 15.5px/1.2 var(--g4-font-display)',
   },
   grupPanelSub: {
     font: '500 12px/1.3 var(--g4-font-ui)',
-    opacity: 0.78,
+    color: 'var(--g4-text-muted)',
     marginTop: 2,
-  },
-  startGrupPanel: {
-    background: 'var(--g4-ink-block)',
-    color: 'var(--g4-on-ink)',
-    border: '1px solid var(--g4-ink-block-border)',
-    borderRadius: 'var(--g4-radius-card)',
-    padding: '16px',
-  },
-  startGrupTitle: {
-    font: '700 16.5px/1.2 var(--g4-font-display)',
-    letterSpacing: '-0.02em',
-    marginTop: 6,
-  },
-  startGrupSub: {
-    font: '400 12.5px/1.5 var(--g4-font-ui)',
-    opacity: 0.78,
-    margin: '6px 0 12px',
-  },
-  startGrupBtns: {
-    display: 'flex',
-    gap: 8,
   },
   panelPrimaryBtn: {
     appearance: 'none',
@@ -1106,64 +1368,6 @@ const S = {
     padding: '9px 12px',
     font: '600 12.5px/1.1 var(--g4-font-ui)',
     cursor: 'pointer',
-  },
-  panelGhostBtn: {
-    appearance: 'none',
-    border: '1px solid rgba(255, 255, 255, 0.22)',
-    background: 'transparent',
-    color: 'var(--g4-on-ink)',
-    borderRadius: 8,
-    padding: '9px 12px',
-    font: '600 12.5px/1.1 var(--g4-font-ui)',
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-  },
-  howPanel: {
-    background: 'var(--g4-surface)',
-    border: '1px solid var(--g4-border)',
-    borderRadius: 'var(--g4-radius-card)',
-    padding: '14px 16px',
-    boxShadow: 'var(--g4-shadow-card)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 10,
-    flex: 1,
-  },
-  howHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    font: '600 10.5px/1 var(--g4-font-mono)',
-    letterSpacing: '0.09em',
-    color: 'var(--g4-muted)',
-  },
-  howRow: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: 10,
-    paddingBottom: 9,
-    borderBottom: '1px solid var(--g4-border-soft)',
-  },
-  howIconWrap: {
-    width: 26,
-    height: 26,
-    borderRadius: 7,
-    background: 'var(--g4-surface-2)',
-    color: 'var(--g4-text)',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    marginTop: 1,
-  },
-  howTitle: {
-    font: '600 13px/1.25 var(--g4-font-ui)',
-    color: 'var(--g4-text)',
-  },
-  howSub: {
-    font: '400 11.5px/1.4 var(--g4-font-ui)',
-    color: 'var(--g4-text-muted)',
-    marginTop: 1,
   },
   sectionHead: {
     display: 'flex',
@@ -1192,10 +1396,6 @@ const S = {
     font: '600 13px/1 var(--g4-font-ui)',
     padding: 0,
     cursor: 'pointer',
-  },
-  monoCount: {
-    font: '600 11px/1 var(--g4-font-mono)',
-    color: 'var(--g4-muted)',
   },
   bentoTableCard: {
     appearance: 'none',

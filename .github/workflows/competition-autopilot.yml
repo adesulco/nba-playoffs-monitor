@@ -1,0 +1,42 @@
+name: Competition lifecycle autopilot
+
+# Twice-daily lifecycle autopilot:
+#   1. Guarantees `public.pickem_rules` rows exist for every competition in `competitions.json`.
+#   2. Automatically activates fixture & team seeding + knockout bracket sync for any
+#      competition entering its 14-day pre-opening window (`opensAt - 14d <= now <= closesAt + 2d`),
+#      so upcoming tournaments (UCL Knockouts, NBA Playoffs, SPL/EPL/Super League Run-In, AFL Finals,
+#      AFC Asian Cup) go live automatically without manual intervention.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 1,13 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: competition-autopilot
+  cancel-in-progress: false
+
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run Gibol competition autopilot
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://egzacjfbmgbcwhtvqixc.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "FATAL: SUPABASE_SERVICE_ROLE_KEY secret is not set"
+            exit 1
+          fi
+          node scripts/competition-autopilot.mjs

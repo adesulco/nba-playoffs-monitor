@@ -37,10 +37,8 @@ on:
         default: '7'
         type: string
   schedule:
-    # Every 6 hours. NBA playoff games run roughly 02:00-08:00 UTC; this
-    # cadence catches G4-G7 results within ~3h of the final whistle and
-    # picks up any newly-scheduled "if necessary" games before lock_at.
-    - cron: '0 */6 * * *'
+    # Every 30 minutes so in-progress and freshly finished NBA games settle promptly.
+    - cron: '10,40 * * * *'
 
 permissions:
   contents: read
@@ -86,6 +84,6 @@ jobs:
           # we still get a non-empty array. Doesn't fail the workflow on
           # error (script may have just run a no-op write); just logs.
           set +e
-          RESP=$(curl -sL "https://www.gibol.co/api/pickem?_action=list-fixtures&league=NBA-Playoffs-2026" 2>/dev/null)
+          RESP=$(curl -sL "https://www.gibol.co/api/pickem?_action=list-fixtures&league=NBA-2026-27" 2>/dev/null)
           COUNT=$(echo "$RESP" | python3 -c "import json, sys; print(len(json.load(sys.stdin).get('fixtures', [])))" 2>/dev/null || echo "?")
-          echo "Pick'em API now reports $COUNT NBA-Playoffs-2026 fixtures"
+          echo "Pick'em API now reports $COUNT NBA-2026-27 fixtures"

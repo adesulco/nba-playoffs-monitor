@@ -49,14 +49,11 @@ export function WebMasthead4a({ grupCode }) {
   const grupTarget = grupCode ? `/grup/${grupCode}` : '/grup';
 
   const navItems = [
-    { key: 'arena', label: tx('Arena', 'Arena'), to: '/', match: (p) => p === '/' || p === '/main' },
-    { key: 'simulasi', label: tx('Bracket Sim', 'Simulasi Bagan'), to: '/simulasi', match: (p) => p.startsWith('/simulasi') },
-    { key: 'tools', label: tx('Standings', 'Prediksi Klasemen'), to: '/tools', match: (p) => p.startsWith('/tools') },
-    { key: 'bagan', label: tx('Official Bracket', 'Bagan Resmi'), to: '/bagan', match: (p) => p.startsWith('/bagan') },
-    { key: 'grup', label: tx('WA Grups', 'Grup WA'), to: grupTarget, match: (p) => p === '/grup' || p.startsWith('/grup/') || p.startsWith('/g/') || p.startsWith('/p/') },
+    { key: 'arena', label: tx('Today & Picks', 'Hari Ini'), to: '/', match: (p) => p === '/' || p === '/main' || p.startsWith('/pick/') },
+    { key: 'simulasi', label: tx('Playoff Brackets', 'Bagan Playoff'), to: '/simulasi', match: (p) => p.startsWith('/simulasi') || p.startsWith('/bagan') },
+    { key: 'tools', label: tx('Table Predictor', 'Prediksi Klasemen'), to: '/tools', match: (p) => p.startsWith('/tools') },
     { key: 'skor', label: tx('Live Scores', 'Skor Live'), to: '/skor', match: (p) => p.startsWith('/skor') },
-    { key: 'papan', label: tx('Leaderboard', 'Papan Nasional'), to: '/papan', match: (p) => p.startsWith('/papan') },
-    { key: 'aturan', label: tx('Rules', 'Aturan'), to: '/aturan', match: (p) => p.startsWith('/aturan') },
+    { key: 'grup', label: tx('My Grups', 'Grup WA'), to: grupTarget, match: (p) => p === '/grup' || p.startsWith('/grup/') || p.startsWith('/g/') || p.startsWith('/p/') },
   ];
 
   return (
@@ -69,7 +66,7 @@ export function WebMasthead4a({ grupCode }) {
             style={S.brandBtn}
             aria-label={tx('Gibol Home', 'Beranda Gibol')}
           >
-            <Logo4a size={14} showKasBadge />
+            <Logo4a size={14} />
           </button>
 
           <nav aria-label={tx('Primary web navigation', 'Navigasi utama web')} style={S.webNav}>

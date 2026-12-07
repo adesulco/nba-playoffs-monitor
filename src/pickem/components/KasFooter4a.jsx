@@ -1,20 +1,17 @@
 /**
- * KasFooter4a — KAS Studio Ecosystem Footer & Central KAS Admin Intake Modal.
+ * KasFooter4a — Gibol Product Footer with Subtle Bottom KAS Studio Signature.
  *
- * Integrates Gibol (`KAS-11` · `id.kasstudio.gibol`) visibly and functionally
- * into the KAS Studio portfolio (`kasstudio.id` / `admin.kasstudio.id`):
- *   - Official KAS Studio attribution & UU No. 27/2022 (UU PDP) Data Controller
- *     disclosure (Jakarta Selatan, Indonesia)
- *   - Cross-portfolio links (`kasstudio.id`, `deepbench.id`)
- *   - Built-in Support, Partner Watch-Party (`Nobar`), & Monitored Mobile Beta
- *     (`iOS TestFlight` / `Android Closed Testing`) inquiry drawer wired directly
- *     to `submitKasBrandInquiry` -> `POST /api/public/inquiries` on `admin.kasstudio.id`
+ * Matches sibling properties (Survei Bontot, Deep Bench, Pung Mahjong, Tanggal Tua):
+ *   - Gibol owns the product identity across the main footer columns.
+ *   - KAS Studio appears cleanly as a subtle bottom micro-signature (`TinyKasStudioMark` +
+ *     `KAS Studio · South Jakarta`) while keeping full UU No. 27/2022 (UU PDP) compliance
+ *     and the built-in Partner / Nobar / Mobile Closed Beta drawer (`admin.kasstudio.id`).
  */
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LogoLockup } from './Logo4a.jsx';
-import { IconShield, IconCheck } from './icons4a.jsx';
+import { LogoLockup, TinyKasStudioMark } from './Logo4a.jsx';
+import { IconCheck } from './icons4a.jsx';
 import { submitKasBrandInquiry, KAS_GAME_BRAND_CONFIG } from '../../lib/kasAdminIntake.js';
 
 export default function KasFooter4a({ lang = 'id' }) {
@@ -65,8 +62,8 @@ export default function KasFooter4a({ lang = 'id' }) {
     if (!res.ok) {
       setErr(
         tx(
-          `Could not reach KAS Admin right now. You can also email ${KAS_GAME_BRAND_CONFIG.supportAlias}.`,
-          `Belum berhasil terhubung ke KAS Admin. Kamu juga bisa menghubungi ${KAS_GAME_BRAND_CONFIG.supportAlias}.`
+          `Could not reach the support desk right now. Email ${KAS_GAME_BRAND_CONFIG.supportAlias}.`,
+          `Belum berhasil terhubung. Kamu juga bisa menghubungi ${KAS_GAME_BRAND_CONFIG.supportAlias}.`
         )
       );
       return;
@@ -85,62 +82,70 @@ export default function KasFooter4a({ lang = 'id' }) {
   return (
     <footer style={S.footer}>
       <div className="g4-footer-grid">
-        {/* Column 1: Brand & KAS Studio Attribution */}
+        {/* Column 1: Gibol Brand Identity */}
         <div style={S.colBrand}>
-          <LogoLockup size={22} />
+          <LogoLockup size={22} lang={lang} />
           <p style={S.brandDesc}>
             {tx(
-              '100% free social sports prediction platform — playoff brackets, club standings predictors, and matchday score pools built for private WhatsApp grups.',
-              'Platform prediksi olahraga sosial 100% gratis — simulasi bagan playoff, susun klasemen klub, dan adu tebak skor untuk grup WhatsApp.'
+              'Lock matchday score predictions in 15 seconds, simulate knockout playoff brackets, and rank full-season club tables with your private WhatsApp grup. 100% free, zero wagering.',
+              'Kunci tebakan skor pekan ini dalam 15 detik, simulasikan bagan playoff, dan susun klasemen klub musim penuh bareng grup WhatsApp-mu. 100% gratis, murni adu akurasi.'
             )}
           </p>
-          <div style={S.kasBadgeRow}>
-            <IconShield size={14} />
-            <span>
-              {tx(
-                'Published by KAS Studio · South Jakarta, Indonesia (KAS-11)',
-                'Diterbitkan oleh KAS Studio · Jakarta Selatan, Indonesia (KAS-11)'
-              )}
-            </span>
-          </div>
         </div>
 
-        {/* Column 2: Product Surface Links */}
+        {/* Column 2: Core Gibol Modes */}
         <div style={S.colLinks}>
-          <div style={S.colTitle}>{tx('GIBOL ARENA', 'ARENA GIBOL')}</div>
-          <Link to="/simulasi" style={S.link}>{tx('Playoff Bracket Simulator', 'Simulasi Bagan Playoff')}</Link>
-          <Link to="/tools" style={S.link}>{tx('Club Standings Predictors', 'Prediksi Klasemen Musim')}</Link>
-          <Link to="/bagan" style={S.link}>{tx('Official Bracket Lock', 'Kunci Bagan Resmi')}</Link>
-          <Link to="/papan" style={S.link}>{tx('National Leaderboard', 'Papan Nasional')}</Link>
-          <Link to="/aturan" style={S.link}>{tx('Scoring & Fair Play Rules', 'Aturan Poin & Fair Play')}</Link>
+          <div style={S.colTitle}>{tx('PLAY ON GIBOL', 'MAIN DI GIBOL')}</div>
+          <Link to="/" style={S.link}>{tx('Today & Matchday Picks', 'Laga Hari Ini & Tebak Skor')}</Link>
+          <Link to="/simulasi" style={S.link}>{tx('Playoff Bracket Studio', 'Simulasi Bagan Playoff')}</Link>
+          <Link to="/tools" style={S.link}>{tx('Club Standings Predictors', 'Prediksi Klasemen Klub')}</Link>
+          <Link to="/skor" style={S.link}>{tx('Live Scores & Schedule', 'Skor Live & Jadwal')}</Link>
+          <Link to="/papan" style={S.link}>{tx('National Leaderboard', 'Papan Klasemen Nasional')}</Link>
+          <Link to="/aturan" style={S.link}>{tx('How Points & Fair Play Work', 'Aturan Poin & Fair Play')}</Link>
         </div>
 
-        {/* Column 3: KAS Studio Ecosystem, Partner Pools & Mobile Beta */}
+        {/* Column 3: Community, Watch-Parties & Support */}
         <div style={S.colLinks}>
-          <div style={S.colTitle}>{tx('KAS STUDIO ECOSYSTEM', 'EKOSISTEM KAS STUDIO')}</div>
-          <a href="https://kasstudio.id" target="_blank" rel="noreferrer" style={S.link}>
-            {tx('KAS Studio Official Hub ↗', 'Beranda Resmi KAS Studio ↗')}
-          </a>
-          <a href="https://deepbench.id" target="_blank" rel="noreferrer" style={S.link}>
-            {tx('Deep Bench · Daily Sports Trivia ↗', 'Deep Bench · Kuis Olahraga Harian ↗')}
-          </a>
+          <div style={S.colTitle}>{tx('COMMUNITY & APPS', 'KOMUNITAS & APLIKASI')}</div>
+          <Link to="/grup/baru" style={S.link}>{tx('Create a Private WhatsApp Grup', 'Buat Grup WhatsApp Baru')}</Link>
           <button type="button" onClick={() => openCategory('partner')} style={S.linkBtn}>
-            {tx('Host a Verified Partner / Watch-Party Pool', 'Ajukan Grup Partner / Nobar Resmi')}
+            {tx('Host a Cafe / Creator Watch-Party (Nobar)', 'Kolaborasi Grup Kafe / Nobar Resmi')}
           </button>
           <button type="button" onClick={() => openCategory('beta', 'ios_testflight')} style={S.linkBtn}>
-            {tx('Request iOS TestFlight / Android Beta', 'Daftar Beta Aplikasi iOS / Android')}
+            {tx('Join iOS & Android Mobile Beta', 'Daftar Aplikasi iOS & Android')}
           </button>
+          <a href="/press" style={S.link}>{tx('Press & Creator Kit', 'Media & Creator Kit')}</a>
           <div style={S.legalInline}>
+            <a href="/support" style={S.subLink}>{tx('Support', 'Bantuan')}</a>
+            <span>·</span>
             <a href="/privacy.html" style={S.subLink}>{tx('Privacy (UU PDP)', 'Privasi (UU PDP)')}</a>
             <span>·</span>
-            <a href="/support.html" style={S.subLink}>{tx('Support Desk', 'Pusat Bantuan')}</a>
+            <Link to="/terms" style={S.subLink}>{tx('Terms', 'Ketentuan')}</Link>
           </div>
         </div>
       </div>
 
+      {/* Subtle Bottom Signature Bar — matches Deep Bench & Survei Bontot */}
       <div style={S.bottomBar}>
-        <span>© {new Date().getFullYear()} KAS Studio (id.kasstudio.gibol). {tx('Zero real-money wagering — pure bragging rights.', 'Tanpa uang asli — murni adu gengsi olahraga.')}</span>
-        <span>{KAS_GAME_BRAND_CONFIG.supportAlias} · {KAS_GAME_BRAND_CONFIG.privacyAlias}</span>
+        <div style={S.signatureLeft}>
+          <span>© {new Date().getFullYear()} <strong>Gibol</strong></span>
+          <span style={S.dotSep}>·</span>
+          <a
+            href="https://kasstudio.id"
+            target="_blank"
+            rel="noreferrer"
+            style={S.kasSignatureLink}
+            title="KAS Studio · South Jakarta, Indonesia"
+          >
+            <TinyKasStudioMark height={9.5} fill="var(--g4-scarlet-soft, #FF5238)" />
+            <span><strong>KAS Studio</strong> · South Jakarta</span>
+          </a>
+        </div>
+        <div style={S.signatureRight}>
+          <span>{KAS_GAME_BRAND_CONFIG.supportAlias}</span>
+          <span style={S.dotSep}>·</span>
+          <span>{tx('100% Free Social Sports', '100% Hiburan Olahraga Gratis')}</span>
+        </div>
       </div>
 
       {modalOpen && (
@@ -149,17 +154,17 @@ export default function KasFooter4a({ lang = 'id' }) {
           onClick={() => setModalOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label={tx('KAS Studio Inquiry Desk', 'Meja Layanan KAS Studio')}
+          aria-label={tx('Gibol Community & Beta Desk', 'Meja Komunitas & Bantuan Gibol')}
         >
           <div style={S.modal} onClick={(e) => e.stopPropagation()}>
             <div style={S.modalHead}>
               <div>
-                <div style={S.modalEyebrow}>KAS STUDIO DESK · KAS-11</div>
+                <div style={S.modalEyebrow}>GIBOL COMMUNITY DESK</div>
                 <div style={S.modalTitle}>
                   {category === 'beta'
-                    ? tx('Request Mobile Closed Beta Seat', 'Daftar Kursi Beta Aplikasi Mobile')
+                    ? tx('Join Gibol Mobile Beta (iOS & Android)', 'Daftar Aplikasi Mobile Gibol')
                     : category === 'partner'
-                    ? tx('Verified Partner / Watch-Party Pool', 'Ajukan Grup Partner / Nobar Resmi')
+                    ? tx('Host a Cafe / Creator Watch-Party Pool', 'Kolaborasi Pool Nobar Kafe / Komunitas')
                     : tx('Contact Gibol Support', 'Hubungi Tim Bantuan Gibol')}
                 </div>
               </div>
@@ -170,8 +175,8 @@ export default function KasFooter4a({ lang = 'id' }) {
 
             <div style={S.catRow}>
               {[
-                { key: 'partner', label: tx('Partner / Nobar', 'Partner / Nobar') },
-                { key: 'beta', label: tx('Mobile Beta', 'Beta iOS / Android') },
+                { key: 'partner', label: tx('Watch-Party / Nobar', 'Partner / Nobar') },
+                { key: 'beta', label: tx('iOS / Android App', 'Aplikasi Mobile') },
                 { key: 'support', label: tx('Support', 'Bantuan') },
               ].map((c) => (
                 <button
@@ -193,12 +198,12 @@ export default function KasFooter4a({ lang = 'id' }) {
                 <IconCheck size={18} />
                 <div>
                   <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                    {tx('Received by KAS Admin!', 'Terkirim ke KAS Admin!')}
+                    {tx('Request received!', 'Permohonan terkirim!')}
                   </div>
                   <div style={{ fontSize: 12.5, opacity: 0.9 }}>
                     {tx(
-                      `Our team will reply from ${KAS_GAME_BRAND_CONFIG.supportAlias}.`,
-                      `Tim kami akan membalas dari ${KAS_GAME_BRAND_CONFIG.supportAlias}.`
+                      `The Gibol team will reply from ${KAS_GAME_BRAND_CONFIG.supportAlias}.`,
+                      `Tim Gibol akan membalas dari ${KAS_GAME_BRAND_CONFIG.supportAlias}.`
                     )}
                   </div>
                 </div>
@@ -260,7 +265,7 @@ export default function KasFooter4a({ lang = 'id' }) {
                   rows={3}
                   placeholder={
                     category === 'partner'
-                      ? tx('Tell us about your watch party, brand, or community…', 'Ceritakan komunitas, acara nobar, atau kolaborasi kamu…')
+                      ? tx('Tell us about your watch party, cafe, or community…', 'Ceritakan komunitas, kafe, atau agenda nobarmu…')
                       : tx('Optional details or device note…', 'Catatan tambahan atau tipe perangkat (opsional)…')
                   }
                   value={message}
@@ -276,25 +281,23 @@ export default function KasFooter4a({ lang = 'id' }) {
                   />
                   <span>
                     {tx(
-                      'Optional: notify me about new KAS Studio sports & social releases (unchecked by default).',
-                      'Opsional: kabari saya saat ada rilis baru dari KAS Studio (tidak dicentang secara bawaan).'
+                      'Optional: notify me about major tournament updates (unchecked by default).',
+                      'Opsional: kabari saya saat ada turnamen besar baru (tidak dicentang otomatis).'
                     )}
                   </span>
                 </label>
 
                 <div style={S.privacyNotice}>
                   {tx(
-                    'Managed by KAS Studio (South Jakarta) via admin.kasstudio.id under Indonesia UU No. 27/2022 (UU PDP). Data erasure: privacy@kasstudio.id.',
-                    'Dikelola oleh KAS Studio (Jakarta Selatan) di admin.kasstudio.id sesuai UU No. 27/2022 (UU PDP). Hak hapus data: privacy@kasstudio.id.'
+                    'Operated by KAS Studio (South Jakarta) via admin.kasstudio.id under Indonesia UU No. 27/2022 (UU PDP). Data erasure: privacy@kasstudio.id.',
+                    'Dikelola oleh KAS Studio (Jakarta Selatan) melalui admin.kasstudio.id sesuai UU No. 27/2022 (UU PDP). Hak hapus data: privacy@kasstudio.id.'
                   )}
                 </div>
 
                 {err && <div style={S.errText}>{err}</div>}
 
                 <button type="submit" disabled={busy} style={S.submitBtn}>
-                  {busy
-                    ? tx('Sending…', 'Mengirim…')
-                    : tx('Send to Gibol · KAS Studio →', 'Kirim ke Gibol · KAS Studio →')}
+                  {busy ? tx('Sending…', 'Mengirim…') : tx('Send to Gibol Team →', 'Kirim ke Tim Gibol →')}
                 </button>
               </form>
             )}
@@ -307,7 +310,7 @@ export default function KasFooter4a({ lang = 'id' }) {
 
 const S = {
   footer: {
-    marginTop: 32,
+    marginTop: 40,
     paddingTop: 28,
     borderTop: '1px solid var(--g4-border)',
     color: 'var(--g4-text)',
@@ -318,18 +321,10 @@ const S = {
     gap: 10,
   },
   brandDesc: {
-    font: '400 13px/1.55 var(--g4-font-ui)',
+    font: '400 13px/1.6 var(--g4-font-ui)',
     color: 'var(--g4-text-muted)',
     margin: 0,
     maxWidth: 420,
-  },
-  kasBadgeRow: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 6,
-    font: '600 11.5px/1.3 var(--g4-font-ui)',
-    color: 'var(--g4-text-muted)',
-    marginTop: 2,
   },
   colLinks: {
     display: 'flex',
@@ -337,7 +332,7 @@ const S = {
     gap: 8,
   },
   colTitle: {
-    font: '600 10.5px/1 var(--g4-font-mono)',
+    font: '700 10.5px/1 var(--g4-font-mono)',
     letterSpacing: '0.1em',
     color: 'var(--g4-muted)',
     marginBottom: 4,
@@ -360,6 +355,7 @@ const S = {
   legalInline: {
     display: 'flex',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 4,
     font: '500 12px/1.3 var(--g4-font-ui)',
@@ -375,10 +371,33 @@ const S = {
     borderTop: '1px solid var(--g4-border-soft)',
     display: 'flex',
     flexWrap: 'wrap',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
     font: '500 11.5px/1.4 var(--g4-font-ui)',
     color: 'var(--g4-muted)',
+  },
+  signatureLeft: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  signatureRight: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  dotSep: {
+    opacity: 0.45,
+  },
+  kasSignatureLink: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    color: 'var(--g4-text-muted)',
+    textDecoration: 'none',
   },
   backdrop: {
     position: 'fixed',

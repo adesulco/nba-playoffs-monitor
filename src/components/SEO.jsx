@@ -96,7 +96,7 @@ export default function SEO({
       {noindex && <meta name="googlebot" content="noindex, nofollow" />}
 
       <meta property="og:type" content="website" />
-      <meta property="og:site_name" content="Gibol · KAS Studio" />
+      <meta property="og:site_name" content="Gibol" />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:url" content={canonical} />

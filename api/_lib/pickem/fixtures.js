@@ -20,6 +20,7 @@
 
 import { getSupabaseAdmin } from '../supabaseAdmin.js';
 import { getTopology } from '../../../src/pickem/playoffTopology.js';
+import { syncLiveFixturesForLeague } from './live-autosync.js';
 
 function applyTopologyTeamNames(rows, league) {
   const topology = getTopology(league);
@@ -97,7 +98,25 @@ export default async function handler(req, res) {
   const { data, error } = await q;
   if (error) return res.status(500).json({ error: error.message });
 
-  // Edge cache 60s — fixtures change at matchday cadence; clients can re-poll.
-  res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
-  return res.status(200).json({ ok: true, fixtures: applyTopologyTeamNames(data || [], league) });
+  let rows = data || [];
+  // Self-heal stale in-progress / past-kickoff fixtures lazily (3m per-league cooldown)
+  const nowMs = Date.now();
+  const hasDueNonFinal = rows.some(
+    (r) => r.status !== 'final' && new Date(r.kickoff_at).getTime() <= nowMs - 10 * 60 * 1000
+  );
+  if (hasDueNonFinal) {
+    try {
+      const syncRes = await syncLiveFixturesForLeague(admin, league, { force: false });
+      if ((syncRes?.updatedLive || 0) + (syncRes?.finalized || 0) > 0) {
+        const refreshed = await q;
+        if (!refreshed.error && refreshed.data) rows = refreshed.data;
+      }
+    } catch {
+      // Never block read requests on upstream hiccup
+    }
+  }
+
+  // Edge cache 45s — fixtures change at matchday cadence; clients can re-poll.
+  res.setHeader('Cache-Control', 'public, max-age=20, s-maxage=45, stale-while-revalidate=180');
+  return res.status(200).json({ ok: true, fixtures: applyTopologyTeamNames(rows, league) });
 }

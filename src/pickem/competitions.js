@@ -404,6 +404,31 @@ const ROWS = [
     sportAccent: '#D92D1C',
   },
   {
+    key: 'UCL-LEAGUE-2026-27',
+    sport: 'bola',
+    season: '2026-27',
+    tier: 'active-season',
+    label: { en: 'Champions League', id: 'Liga Champions' },
+    labelShort: { en: 'UCL', id: 'UCL' },
+    labelLong: { en: 'UEFA Champions League 2026/27', id: 'Liga Champions 2026/27 · Babak Utama' },
+    structure: 'league',
+    rounds: { unit: 'MD', count: 8 },
+    features: { match: true, score: true, jagoan: true, bracket: false, survivor: false },
+    window: { opensAt: '2026-09-15T00:00:00Z', closesAt: '2027-02-11T23:59:59Z' },
+    lock: { policy: 'kickoff', offsetMin: 0 },
+    feed: {
+      provider: 'espn',
+      code: 'uefa.champions',
+      mode: 'rolling',
+      status: 'live',
+      seedMode: 'create',
+      tricodeOverrides: { ROMA: 'ROM', BODO: 'BOD', SALZ: 'SLZ', STUT: 'STU', SHAK: 'SHK', SLAV: 'SLA', BRUG: 'BRU' },
+    },
+    teamsLeagueKey: 'UCL-2026-27',
+    scoringTemplate: 'standar',
+    sportAccent: '#1E3FBB',
+  },
+  {
     key: 'LIGA1-2026-27',
     sport: 'bola',
     season: '2026-27',
@@ -602,6 +627,7 @@ export const COMPETITION_ORDER = [
   'NRL-FINALS-2027',
   'AFC-ASIAN-CUP-2027',
   'EPL-2026-27',
+  'UCL-LEAGUE-2026-27',
   'LIGA1-2026-27',
   'NBA-2026-27',
   'AFF2026',
@@ -617,6 +643,40 @@ export const BRACKET_COMPETITION_ORDER = ROWS.filter((r) => r.features.bracket &
 
 /** The rows the data pipeline should run for right now ('live' or 'pending'). */
 export const ACTIVE_FEED_KEYS = ROWS.filter((r) => r.feed.status === 'live' || r.feed.status === 'pending').map((r) => r.key);
+
+/**
+ * Unified Home Page Competition Switcher:
+ *   1. Currently live / in-window matchday competitions FIRST (`NBA-2026-27`, `UCL-LEAGUE-2026-27`,
+ *      `EPL-2026-27`, plus any Playoff tentpole once its `openAt..closeAt` window is open).
+ *   2. Upcoming Playoff tentpoles next in chronological `openAt` order so visitors can always
+ *      preview & simulate upcoming knockout brackets without hiding today's live matches.
+ */
+const HOME_LIVE_PRIORITY = ['UCL-LEAGUE-2026-27', 'EPL-2026-27', 'NBA-2026-27', 'LIGA1-2026-27'];
+
+export function getHomeCompetitions(now = new Date()) {
+  const t = now.getTime();
+  const isInWindow = (key) => {
+    const c = COMPETITIONS[key];
+    if (!c) return false;
+    if (c.feed?.status === 'done' || c.feed?.status === 'pending') return false;
+    const opens = c.openAt ? new Date(c.openAt).getTime() : -Infinity;
+    const closes = c.closeAt ? new Date(c.closeAt).getTime() : Infinity;
+    return t >= opens && t <= closes;
+  };
+
+  const livePlayoffs = PLAYOFF_COMPETITION_ORDER.filter(isInWindow);
+  const liveSeason = HOME_LIVE_PRIORITY.filter(isInWindow);
+  const liveNowKeys = [...new Set([...livePlayoffs, ...liveSeason])];
+
+  const upcomingKeys = PLAYOFF_COMPETITION_ORDER
+    .filter((k) => !liveNowKeys.includes(k) && new Date(COMPETITIONS[k]?.openAt || 0).getTime() > t)
+    .sort((a, b) => new Date(COMPETITIONS[a].openAt) - new Date(COMPETITIONS[b].openAt));
+
+  const allKeys = [...liveNowKeys, ...upcomingKeys];
+  const defaultKey = liveNowKeys[0] || upcomingKeys[0] || defaultPlayoffCompetitionKey(now);
+
+  return { liveNowKeys, upcomingKeys, allKeys, defaultKey };
+}
 
 const STORAGE_KEY = 'gibol:pickem:competition';
 

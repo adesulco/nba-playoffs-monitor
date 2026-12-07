@@ -27,6 +27,7 @@ import {
   opsEnterFixtures,
   opsGetHealth,
   opsGetEditorialQueue,
+  opsSyncLiveScores,
 } from './api.js';
 import {
   COMPETITIONS,
@@ -385,6 +386,32 @@ export default function Ops4a() {
     loadOps();
   };
 
+  const handleForceLiveSync = async () => {
+    setBusy(true);
+    setErr(null);
+    const res = await opsSyncLiveScores({ adminToken });
+    setBusy(false);
+    if (!res?.ok) {
+      setErr(res?.error || 'Live sync failed');
+      return;
+    }
+    const totals = (res.results || []).reduce(
+      (acc, r) => ({
+        live: acc.live + (r.updatedLive || 0),
+        fin: acc.fin + (r.finalized || 0),
+      }),
+      { live: 0, fin: 0 }
+    );
+    flash(
+      tx(
+        `Live sync done: ${totals.live} live updated, ${totals.fin} finalized & scored.`,
+        `Sinkronisasi selesai: ${totals.live} skor live diperbarui, ${totals.fin} laga diselesaikan & dihitung poinnya.`
+      )
+    );
+    loadHealth();
+    loadOps();
+  };
+
   const providerEntries = Object.entries(health?.providers || {});
   const livenessEntries = Object.entries(health?.scoring?.competitions || {});
 
@@ -579,14 +606,24 @@ export default function Ops4a() {
                       <div style={S.eyebrow}>{tx('UPSTREAM DATA PROVIDERS', 'PENYEDIA DATA UPSTREAM')}</div>
                       <div style={S.cardTitle}>{tx('Live Feed Latency & Status', 'Latensi & Status Feed Langsung')}</div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={healthLoading}
-                      onClick={loadHealth}
-                      style={S.secondaryBtn}
-                    >
-                      {healthLoading ? tx('Checking…', 'Memeriksa…') : tx('Refresh Probe', 'Periksa Ulang')}
-                    </button>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={handleForceLiveSync}
+                        style={S.primaryBtn}
+                      >
+                        {busy ? tx('Syncing…', 'Menyinkronkan…') : tx('Sync Live Scores & Settle', 'Sinkronkan Skor Live & Poin')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={healthLoading}
+                        onClick={loadHealth}
+                        style={S.secondaryBtn}
+                      >
+                        {healthLoading ? tx('Checking…', 'Memeriksa…') : tx('Refresh Probe', 'Periksa Ulang')}
+                      </button>
+                    </div>
                   </div>
 
                   {providerEntries.length === 0 ? (

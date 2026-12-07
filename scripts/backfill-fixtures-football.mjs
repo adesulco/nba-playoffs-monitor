@@ -295,6 +295,16 @@ function assignRounds(records) {
   return records;
 }
 
+function sanitizeAutoTricode(rawAbbr, teamObj) {
+  const letters = String(rawAbbr || '').replace(/[^A-Z]/g, '');
+  if (letters.length >= 3) return letters.slice(0, 3);
+  const nameLetters = String(teamObj?.shortDisplayName || teamObj?.displayName || '')
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '');
+  const merged = (letters + nameLetters).slice(0, 3);
+  return merged.length === 3 ? merged : null;
+}
+
 function resolveFootballTricode(competitor, compCfg) {
   const rawAbbr = String(competitor?.team?.abbreviation || '').trim().toUpperCase();
   if (rawAbbr && compCfg.tricodeOverrides[rawAbbr]) {
@@ -314,6 +324,9 @@ function resolveFootballTricode(competitor, compCfg) {
         return tri;
       }
     }
+  }
+  if (compCfg.seedMode === 'create' && !compCfg.clubs && !compCfg.nations) {
+    return sanitizeAutoTricode(rawAbbr, competitor?.team);
   }
   return rawAbbr || null;
 }
@@ -353,9 +366,10 @@ function mapEspnEvent(event, cfg) {
   const state = c.status?.type?.state; // 'pre' | 'in' | 'post'
   const status = state === 'post' ? 'final' : state === 'in' ? 'live' : 'scheduled';
   const completed = c.status?.type?.completed === true || state === 'post';
+  const hasLiveOrFinalScore = completed || state === 'in';
 
-  const homeScore = completed ? parseScoreInt(home.score) : null;
-  const awayScore = completed ? parseScoreInt(away.score) : null;
+  const homeScore = hasLiveOrFinalScore ? parseScoreInt(home.score) : null;
+  const awayScore = hasLiveOrFinalScore ? parseScoreInt(away.score) : null;
 
   // Outcome: H/D/A where a draw is a legitimate 1X2 result (group play
   // and individual legs of two-legged ties — a level leg is a D even if
@@ -389,6 +403,14 @@ function mapEspnEvent(event, cfg) {
     _legs: round.legs === true,
     _baseMatchday: round.baseMatchday ?? null,
     _detail: c.status?.type?.detail || '',
+    _homeMeta: {
+      name: home?.team?.shortDisplayName || home?.team?.displayName || homeTri,
+      color: /^[0-9a-fA-F]{6}$/.test(String(home?.team?.color || '')) ? `#${home.team.color}` : '#FF5238',
+    },
+    _awayMeta: {
+      name: away?.team?.shortDisplayName || away?.team?.displayName || awayTri,
+      color: /^[0-9a-fA-F]{6}$/.test(String(away?.team?.color || '')) ? `#${away.team.color}` : '#38BDF8',
+    },
   };
 }
 
@@ -555,16 +577,47 @@ async function main() {
 
   // Seed missing teams before fixtures (FK on teams.tricode), skipping any
   // tricode already present globally so other sports' rows are never overwritten.
+  const autoDiscoveredTeams = new Map();
+  if (!seedMap && comp.seedMode === 'create') {
+    for (const m of mapped) {
+      if (m.home_team && /^[A-Z]{3}$/.test(m.home_team) && !autoDiscoveredTeams.has(m.home_team)) {
+        autoDiscoveredTeams.set(m.home_team, m._homeMeta || { name: m.home_team, color: '#FF5238' });
+      }
+      if (m.away_team && /^[A-Z]{3}$/.test(m.away_team) && !autoDiscoveredTeams.has(m.away_team)) {
+        autoDiscoveredTeams.set(m.away_team, m._awayMeta || { name: m.away_team, color: '#38BDF8' });
+      }
+    }
+  }
+
   if (seedMap && !DRY_RUN) {
     const teamRows = Object.entries(seedMap)
       .filter(([tricode]) => !globalTricodes.has(tricode))
-      .map(([tricode, name]) => ({ tricode, name, city: name, league: comp.teamsLeagueKey }));
+      .map(([tricode, name]) => ({ tricode, name, city: name, primary_color: '#FF5238', league: comp.teamsLeagueKey }));
     if (teamRows.length) {
       const seeded = await sbUpsert('teams', teamRows, 'tricode');
       console.log(`[football] seeded ${seeded} ${comp.league} teams`);
     }
+  } else if (autoDiscoveredTeams.size > 0 && !DRY_RUN) {
+    const teamRows = [...autoDiscoveredTeams.entries()]
+      .filter(([tricode]) => !globalTricodes.has(tricode))
+      .map(([tricode, meta]) => ({
+        tricode,
+        name: meta.name,
+        city: meta.name,
+        primary_color: meta.color || '#FF5238',
+        league: comp.teamsLeagueKey,
+      }));
+    if (teamRows.length) {
+      const seeded = await sbUpsert('teams', teamRows, 'tricode');
+      console.log(`[football] auto-discovered & seeded ${seeded} ${comp.league} teams from ESPN`);
+    }
   }
-  if (seedMap) for (const t of Object.keys(seedMap)) allowed.add(t);
+  if (seedMap) {
+    for (const t of Object.keys(seedMap)) allowed.add(t);
+  } else if (comp.seedMode === 'create') {
+    for (const t of globalTricodes) allowed.add(t);
+    for (const t of autoDiscoveredTeams.keys()) allowed.add(t);
+  }
 
   // 3. Build db rows: matched rows keep id/kickoff/lock/matchday; new rows
   //    get deterministic ids and source kickoff (lock_at = kickoff).
