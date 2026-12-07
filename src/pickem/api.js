@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase.js';
+import { supabase, getAuthExternalProviders } from '../lib/supabase.js';
 import { trackEvent } from '../lib/analytics.js';
 import { evGrupCreate, evGrupJoin } from '../lib/pickemEvents.js';
 import { defaultCompetitionKey } from './competitions.js';
@@ -742,6 +742,15 @@ export async function sendMagicLink({ email, next = '/' }) {
   }
 }
 
+export async function isGoogleAuthEnabled() {
+  try {
+    const ext = await getAuthExternalProviders();
+    return Boolean(ext?.google);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * signInWithGoogle({ next }) → { ok } — 1-tap Google OAuth via Supabase PKCE
  * (Playoff Pick'em v3, Decision D7). Lives inside the api.js seam so screens
@@ -749,6 +758,13 @@ export async function sendMagicLink({ email, next = '/' }) {
  */
 export async function signInWithGoogle({ next = '/' } = {}) {
   try {
+    const enabled = await isGoogleAuthEnabled();
+    if (!enabled) {
+      return {
+        ok: false,
+        error: 'Masuk Google sedang diaktifkan — gunakan tautan email instan di bawah.',
+      };
+    }
     const safeNext = /^\/(?![\/\\])/.test(String(next || '')) ? next : '/';
     const origin = resolveApiOrigin() || window.location.origin;
     const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;

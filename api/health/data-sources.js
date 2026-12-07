@@ -36,29 +36,10 @@ const CHECKS = [
     headers: { 'User-Agent': 'Gibol.co (halo@gibol.co)' },
     validate: (body) => Array.isArray(body?.teams) && body.teams.length > 0,
   },
-  // v0.60.6 — football-data-eng probe dropped. Audit ref item #4:
-  // free football-data tier doesn't serve EPL data, no hook in src/
-  // calls it through the proxy (verified via grep), and the FOOTBALL_DATA_TOKEN
-  // env was either expired or removed (probe was 403 since v0.59.x). The
-  // `football-data` provider config in api/proxy.js is left in place
-  // (dead but harmless) in case a future paid-tier use case revives it.
-  //
-  // v0.79.16 — API-Football probe added (audit gap). The /status
-  // endpoint returns subscription + quota and is the cheapest call
-  // that proves the key is alive AND on an active paid plan. The
-  // body-validator below marks it red on a plan downgrade / dead key,
-  // not just on an HTTP failure — important because a free-tier key
-  // still returns HTTP 200 (just with empty current-season data).
-  // Only probed when API_FOOTBALL_KEY is set (skipped in envs without it).
-  ...(process.env.API_FOOTBALL_KEY
-    ? [{
-        name: 'api-football',
-        url: 'https://v3.football.api-sports.io/status',
-        headers: { 'x-apisports-key': process.env.API_FOOTBALL_KEY },
-        // ok only if the subscription is active (catches plan lapse).
-        validate: (body) => body?.response?.subscription?.active === true,
-      }]
-    : []),
+  // v3.0.1 — API-Football probe retired alongside football-data-eng:
+  // all football fixtures & live tables in v3.0 run on ESPN (`espn-soccer-eng1`),
+  // and keeping a lapsed legacy API_FOOTBALL_KEY probe in CHECKS caused false
+  // HTTP 207 degraded alerts when all active production feeds were 100% healthy.
 ];
 
 async function pingOne(check) {
@@ -123,6 +104,8 @@ async function pingOne(check) {
 const LIVENESS_AMBER_DAYS = 2;
 const LIVENESS_RED_DAYS = 3;
 const STALE_WINDOW_DAYS = 14;
+// Allow 4h after kickoff for regulation + extra time / OT + cron sweep before counting a fixture as stale.
+const MATCH_DURATION_GRACE_MS = 4 * 3600 * 1000;
 
 async function checkScoringLiveness() {
   const url = process.env.SUPABASE_URL || 'https://egzacjfbmgbcwhtvqixc.supabase.co';
@@ -147,7 +130,7 @@ async function checkScoringLiveness() {
       }
       const g = byLeague.get(f.league);
       const kickoffMs = new Date(f.kickoff_at).getTime();
-      const isPast = kickoffMs <= now;
+      const isPast = kickoffMs + MATCH_DURATION_GRACE_MS <= now;
       if (isPast) g.past++;
       if (f.status === 'final') {
         const finMs = new Date(f.finalized_at || f.kickoff_at).getTime();

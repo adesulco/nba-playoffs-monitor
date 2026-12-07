@@ -3,112 +3,121 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Halaman tidak ditemukan · gibol.co</title>
-    <meta name="description" content="Halaman yang kamu cari tidak ada di gibol.co. Cek hub olahraga di gibol.co — NBA, F1, Liga Inggris, Tenis, Piala Dunia 2026." />
+    <title>404 · Halaman Tidak Ditemukan — Gibol | KAS Studio</title>
+    <meta name="description" content="Halaman yang kamu cari tidak ditemukan di Gibol. Kembali ke Arena Tebak Skor, Bagan Playoff, dan Skor Live." />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="googlebot" content="noindex, nofollow" />
     <link rel="canonical" href="https://www.gibol.co/" />
-    <link rel="icon" href="/favicon-32.png" type="image/png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="gibol.co" />
-    <meta property="og:title" content="Halaman tidak ditemukan · gibol.co" />
-    <meta property="og:description" content="Cek hub olahraga di gibol.co — NBA, F1, Liga Inggris, Tenis, Piala Dunia 2026." />
-    <meta property="og:url" content="https://www.gibol.co/" />
-    <meta property="og:image" content="https://www.gibol.co/og-image.png" />
+    <link rel="icon" type="image/svg+xml" href="/brand/gibol-favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <style>
       :root {
-        --bg: #0A1628;
-        --ink: #F5F1EA;
-        --dim: #9AA3B5;
-        --line: #1c2840;
-        --amber: #F59E0B;
+        color-scheme: dark;
+        --bg: #07090e;
+        --card: #111520;
+        --line: #232a3b;
+        --ink: #f8fafc;
+        --dim: #94a3b8;
+        --coral: #ff5238;
       }
-      * { box-sizing: border-box; }
-      html, body { margin: 0; padding: 0; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
-        background: var(--bg);
+        background: radial-gradient(circle at 50% 18%, rgba(255, 82, 56, 0.16), transparent 48%), var(--bg);
         color: var(--ink);
-        font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         min-height: 100vh;
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 24px;
-        line-height: 1.5;
+        line-height: 1.55;
       }
       main {
-        max-width: 540px;
+        max-width: 560px;
         width: 100%;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 36px 28px;
         text-align: center;
       }
+      .mark {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        margin-bottom: 14px;
+      }
       .code {
-        font-family: "Inter Tight", system-ui, sans-serif;
-        font-size: 96px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
         font-weight: 700;
-        color: var(--amber);
-        line-height: 1;
-        letter-spacing: -0.04em;
-        margin: 0 0 12px;
+        letter-spacing: 0.14em;
+        color: var(--coral);
+        text-transform: uppercase;
+        margin-bottom: 8px;
       }
       h1 {
-        font-family: "Inter Tight", system-ui, sans-serif;
-        font-size: 24px;
-        font-weight: 700;
-        margin: 0 0 12px;
-        letter-spacing: -0.02em;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        margin-bottom: 10px;
       }
       p {
-        font-size: 13px;
+        font-size: 14px;
         color: var(--dim);
-        margin: 0 0 24px;
+        margin-bottom: 24px;
       }
-      .hubs {
+      .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-        gap: 8px;
-        margin-bottom: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 10px;
+        margin-bottom: 20px;
         text-align: left;
       }
-      .hub {
+      .tile {
         display: block;
-        padding: 12px 14px;
-        border-radius: 4px;
+        padding: 13px 15px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--line);
         color: var(--ink);
         text-decoration: none;
-        font-size: 12px;
-        font-weight: 600;
+        font-size: 13.5px;
+        font-weight: 700;
       }
-      .hub-nba    { background: #c8102e22; border: 1px solid #c8102e; border-left: 3px solid #c8102e; }
-      .hub-epl    { background: #37003c22; border: 1px solid #37003c; border-left: 3px solid #37003c; }
-      .hub-f1     { background: #E8002D22; border: 1px solid #E8002D; border-left: 3px solid #E8002D; }
-      .hub-tennis { background: #1F6FB422; border: 1px solid #1F6FB4; border-left: 3px solid #1F6FB4; }
-      .home-link {
-        display: inline-block;
-        padding: 10px 20px;
-        background: transparent;
+      .tile span {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 500;
         color: var(--dim);
-        border: 1px solid var(--line);
-        border-radius: 4px;
-        font-size: 12px;
-        font-weight: 600;
+        margin-top: 2px;
+      }
+      .tile:hover { border-color: rgba(255, 82, 56, 0.6); }
+      .cta {
+        display: inline-block;
+        padding: 11px 20px;
+        background: var(--coral);
+        color: #fff;
+        border-radius: 10px;
+        font-size: 13.5px;
+        font-weight: 700;
         text-decoration: none;
-        letter-spacing: 0.3px;
       }
     </style>
   </head>
   <body>
     <main>
-      <div class="code">404</div>
+      <img class="mark" src="/brand/gibol-favicon.svg" alt="Gibol" />
+      <div class="code">ERROR 404 · OUT OF BOUNDS</div>
       <h1>Halaman tidak ditemukan</h1>
-      <p>URL yang kamu masuk tidak ada di gibol.co. Mungkin link-nya expired, atau ada typo. Coba langsung ke salah satu hub di bawah.</p>
-      <div class="hubs">
-        <a class="hub hub-nba"    href="/nba-playoff-2026">NBA Playoffs 2026</a>
-        <a class="hub hub-epl"    href="/premier-league-2025-26">Liga Inggris</a>
-        <a class="hub hub-f1"     href="/formula-1-2026">Formula 1 2026</a>
-        <a class="hub hub-tennis" href="/tennis">Tenis 2026</a>
+      <p>Tautan yang kamu buka tidak tersedia atau sudah berpindah. Langsung lompat ke arena aktif di bawah ini.</p>
+      <div class="grid">
+        <a class="tile" href="/">Arena Utama<span>Mode Cepat 15 detik &amp; Kartu Klasik</span></a>
+        <a class="tile" href="/simulasi/M8-KO-2027">Studio Bagan Playoff<span>M8, UCL, NBA, BWF &amp; Piala Asia</span></a>
+        <a class="tile" href="/tools/super-league">Prediksi Klasemen<span>BRI Super League, EPL, SPL &amp; AFL</span></a>
+        <a class="tile" href="/skor">Skor &amp; Jadwal Live<span>Bola, NBA, F1, Tenis &amp; Esports</span></a>
       </div>
-      <a class="home-link" href="/">← Kembali ke beranda</a>
+      <a class="cta" href="/">← Kembali ke Arena Gibol</a>
     </main>
   </body>
 </html>

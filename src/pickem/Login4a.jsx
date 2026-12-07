@@ -1,9 +1,9 @@
 /**
  * /masuk (alias /login) — Gibol × KAS Studio Passwordless Sign-In (v2.0.0).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { sendMagicLink, signInWithGoogle } from './api.js';
+import { isGoogleAuthEnabled, sendMagicLink, signInWithGoogle } from './api.js';
 import Logo4a, { LogoLockup } from './components/Logo4a.jsx';
 import { WebMasthead4a } from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
@@ -33,8 +33,19 @@ export default function Login4a() {
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [oauthBusy, setOauthBusy] = useState(false);
+  const [googleReady, setGoogleReady] = useState(false);
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState(search.get('msg') || null);
+
+  useEffect(() => {
+    let alive = true;
+    isGoogleAuthEnabled().then((ok) => {
+      if (alive) setGoogleReady(Boolean(ok));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const handleGoogle = async () => {
     if (oauthBusy || sending) return;
@@ -104,25 +115,29 @@ export default function Login4a() {
               )}
             </p>
 
-            <button
-              type="button"
-              onClick={handleGoogle}
-              disabled={oauthBusy || sending}
-              style={{ ...S.googleBtn, opacity: oauthBusy ? 0.65 : 1 }}
-            >
-              <GoogleMark />
-              <span>
-                {oauthBusy
-                  ? tx('Opening Google…', 'Membuka Google…')
-                  : tx('Continue with Google', 'Lanjutkan dengan Google')}
-              </span>
-            </button>
+            {googleReady && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleGoogle}
+                  disabled={oauthBusy || sending}
+                  style={{ ...S.googleBtn, opacity: oauthBusy ? 0.65 : 1 }}
+                >
+                  <GoogleMark />
+                  <span>
+                    {oauthBusy
+                      ? tx('Opening Google…', 'Membuka Google…')
+                      : tx('Continue with Google', 'Lanjutkan dengan Google')}
+                  </span>
+                </button>
 
-            <div style={S.dividerRow}>
-              <span style={S.dividerLine} />
-              <span style={S.dividerText}>{tx('or magic link via email', 'atau tautan email instan')}</span>
-              <span style={S.dividerLine} />
-            </div>
+                <div style={S.dividerRow}>
+                  <span style={S.dividerLine} />
+                  <span style={S.dividerText}>{tx('or magic link via email', 'atau tautan email instan')}</span>
+                  <span style={S.dividerLine} />
+                </div>
+              </>
+            )}
 
             <label style={S.label}>
               Email

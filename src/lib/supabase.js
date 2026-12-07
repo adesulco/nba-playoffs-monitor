@@ -23,6 +23,25 @@ const anon = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 let client = null;
 let clientPromise = null;
+let authProvidersPromise = null;
+
+/**
+ * Queries GoTrue `/auth/v1/settings` once per page session so UI screens only
+ * surface external OAuth buttons (e.g. Google) when enabled in Supabase Auth.
+ */
+export function getAuthExternalProviders() {
+  if (authProvidersPromise) return authProvidersPromise;
+  if (!url || !anon || typeof fetch !== 'function') {
+    return Promise.resolve({});
+  }
+  authProvidersPromise = fetch(`${url.replace(/\/$/, '')}/auth/v1/settings`, {
+    headers: { apikey: anon },
+  })
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((json) => (json && typeof json.external === 'object' ? json.external : {}))
+    .catch(() => ({}));
+  return authProvidersPromise;
+}
 
 const CLIENT_OPTIONS = {
   auth: {

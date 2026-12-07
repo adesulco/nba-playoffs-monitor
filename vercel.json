@@ -213,6 +213,18 @@
     {
       "source": "/editor",
       "destination": "/index.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/support.html"
+    },
+    {
+      "source": "/bantuan",
+      "destination": "/support.html"
+    },
+    {
+      "source": "/privasi",
+      "destination": "/privacy.html"
     }
   ],
   "redirects": [
