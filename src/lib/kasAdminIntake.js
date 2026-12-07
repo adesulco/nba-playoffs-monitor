@@ -3,6 +3,8 @@
  * Zero personal emails, zero third-party form relays, UU No. 27/2022 (UU PDP) compliant.
  */
 
+import { resolveUtmSource } from './uaAttribution.js';
+
 const KAS_ADMIN_ENDPOINTS = [
   ['https:', '', 'admin.kasstudio.id', 'api', 'public', 'inquiries'].join('/'),
   ['https:', '', 'kas-admin.vercel.app', 'api', 'public', 'inquiries'].join('/'),
@@ -31,7 +33,7 @@ export async function submitKasBrandInquiry(input) {
     deviceNote: input.deviceNote ? String(input.deviceNote).trim() : undefined,
     marketingOptIn: Boolean(input.marketingOptIn),
     privacyConsentVersion: KAS_GAME_BRAND_CONFIG.privacyConsentVersion,
-    utmSource: input.utmSource || 'direct',
+    utmSource: resolveUtmSource(input.utmSource),
     message: String(input.message || '').trim(),
   };
 

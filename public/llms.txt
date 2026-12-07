@@ -9,6 +9,7 @@ Full machine-readable documentation: [https://www.gibol.co/llms-full.txt](https:
 ## Core Interactive Arenas & Simulators (Zero Login Required)
 
 - [Floodlight Arena Home — Rapid-Pick Deck & Multi-Sport Hub](https://www.gibol.co/): Lock an entire matchday slate in under 15 seconds via `Mode Cepat` (`RapidPickDeck4a`) with `Jagoan ×2` captain boosts, create private WhatsApp groups (`grup`), or jump into bracket and standings predictors.
+- [15-Second Interactive Playable Mini-Arena (`/play`)](https://www.gibol.co/play): Instant zero-login interactive demos for `Mode Cepat 15 Detik` (`/play/a`) and `Studio Bagan Playoff M8` (`/play/b`).
 - [Playoff Bracket Simulator Studio](https://www.gibol.co/simulasi): Simulate 5 knockout formats (single-elimination, double-elimination, two-leg aggregate, Best-of-5/Best-of-7, and group-to-knockout) with 1-tap `Unggulan` / `2 Kejutan` / `Acak Chaos` presets, `Layar Penuh` bird's-eye zoom, and `1080×1350` Story Cards + `1080×1080` OG share cards.
   - [M8 World Championship MLBB Knockout Simulator](https://www.gibol.co/simulasi/M8-KO-2027)
   - [UEFA Champions League Knockout Simulator](https://www.gibol.co/simulasi/UCL-KO-2026-27)
@@ -39,5 +40,5 @@ Full machine-readable documentation: [https://www.gibol.co/llms-full.txt](https:
 
 - **Publisher & Personal Data Controller:** **KAS Studio** (`KAS-11` · `id.kasstudio.gibol`), South Jakarta, Indonesia (`https://kasstudio.id` · Operations Hub: `https://admin.kasstudio.id`).
 - **Zero Gambling / Zero Real-Money Wagering:** Gibol is strictly a recreational sports prediction, bracket simulation, and live statistics platform (`100% gratis`, zero betting, zero odds-making, zero cash stakes).
-- **Support & Watch-Party Partnerships:** `halo@gibol.co` · [Support & Partner Desk](https://www.gibol.co/support.html)
+- **Support & Watch-Party Partnerships:** `halo@gibol.co` · [Support & Partner Desk](https://www.gibol.co/support) · [Press, Creator & Nobar Kit](https://www.gibol.co/press) (`press@gibol.co`)
 - **Privacy & Data Erasure (UU No. 27 Tahun 2022 / UU PDP):** `privacy@kasstudio.id` · [Privacy Policy](https://www.gibol.co/privacy.html) · [Terms of Service](https://www.gibol.co/terms)

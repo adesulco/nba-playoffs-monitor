@@ -6,8 +6,10 @@
         "appID": "BD259VM9YH.id.kasstudio.gibol",
         "paths": [
           "/g/*",
+          "/j/*",
           "/grup*",
           "/p/*",
+          "/play*",
           "/simulasi*",
           "/bagan*",
           "/tools*",

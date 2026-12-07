@@ -178,6 +178,8 @@ describe('Gibol v3.0.0 store-listing/1 ASO & KAS Studio compliance', () => {
     );
     expect(aasa.applinks.details[0].appID).toBe('BD259VM9YH.id.kasstudio.gibol');
     expect(aasa.applinks.details[0].paths).toContain('/g/*');
+    expect(aasa.applinks.details[0].paths).toContain('/play*');
+    expect(aasa.applinks.details[0].paths).toContain('/j/*');
 
     if (existsSync(resolve(rootDir, 'ios/App/App.xcodeproj/project.pbxproj'))) {
       const pbxproj = readFileSync(resolve(rootDir, 'ios/App/App.xcodeproj/project.pbxproj'), 'utf8');
@@ -221,5 +223,18 @@ describe('Gibol v3.0.0 store-listing/1 ASO & KAS Studio compliance', () => {
       expect(existsSync(cp), `missing carousel slide ${cf}`).toBe(true);
       expect(statSync(cp).size).toBeGreaterThan(50000);
     }
+
+    const pressPath = resolve(rootDir, 'public/press.html');
+    expect(existsSync(pressPath)).toBe(true);
+    const pressHtml = readFileSync(pressPath, 'utf8');
+    expect(pressHtml).toContain('KAS Studio');
+    expect(pressHtml).toContain('admin.kasstudio.id/api/public/inquiries');
+    expect(pressHtml).toContain('press@gibol.co');
+    expect(pressHtml).not.toMatch(ANTI_WAGERING_RE);
+
+    const socialKitPath = resolve(storeDir, 'social/SOCIAL_UPLOAD_KIT.md');
+    expect(existsSync(socialKitPath)).toBe(true);
+    const socialKit = readFileSync(socialKitPath, 'utf8').replace(/gibol-video-ad-[^\s`]+/g, '');
+    expect(socialKit).not.toMatch(ANTI_WAGERING_RE);
   });
 });

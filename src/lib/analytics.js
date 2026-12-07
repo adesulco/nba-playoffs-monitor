@@ -11,6 +11,7 @@
 
 import { posthogCapture, posthogPageview } from './observability.js';
 import { getConsent } from './consent.js';
+import { getAttributionEventProps } from './uaAttribution.js';
 
 /**
  * v0.62.0 — isAnalyticsEnabled now ALSO checks the consent state.
@@ -60,10 +61,13 @@ export function trackPageview(path, title) {
  * Any new event names should be snake_case and Bahasa-agnostic.
  */
 export function trackEvent(eventName, params = {}) {
+  const enriched = eventName.startsWith('pickem_')
+    ? { ...getAttributionEventProps(), ...params }
+    : params;
   if (isAnalyticsEnabled()) {
-    window.gtag('event', eventName, params);
+    window.gtag('event', eventName, enriched);
   }
-  posthogCapture(eventName, params);
+  posthogCapture(eventName, enriched);
 }
 
 /**

@@ -237,6 +237,14 @@
     {
       "source": "/play/b",
       "destination": "/play/b/index.html"
+    },
+    {
+      "source": "/press",
+      "destination": "/press.html"
+    },
+    {
+      "source": "/pers",
+      "destination": "/press.html"
     }
   ],
   "redirects": [

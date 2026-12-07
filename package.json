@@ -19,6 +19,7 @@
     "build:playables": "node scripts/build-playable-ads.mjs",
     "build:video-ad": "swift -module-cache-path /tmp/swift-module-cache scripts/build-video-ad.swift",
     "build:carousel": "node scripts/build-social-carousel.mjs",
+    "build:studio-hub": "node scripts/build-studio-hub-cards.mjs",
     "test": "vitest run",
     "cap:sync": "node scripts/sync-capacitor-shell.mjs",
     "cap:ios": "npm run cap:sync && npx cap open ios",
