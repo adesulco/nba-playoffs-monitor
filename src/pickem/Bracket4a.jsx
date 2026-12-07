@@ -239,8 +239,8 @@ function Bracket4aInner() {
     <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
         title={tx(
-          `${competition?.labelI18n?.en || 'Playoff'} Bracket — Gibol | KAS Studio`,
-          `Bagan ${competition?.labelI18n?.id || 'Playoff'} — Gibol | KAS Studio`
+          `${competition?.labelI18n?.en || 'Playoff'} Bracket — Gibol`,
+          `Bagan ${competition?.labelI18n?.id || 'Playoff'} — Gibol`
         )}
         description={tx(
           'Lock your playoff bracket and compete on your WhatsApp grup standings.',

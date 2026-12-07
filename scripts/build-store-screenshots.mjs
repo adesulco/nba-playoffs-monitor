@@ -881,9 +881,9 @@ function buildPosterFrame({ width, height, copy, bodyNode }) {
             fontFamily: 'JetBrains Mono',
             fontWeight: 700,
             fontSize: 16 * s,
-            color: '#CBD5E1',
+            color: '#10B981',
           },
-        }, 'KAS STUDIO')
+        }, '100% FREE')
       ),
       h('div', {
         style: {
@@ -968,7 +968,7 @@ function buildFeatureGraphic() {
           'div',
           { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
           h('span', { style: { fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: 32, color: '#F8FAFC' } }, 'Gibol'),
-          h('span', { style: { fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: 13, color: '#FF5238' } }, 'FLOODLIGHT ARENA v3.0  |  KAS STUDIO')
+          h('span', { style: { fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: 13, color: '#FF5238' } }, 'MATCH PICKS  |  PLAYOFF BRACKETS  |  GRUP WA')
         )
       ),
       h('div', {

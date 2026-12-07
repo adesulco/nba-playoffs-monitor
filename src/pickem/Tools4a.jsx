@@ -56,8 +56,8 @@ function ToolsHub() {
     <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
         title={tx(
-          'Free Sports Standings & Playoff Predictors — Gibol | KAS Studio',
-          'Simulator Klasemen & Bagan Playoff Gratis — Gibol | KAS Studio'
+          'Free Sports Standings & Playoff Predictors — Gibol',
+          'Simulator Klasemen & Bagan Playoff Gratis — Gibol'
         )}
         description={tx(
           'Rank clubs and simulate brackets across BRI Super League, Premier League, Singapore Premier League, and AFL with zero sign-up.',
@@ -370,7 +370,7 @@ function TablePredictorScreen({ slug }) {
   return (
     <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
-        title={`${compTitle} — Gibol | KAS Studio`}
+        title={`${compTitle} — Gibol`}
         description={activePredictor.subtitle[lang] || activePredictor.subtitle.id}
         image={ogImageUrl}
       />

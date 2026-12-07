@@ -76,7 +76,7 @@ export default function Login4a() {
   return (
     <div className="g4-shell" style={S.shell}>
       <SEO
-        title={tx('Sign in · Gibol | KAS Studio', 'Masuk · Gibol | KAS Studio')}
+        title={tx('Sign in · Gibol', 'Masuk · Gibol')}
         description={tx('Sign in to Gibol — 1-tap Google or email link, no password.', 'Masuk ke Gibol — 1-tap Google atau link email, tanpa password.')}
         noindex
       />

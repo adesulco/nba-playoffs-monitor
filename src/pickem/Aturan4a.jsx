@@ -30,8 +30,8 @@ export default function Aturan4a() {
     <div className="g4-shell" style={S.shell}>
       <SEO
         title={tx(
-          'Scoring System & Fair-Play Rules | Gibol · KAS Studio',
-          'Aturan Main & Sistem Poin Tebak Skor | Gibol · KAS Studio'
+          'Scoring System & Fair-Play Rules | Gibol',
+          'Aturan Main & Sistem Poin Tebak Skor | Gibol'
         )}
         description={tx(
           'Gibol Pick’em scoring: exact score 5, result + margin 3, result 2, nyaris +1, Jagoan ×2, Underdog ×1.5, Playoff Brackets, and Club Standings Contests. 100% free.',

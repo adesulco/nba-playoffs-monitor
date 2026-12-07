@@ -207,8 +207,8 @@ function InviteLandingInner() {
       <SEO
         title={
           sponsor?.brand_name
-            ? `${league.name} × ${sponsor.brand_name} | Gibol · KAS Studio`
-            : `${league.name} — undangan grup | Gibol · KAS Studio`
+            ? `${league.name} × ${sponsor.brand_name} | Gibol`
+            : `${league.name} — undangan grup | Gibol`
         }
         description={
           sponsor?.prize_summary

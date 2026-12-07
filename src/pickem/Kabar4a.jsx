@@ -77,7 +77,7 @@ export default function Kabar4a() {
   return (
     <div className="g4-shell" style={S.shell}>
       <SEO
-        title={tx('Kabar Editorial Digest | Gibol · KAS Studio', 'Kabar & Analisis Laga | Gibol · KAS Studio')}
+        title={tx('Kabar Editorial Digest | Gibol', 'Kabar & Analisis Laga | Gibol')}
         description={tx(
           'Match previews, recaps, and standings explainers across Gibol competitions.',
           'Preview pertandingan, rekap hasil, dan ulasan klasemen lintas olahraga di Gibol.',

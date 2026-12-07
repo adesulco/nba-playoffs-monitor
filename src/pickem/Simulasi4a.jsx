@@ -201,8 +201,8 @@ export default function Simulasi4a() {
     <div className="g4-shell g4-web-wide" style={S.shell}>
       <SEO
         title={tx(
-          `${competition?.labelI18n?.en || 'Playoff'} Bracket Simulator — Gibol | KAS Studio`,
-          `Simulasi Bagan ${competition?.labelI18n?.id || 'Playoff'} — Gibol | KAS Studio`
+          `${competition?.labelI18n?.en || 'Playoff'} Bracket Simulator — Gibol`,
+          `Simulasi Bagan ${competition?.labelI18n?.id || 'Playoff'} — Gibol`
         )}
         description={tx(
           'Simulate the knockout bracket in 30 seconds with no login, share your champion card, and challenge your WhatsApp grup.',

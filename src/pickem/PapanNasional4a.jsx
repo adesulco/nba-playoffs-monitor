@@ -81,8 +81,8 @@ function PapanInner() {
     <div className="g4-shell" style={S.shell}>
       <SEO
         title={tx(
-          `National Leaderboard · ${comp?.label || league} | Gibol · KAS Studio`,
-          `Papan Peringkat Nasional · ${comp?.label || league} | Gibol · KAS Studio`
+          `National Leaderboard · ${comp?.label || league} | Gibol`,
+          `Papan Peringkat Nasional · ${comp?.label || league} | Gibol`
         )}
         description={tx(
           'National pick’em rankings, accuracy leaders, and consecutive streak records across Gibol competitions.',

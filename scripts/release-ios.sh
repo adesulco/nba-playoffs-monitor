@@ -55,7 +55,7 @@ done
 
 PKG_VERSION="$(node -p "require('./package.json').version")"
 APP_VERSION="${APP_VERSION:-$PKG_VERSION}"
-BUILD_NUMBER="${BUILD_NUMBER:-3}"
+BUILD_NUMBER="${BUILD_NUMBER:-4}"
 APPLE_TEAM_ID="${APPLE_TEAM_ID:-BD259VM9YH}"
 IOS_EXPORT_METHOD="${IOS_EXPORT_METHOD:-app-store-connect}"
 IOS_BUNDLE_ID="id.kasstudio.gibol"

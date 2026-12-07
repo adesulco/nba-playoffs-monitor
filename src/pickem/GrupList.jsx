@@ -68,7 +68,7 @@ function GrupListInner() {
   return (
     <div className="g4-shell" style={S.shell}>
       <SEO
-        title={tx('Your Grups & Watch-Party Pools | Gibol · KAS Studio', 'Grup Kamu & Komunitas Nobar | Gibol · KAS Studio')}
+        title={tx('Your Grups & Watch-Party Pools | Gibol', 'Grup Kamu & Komunitas Nobar | Gibol')}
         description={tx(
           'Create a private WhatsApp pick’em grup, enter an invite code, or join verified community watch-party pools.',
           'Buat grup tebak skor WhatsApp privat, masukkan kode undangan, atau gabung ke grup nobar komunitas resmi.'
@@ -171,7 +171,7 @@ function GrupListInner() {
               <span style={S.freeMono}>{tx('OPEN', 'TERBUKA')}</span>
             </div>
             <h2 style={S.partnerTitle}>
-              {tx('Nobar Komunitas · KAS Studio Showcase', 'Nobar Komunitas · KAS Studio Showcase')}
+              {tx('Nobar Komunitas · Gibol Showcase', 'Nobar Komunitas · Contoh Grup Gibol')}
             </h2>
             <p style={S.partnerDesc}>
               {tx(
